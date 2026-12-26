@@ -10,6 +10,7 @@ import { createAppI18n } from "../../i18n";
 import { dataLayer } from "../../plugins/data";
 import { localDatabase } from "../../plugins/localDatabase";
 import { createAppRouter } from "../../router";
+import { loadPages } from "../../router/pages";
 import type { LocalDatabase } from "../../sync/database";
 import { API_URL } from "./api";
 import { emptyLocalDatabase } from "./localDatabase";
@@ -152,6 +153,8 @@ export async function mountShellAt(
   history: RouterHistory = createMemoryHistory(),
   database: LocalDatabase = emptyLocalDatabase(),
 ): Promise<MountedShell> {
+  /* As in a browser a moment after the opening: a page that opens later waits for no file. */
+  await loadPages();
   const router = createAppRouter(history);
   await router.push(path);
   const wrapper = mount(App, {

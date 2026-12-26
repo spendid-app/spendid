@@ -59,6 +59,11 @@ export function isSessionLost(error: unknown): boolean {
   return error instanceof ApiError && error.failure.kind === "sessionLost";
 }
 
+/** Whether a request failed because the server could not be reached. */
+export function isUnreachable(error: unknown): boolean {
+  return error instanceof ApiError && error.failure.kind === "unreachable";
+}
+
 /** Codes of a server that may take the same request later. */
 const TEMPORARY_CODES: ReadonlySet<ErrorCode> = new Set<ErrorCode>(["rate_limited", "internal_error"]);
 

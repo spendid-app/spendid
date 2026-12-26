@@ -5,12 +5,12 @@ import {
   type RouteLocationNormalizedLoaded,
   type RouteLocationResolvedGeneric,
 } from "vue-router";
-import { ROUTE_NAMES } from "../../router/names";
+import { ROUTE_NAMES, type MODAL_ROUTE_NAMES } from "../../router/names";
 import type { Layout } from "./layout";
 import { closeOverlay } from "./overlayHistory";
 
 /** A route shown as a modal. */
-type ModalRoute = typeof ROUTE_NAMES.account | typeof ROUTE_NAMES.createGroup | typeof ROUTE_NAMES.joinWithLink;
+type ModalRoute = (typeof MODAL_ROUTE_NAMES)[number];
 
 /** Routes shown as a modal at every width. */
 const ALWAYS_MODAL: readonly ModalRoute[] = [ROUTE_NAMES.createGroup, ROUTE_NAMES.joinWithLink];

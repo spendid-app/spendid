@@ -43,6 +43,9 @@ export const ROUTE_NAMES = {
   notFound: "notFound",
 } as const;
 
+/** Routes that show as a modal over another page, at some widths of the window at least. */
+export const MODAL_ROUTE_NAMES = [ROUTE_NAMES.account, ROUTE_NAMES.createGroup, ROUTE_NAMES.joinWithLink] as const;
+
 export const GROUP_SECTION_ROUTES: Record<GroupSection, string> = {
   expenses: ROUTE_NAMES.groupExpenses,
   balance: ROUTE_NAMES.groupBalance,

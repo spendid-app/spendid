@@ -1,7 +1,7 @@
 <script setup lang="ts">
   import { computed, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
-  import { RouterView, useRoute, useRouter, type RouteLocationNormalizedLoaded } from "vue-router";
+  import { useRoute, useRouter, type RouteLocationNormalizedLoaded } from "vue-router";
   import ExpenseModal from "../components/expenses/ExpenseModal.vue";
   import FloatingActionMenu, { type FloatingActionChoice } from "../components/FloatingActionMenu.vue";
   import GroupHeader from "../components/group/GroupHeader.vue";
@@ -241,8 +241,7 @@
         >
           <div ref="scrolledContent" class="flex min-h-full flex-col" :class="layout === 'phone' && phonePadding">
             <SyncNotices v-if="noticesShown" :group-id="groupId" />
-            <GroupSectionContent v-if="layout === 'large'" section="expenses" :view="loaded" />
-            <RouterView v-else :route="page" :view="loaded" />
+            <GroupSectionContent :section="layout === 'large' ? 'expenses' : screen.section" :view="loaded" />
           </div>
         </div>
         <FloatingActionMenu

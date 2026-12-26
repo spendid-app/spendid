@@ -1,62 +1,65 @@
-import { createRouter, createWebHistory, type Router, type RouteRecordRaw, type RouterHistory } from "vue-router";
-import AppShell from "../layouts/AppShell.vue";
-import GroupLayout from "../layouts/GroupLayout.vue";
-import AccountPage from "../pages/AccountPage.vue";
-import ConfirmEmailPage from "../pages/ConfirmEmailPage.vue";
-import ForgotPasswordPage from "../pages/ForgotPasswordPage.vue";
-import GroupSectionPage from "../pages/GroupSectionPage.vue";
-import HomePage from "../pages/HomePage.vue";
-import JoinPage from "../pages/JoinPage.vue";
-import NotFoundPage from "../pages/NotFoundPage.vue";
-import ResetPasswordPage from "../pages/ResetPasswordPage.vue";
-import SignInPage from "../pages/SignInPage.vue";
-import SignUpPage from "../pages/SignUpPage.vue";
+import {
+  createRouter,
+  createWebHistory,
+  loadRouteLocation,
+  type Router,
+  type RouteRecordRaw,
+  type RouterHistory,
+} from "vue-router";
 import { applyScroll, rememberScroll, scrollOf } from "./scroll";
-import { GROUP_SECTION_ROUTES, GROUP_SECTIONS, JOIN_PATH, JOIN_ROUTE_PATH, ROUTE_NAMES } from "./names";
+import {
+  GROUP_SECTION_ROUTES,
+  GROUP_SECTIONS,
+  JOIN_PATH,
+  JOIN_ROUTE_PATH,
+  MODAL_ROUTE_NAMES,
+  ROUTE_NAMES,
+} from "./names";
+import { PAGES } from "./pages";
 
-/** Page of a route that always shows as a modal, over another page. */
+/** Page of a route that its layout draws itself: a section of a group, or a modal over another page. */
 const NoPage = { render: (): null => null };
 
 const groupSectionRoutes: RouteRecordRaw[] = GROUP_SECTIONS.map((section): RouteRecordRaw => ({
   path: section,
   name: GROUP_SECTION_ROUTES[section],
-  component: GroupSectionPage,
+  component: NoPage,
   meta: { groupSection: section },
 }));
 
 const routes: RouteRecordRaw[] = [
-  { path: "/sign-in", name: ROUTE_NAMES.signIn, component: SignInPage, meta: { titleKey: "auth.signInTitle" } },
-  { path: "/sign-up", name: ROUTE_NAMES.signUp, component: SignUpPage, meta: { titleKey: "auth.signUpTitle" } },
+  { path: "/sign-in", name: ROUTE_NAMES.signIn, component: PAGES.signIn, meta: { titleKey: "auth.signInTitle" } },
+  { path: "/sign-up", name: ROUTE_NAMES.signUp, component: PAGES.signUp, meta: { titleKey: "auth.signUpTitle" } },
   {
     path: "/forgot-password",
     name: ROUTE_NAMES.forgotPassword,
-    component: ForgotPasswordPage,
+    component: PAGES.forgotPassword,
     meta: { titleKey: "auth.forgotPasswordTitle" },
   },
   {
     path: "/reset-password",
     name: ROUTE_NAMES.resetPassword,
-    component: ResetPasswordPage,
+    component: PAGES.resetPassword,
     meta: { titleKey: "auth.resetPasswordTitle" },
   },
   {
     path: "/confirm-email",
     name: ROUTE_NAMES.confirmEmail,
-    component: ConfirmEmailPage,
+    component: PAGES.confirmEmail,
     meta: { titleKey: "auth.confirmEmailTitle" },
   },
   {
     path: "/",
-    component: AppShell,
+    component: PAGES.shell,
     children: [
-      { path: "", name: ROUTE_NAMES.home, component: HomePage, meta: { titleKey: "home.title" } },
-      { path: "account", name: ROUTE_NAMES.account, component: AccountPage, meta: { titleKey: "account.title" } },
+      { path: "", name: ROUTE_NAMES.home, component: PAGES.home, meta: { titleKey: "home.title" } },
+      { path: "account", name: ROUTE_NAMES.account, component: PAGES.account, meta: { titleKey: "account.title" } },
       { path: JOIN_PATH, name: ROUTE_NAMES.joinWithLink, component: NoPage, meta: { titleKey: "joinLink.title" } },
-      { path: JOIN_ROUTE_PATH, name: ROUTE_NAMES.join, component: JoinPage, props: true },
+      { path: JOIN_ROUTE_PATH, name: ROUTE_NAMES.join, component: PAGES.join, props: true },
       { path: "groups/new", name: ROUTE_NAMES.createGroup, component: NoPage, meta: { titleKey: "groupForm.title" } },
       {
         path: "groups/:groupId",
-        component: GroupLayout,
+        component: PAGES.group,
         children: [
           { path: "", name: ROUTE_NAMES.group, redirect: { name: ROUTE_NAMES.groupExpenses } },
           ...groupSectionRoutes,
@@ -83,7 +86,7 @@ const routes: RouteRecordRaw[] = [
     ],
   },
   /* Outside the shell, whose requests would send a visitor without a session to sign in. */
-  { path: "/:path(.*)*", name: ROUTE_NAMES.notFound, component: NotFoundPage, meta: { titleKey: "notFound.title" } },
+  { path: "/:path(.*)*", name: ROUTE_NAMES.notFound, component: PAGES.notFound, meta: { titleKey: "notFound.title" } },
 ];
 
 /**
@@ -103,6 +106,12 @@ export function createAppRouter(history: RouterHistory = createWebHistory(import
   });
   router.beforeEach(() => {
     rememberScroll();
+  });
+  router.beforeResolve(async (to) => {
+    /* The overview shows under a modal opened directly, and the router only loads the page of the route it opens. */
+    if (MODAL_ROUTE_NAMES.some((name) => name === to.name)) {
+      await loadRouteLocation(router.resolve({ name: ROUTE_NAMES.home }));
+    }
   });
 
   return router;
