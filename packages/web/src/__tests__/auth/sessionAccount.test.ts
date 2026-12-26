@@ -518,14 +518,15 @@ describe("a page of the previous account beside a tab of the new one", () => {
     const { database, session } = await browserOfAna(ANA_USER);
     server.use(http.post(`${TRIP_URL}/mutations`, () => HttpResponse.error()));
     const signOuts = serveEnding(session, "post", SIGN_OUT_URL);
-    const { wrapper } = await mountShellAt("/account", undefined, database);
+    /* The page of a group notices at once that its copy went to another account. */
+    const { wrapper } = await mountShellAt(TRIP_PATH, undefined, database);
     await untilPageIsOf(database, ANA_USER);
+    await untilReadsEnd(wrapper);
     await pickInMenu(wrapper.get("[data-account-menu]"), enUS.nav.signOut);
     await vi.waitFor(() => {
       expect(screen().find('[role="dialog"]').exists()).toBe(true);
     });
     const tabOfBen = await openTabOfBen(session);
-    comeBackToWindow();
     await untilPageIsOf(database, BEN_USER);
 
     await confirmDialog();
