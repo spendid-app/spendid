@@ -1,5 +1,5 @@
 import { v7 as uuidv7 } from "uuid";
-import { AccountChangedError } from "./accountChange";
+import { AccountChangedError } from "../api/accountChange";
 import type { LocalDatabase } from "./database";
 import { computeExpenseShares } from "./expenseShares";
 import { isDeletion, targetOf, type LocalChange, type MutationTarget } from "./mutations";

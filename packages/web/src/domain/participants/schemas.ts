@@ -1,6 +1,6 @@
 import { PARTICIPANT_NAME_LENGTH } from "@spendid/shared";
 import { z } from "zod";
-import type { Translate } from "../auth/schemas";
+import type { Translate } from "../../i18n";
 
 /** Message keys of the errors that the participant forms show before they write anything. */
 const ERROR_KEYS = {

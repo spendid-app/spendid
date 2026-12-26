@@ -1,7 +1,7 @@
 import type { FormSubmitEvent } from "@nuxt/ui";
 import { shallowRef, type Ref } from "vue";
 import { AuthError, type AuthFailure } from "../../api/auth";
-import { AccountChangedError } from "../../sync/accountChange";
+import { AccountChangedError } from "../../api/accountChange";
 
 /** State of a form of the authentication screens. */
 interface AuthSubmit<T> {

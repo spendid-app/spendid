@@ -1,7 +1,7 @@
 <script setup lang="ts">
   import { useIntersectionObserver } from "@vueuse/core";
   import { computed, onScopeDispose, reactive, useTemplateRef, watchEffect } from "vue";
-  import type { Emoji } from "./catalog";
+  import type { Emoji } from "../../domain/emoji/catalog";
   import { drawnEmojis } from "./drawnEmojis";
 
   /** Icons per row. */

@@ -13,14 +13,14 @@
   import type { Layout } from "../../composables/shell/layout";
   import { useLongPressMenu } from "../../composables/shell/longPressMenu";
   import { appIcons } from "../../config/icons";
-  import { AMOUNT_COLUMNS, SORT_COLUMNS, type SortColumn } from "./groupList";
+  import { AMOUNT_COLUMNS, SORT_COLUMNS, type SortColumn } from "../../domain/home/groupList";
   import { balanceSideOf, formatMinor, formatSignedMinor, type BalanceSide } from "../../lib/money";
   import { groupSectionLocation } from "../../router/names";
   import TooltipButton from "../TooltipButton.vue";
   import BalanceAmount from "./BalanceAmount.vue";
-  import { lastActivitySentence } from "./lastActivity";
+  import { lastActivitySentence } from "../../domain/home/lastActivity";
   import SortableHeader from "./SortableHeader.vue";
-  import type { ColumnSort } from "./sorting";
+  import type { ColumnSort } from "../../domain/home/sorting";
 
   interface GroupRowsProps {
     groups: readonly GroupListItem[];

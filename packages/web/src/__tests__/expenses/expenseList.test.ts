@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { calendarDateOf, formatCalendarDate, formatDayHeading } from "../../lib/dates";
-import { rowsByDay } from "../../components/expenses/expenseList";
+import { rowsByDay } from "../../domain/expenses/expenseList";
 import { expenseOf, reimbursementOf } from "../support/expenses";
 
 describe("rowsByDay", () => {

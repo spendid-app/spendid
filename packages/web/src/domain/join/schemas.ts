@@ -1,6 +1,6 @@
 import type { InvitationJoin, Participant } from "@spendid/client";
 import { z } from "zod";
-import type { Translate } from "../auth/schemas";
+import type { Translate } from "../../i18n";
 import { isNameTaken } from "../participants/participants";
 import { participantNameSchema } from "../participants/schemas";
 

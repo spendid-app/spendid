@@ -9,7 +9,7 @@
   import { useGroupSyncing } from "../../composables/groups/localGroup";
   import { usePageTitle } from "../../composables/shell/pageTitle";
   import { appIcons } from "../../config/icons";
-  import { isReimbursement } from "./expenseList";
+  import { isReimbursement } from "../../domain/expenses/expenseList";
   import { expenseScreenKey, groupScreenOf, opensExpense } from "../../router/groupScreen";
   import { duplicatedExpenseOf, groupSectionLocation, newExpenseTypeOf, settlementPrefillOf } from "../../router/names";
   import type { LocalGroupView } from "../../sync/projection";
@@ -17,7 +17,11 @@
   import AppLoading from "../states/AppLoading.vue";
   import ExpenseDetail from "./ExpenseDetail.vue";
   import ExpenseForm from "./ExpenseForm.vue";
-  import { knowsSplitMethod, offeredParticipants, type ExpenseFormTarget } from "./expenseFormState";
+  import {
+    knowsSplitMethod,
+    offeredParticipants,
+    type ExpenseFormTarget,
+  } from "../../domain/expenses/expenseFormState";
 
   interface ExpenseModalProps {
     view: LocalGroupView;

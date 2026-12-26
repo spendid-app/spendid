@@ -13,7 +13,7 @@
   import PasswordInput from "../components/auth/PasswordInput.vue";
   import AuthFailureAlert from "../components/auth/AuthFailureAlert.vue";
   import ResendLinkButton from "../components/auth/ResendLinkButton.vue";
-  import { signInSchema, type SignInForm, type SignInValues } from "../components/auth/schemas";
+  import { signInSchema, type SignInForm, type SignInValues } from "../domain/auth/schemas";
   import { useAuthSubmit } from "../composables/auth/authSubmit";
   import { useConfirmationLink } from "../composables/auth/confirmationLink";
   import { useSession } from "../composables/auth/session";

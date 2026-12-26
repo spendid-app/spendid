@@ -1,6 +1,6 @@
 import type { ActivityEntry } from "@spendid/client";
 import { describe, expect, test } from "vitest";
-import { lastActivitySentence, type ActivityFormat } from "../../components/home/lastActivity";
+import { lastActivitySentence, type ActivityFormat } from "../../domain/home/lastActivity";
 import { createAppI18n } from "../../i18n";
 
 const ANNA = { id: "01900000-0000-7000-8000-000000000011", name: "Anna" };

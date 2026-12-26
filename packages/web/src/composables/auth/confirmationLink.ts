@@ -2,7 +2,7 @@ import type { FormSubmitEvent } from "@nuxt/ui";
 import { computed, readonly, shallowRef, type ComputedRef, type Ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { sendConfirmationLink, type AuthFailure } from "../../api/auth";
-import type { EmailValues } from "../../components/auth/schemas";
+import type { EmailValues } from "../../domain/auth/schemas";
 import { ROUTE_NAMES } from "../../router/names";
 import { redirectQueryOf } from "../../router/redirect";
 import { useAuthSubmit } from "./authSubmit";

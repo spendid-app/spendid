@@ -1,6 +1,6 @@
 import { CATEGORY_NAME_LENGTH, ICON_MAX_LENGTH } from "@spendid/shared";
 import { z } from "zod";
-import type { Translate } from "../auth/schemas";
+import type { Translate } from "../../i18n";
 import { isSingleEmoji } from "../emoji/singleEmoji";
 
 /** Message keys of the errors that the forms of the settings show before they write anything. */

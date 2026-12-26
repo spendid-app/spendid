@@ -24,8 +24,17 @@
   import TooltipButton from "../TooltipButton.vue";
   import ConfirmModal from "../ConfirmModal.vue";
   import ParticipantNameEditor, { type NamingMode } from "./ParticipantNameEditor.vue";
-  import { isNameTaken, memberRowsOf, participantListOf, type ParticipantRow } from "./participants";
-  import { participantNameSchema, type ParticipantNameForm, type ParticipantNameValues } from "./schemas";
+  import {
+    isNameTaken,
+    memberRowsOf,
+    participantListOf,
+    type ParticipantRow,
+  } from "../../domain/participants/participants";
+  import {
+    participantNameSchema,
+    type ParticipantNameForm,
+    type ParticipantNameValues,
+  } from "../../domain/participants/schemas";
 
   const { view } = defineProps<{ view: LocalGroupView }>();
 

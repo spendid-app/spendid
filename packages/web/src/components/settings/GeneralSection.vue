@@ -15,7 +15,7 @@
   import type { LocalGroupView } from "../../sync/projection";
   import EmojiPicker from "../emoji/EmojiPicker.vue";
   import TooltipButton from "../TooltipButton.vue";
-  import { groupSettingsSchema, type GroupSettingsForm, type GroupSettingsValues } from "../group/schemas";
+  import { groupSettingsSchema, type GroupSettingsForm, type GroupSettingsValues } from "../../domain/group/schemas";
 
   const { view } = defineProps<{ view: LocalGroupView }>();
 

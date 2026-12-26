@@ -8,7 +8,7 @@ import {
   sortableColumns,
   totalsByCurrency,
   type GroupFilters,
-} from "../../components/home/groupList";
+} from "../../domain/home/groupList";
 import { ITALY, listItem } from "../support/shell";
 
 function group(title: string, currencyCode: string, balanceMinor: string | null): ReturnType<typeof listItem> {

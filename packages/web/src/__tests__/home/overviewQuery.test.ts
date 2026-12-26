@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { NO_FILTERS } from "../../components/home/groupList";
-import { overviewQueryOf, readOverviewState, type OverviewState } from "../../components/home/overviewQuery";
+import { NO_FILTERS } from "../../domain/home/groupList";
+import { overviewQueryOf, readOverviewState, type OverviewState } from "../../domain/home/overviewQuery";
 
 const UNSET: OverviewState = { filters: NO_FILTERS, sorting: [] };
 

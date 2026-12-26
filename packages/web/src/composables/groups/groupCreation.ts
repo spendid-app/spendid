@@ -3,7 +3,7 @@ import { createGroupMutation, type Group, type GroupCreate } from "@spendid/clie
 import { v7 as uuidv7 } from "uuid";
 import type { Ref } from "vue";
 import { useRouter } from "vue-router";
-import type { GroupCreationValues } from "../../components/group/schemas";
+import type { GroupCreationValues } from "../../domain/group/schemas";
 import { invalidateGroupList } from "../../queries/groups";
 import { ROUTE_NAMES } from "../../router/names";
 

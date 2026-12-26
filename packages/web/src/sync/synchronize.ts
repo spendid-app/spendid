@@ -1,4 +1,5 @@
 import { schemas } from "@spendid/client";
+import { withSessionLock } from "../api/sessionLock";
 import type { LocalDatabase } from "./database";
 import { applyChangePages, applyConflictVersion, purgeGroup, replaceWithSnapshot } from "./localCopy";
 import { nameInCopy, nameInMutation, nameInVersion } from "./entityNames";
@@ -8,7 +9,7 @@ import type { NoticeReporter, RefusalNotice, SyncNotice } from "./notices";
 import type { RefusedMutation } from "./outbox";
 import { changeOutbox } from "./outboxTable";
 import { isGroupGone, readChangesFrom, readSnapshotPages, sendBatch, type GroupTarget } from "./remote";
-import { withGroupLock, withSessionLock } from "./lock";
+import { withGroupLock } from "./groupLock";
 
 /** What a synchronization of a group ended with: the copy is current, or the group is gone for the account. */
 export type SyncOutcome = "current" | "gone";

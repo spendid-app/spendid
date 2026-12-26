@@ -10,7 +10,7 @@
   import { AuthError, resetPassword } from "../api/auth";
   import AuthFailureAlert from "../components/auth/AuthFailureAlert.vue";
   import PasswordInput from "../components/auth/PasswordInput.vue";
-  import { resetPasswordSchema, type ResetPasswordForm, type ResetPasswordValues } from "../components/auth/schemas";
+  import { resetPasswordSchema, type ResetPasswordForm, type ResetPasswordValues } from "../domain/auth/schemas";
   import { useAuthSubmit } from "../composables/auth/authSubmit";
   import AuthLayout from "../layouts/AuthLayout.vue";
   import { LINK_ERROR_QUERY, RESET_TOKEN_QUERY, ROUTE_NAMES } from "../router/names";

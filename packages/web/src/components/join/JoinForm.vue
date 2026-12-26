@@ -20,7 +20,7 @@
     NO_PARTICIPANT,
     type JoinForm,
     type JoinValues,
-  } from "./schemas";
+  } from "../../domain/join/schemas";
 
   /** A choice of who the user is: a participant, under their name, or one of the choices that are not one. */
   interface JoinChoice {

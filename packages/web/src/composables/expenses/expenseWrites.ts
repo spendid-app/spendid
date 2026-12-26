@@ -1,5 +1,5 @@
 import type { MaybeRefOrGetter } from "vue";
-import type { ExpenseUpsert } from "../../components/expenses/schemas";
+import type { ExpenseUpsert } from "../../domain/expenses/schemas";
 import { useGroupWrites } from "../groups/localGroup";
 
 /**

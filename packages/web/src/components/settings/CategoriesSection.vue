@@ -11,7 +11,7 @@
   import ConfirmModal from "../ConfirmModal.vue";
   import TooltipButton from "../TooltipButton.vue";
   import CategoryEditor from "./CategoryEditor.vue";
-  import type { CategoryValues } from "./schemas";
+  import type { CategoryValues } from "../../domain/settings/schemas";
 
   const { view } = defineProps<{ view: LocalGroupView }>();
 

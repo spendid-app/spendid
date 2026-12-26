@@ -2,7 +2,7 @@ import type { ComputedRef } from "vue";
 import { useI18n } from "vue-i18n";
 import { useLocalDatabase } from "../../plugins/localDatabase";
 import { useGroupArchiving } from "../../queries/groups";
-import { AccountChangedError } from "../../sync/accountChange";
+import { AccountChangedError } from "../../api/accountChange";
 import { useToasts } from "../shell/toasts";
 
 /** A group as its archiving names it. */

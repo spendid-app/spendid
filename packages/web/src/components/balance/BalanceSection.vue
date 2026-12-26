@@ -12,7 +12,7 @@
   import BalanceAmount from "../home/BalanceAmount.vue";
   import ParticipantName from "../ParticipantName.vue";
   import AppEmpty from "../states/AppEmpty.vue";
-  import { settlementOf } from "./settlement";
+  import { settlementOf } from "../../domain/balance/settlement";
 
   const { view } = defineProps<{ view: LocalGroupView }>();
 

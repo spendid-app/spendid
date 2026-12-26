@@ -1,14 +1,14 @@
 import type { Expense } from "@spendid/client";
 import { describe, expect, test } from "vitest";
-import { previewShares, type ExpenseFormContext, type ExpenseFormState } from "../../components/expenses/expenseForm";
+import { previewShares, type ExpenseFormContext, type ExpenseFormState } from "../../domain/expenses/expenseForm";
 import {
   duplicatedExpenseState,
   editedExpenseState,
   knowsSplitMethod,
   newExpenseState,
   offeredParticipants,
-} from "../../components/expenses/expenseFormState";
-import { expenseFormSchema } from "../../components/expenses/schemas";
+} from "../../domain/expenses/expenseFormState";
+import { expenseFormSchema } from "../../domain/expenses/schemas";
 import type { LocalGroupView } from "../../sync/projection";
 import { ANA, BEN, CHLOE, DAN, expenseOf, reimbursementOf, RESTAURANT, tripIn } from "../support/expenses";
 import { errorsOf, keys } from "../support/schemas";

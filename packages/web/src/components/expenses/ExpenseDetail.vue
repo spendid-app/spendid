@@ -8,14 +8,14 @@
   import { useLayout } from "../../composables/shell/layout";
   import { appIcons } from "../../config/icons";
   import { formatCalendarDate, formatInstantDay } from "../../lib/dates";
-  import { isReimbursement } from "./expenseList";
+  import { isReimbursement } from "../../domain/expenses/expenseList";
   import { expenseDuplicateLocation, expenseEditLocation } from "../../router/names";
   import type { LocalGroupView } from "../../sync/projection";
   import ModalActions from "../ModalActions.vue";
   import ParticipantName from "../ParticipantName.vue";
   import TooltipButton from "../TooltipButton.vue";
   import ExpenseDeleteModal from "./ExpenseDeleteModal.vue";
-  import { knowsSplitMethod } from "./expenseFormState";
+  import { knowsSplitMethod } from "../../domain/expenses/expenseFormState";
 
   interface ExpenseDetailProps {
     view: LocalGroupView;

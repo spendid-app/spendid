@@ -5,7 +5,7 @@
   import { computed } from "vue";
   import { useI18n } from "vue-i18n";
   import { appIcons } from "../../config/icons";
-  import { filterGroups, NO_FILTERS, type GroupFilters } from "./groupList";
+  import { filterGroups, NO_FILTERS, type GroupFilters } from "../../domain/home/groupList";
 
   interface NoGroupMatchProps {
     /** Every group of the account, to tell how many each suggestion would show. */

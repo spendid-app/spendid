@@ -9,7 +9,7 @@
   import { useRoute, useRouter } from "vue-router";
   import { requestPasswordReset } from "../api/auth";
   import AuthFailureAlert from "../components/auth/AuthFailureAlert.vue";
-  import { emailSchema, type EmailForm, type EmailValues } from "../components/auth/schemas";
+  import { emailSchema, type EmailForm, type EmailValues } from "../domain/auth/schemas";
   import { useAuthSubmit } from "../composables/auth/authSubmit";
   import AuthLayout from "../layouts/AuthLayout.vue";
   import { useServerInfo } from "../queries/serverInfo";

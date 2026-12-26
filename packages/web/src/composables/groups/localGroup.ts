@@ -4,7 +4,7 @@ import { computed, readonly, shallowRef, toValue, watch, type ComputedRef, type 
 import { useLocalDatabase } from "../../plugins/localDatabase";
 import { invalidateGroupList } from "../../queries/groups";
 import { useApiErrorStore } from "../../stores/apiErrors";
-import { AccountChangedError } from "../../sync/accountChange";
+import { AccountChangedError } from "../../api/accountChange";
 import type { LocalChange } from "../../sync/mutations";
 import { readGroupView, type LocalGroupView } from "../../sync/projection";
 import type { SyncOutcome } from "../../sync/synchronize";

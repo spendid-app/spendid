@@ -8,8 +8,12 @@
   import { useI18n } from "vue-i18n";
   import { appIcons } from "../../config/icons";
   import TooltipButton from "../TooltipButton.vue";
-  import { isNameTaken } from "./participants";
-  import { participantNameSchema, type ParticipantNameForm, type ParticipantNameValues } from "./schemas";
+  import { isNameTaken } from "../../domain/participants/participants";
+  import {
+    participantNameSchema,
+    type ParticipantNameForm,
+    type ParticipantNameValues,
+  } from "../../domain/participants/schemas";
 
   /** Why the participant is named: a new name, or the one it comes back with. */
   export type NamingMode = "rename" | "reactivate";

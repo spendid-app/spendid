@@ -16,7 +16,7 @@
   import { EXPENSE_ROW_HEIGHTS, EXPENSE_TABLE_HEADER_HEIGHT } from "../../config/expenses";
   import { formatCalendarDate } from "../../lib/dates";
   import { iconDrawing } from "../../lib/iconDrawings";
-  import type { ExpenseListRow } from "./expenseList";
+  import type { ExpenseListRow } from "../../domain/expenses/expenseList";
   import { appIcons } from "../../config/icons";
   import { expenseLocation } from "../../router/names";
   import type { LocalGroupView } from "../../sync/projection";

@@ -10,10 +10,10 @@
   import { useToasts } from "../../composables/shell/toasts";
   import { appIcons } from "../../config/icons";
   import { useApiErrorHandler } from "../../plugins/data";
-  import { AccountChangedError } from "../../sync/accountChange";
+  import { AccountChangedError } from "../../api/accountChange";
   import AuthFailureAlert from "../auth/AuthFailureAlert.vue";
   import PasswordInput from "../auth/PasswordInput.vue";
-  import { passwordChangeSchema, type PasswordChangeForm, type PasswordChangeValues } from "../auth/schemas";
+  import { passwordChangeSchema, type PasswordChangeForm, type PasswordChangeValues } from "../../domain/auth/schemas";
   import ConfirmModal from "../ConfirmModal.vue";
 
   const { open } = defineProps<{ open: boolean }>();

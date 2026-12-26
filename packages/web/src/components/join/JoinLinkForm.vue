@@ -9,7 +9,12 @@
   import { useRouter } from "vue-router";
   import { appIcons } from "../../config/icons";
   import { invitationPath } from "../../router/names";
-  import { joinLinkSchema, readInvitationLink, type JoinLinkForm, type JoinLinkValues } from "./invitationLink";
+  import {
+    joinLinkSchema,
+    readInvitationLink,
+    type JoinLinkForm,
+    type JoinLinkValues,
+  } from "../../domain/join/invitationLink";
 
   interface JoinLinkFormProps {
     /** Identifier of the text that describes the form. */

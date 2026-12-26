@@ -22,7 +22,7 @@
   import { useLayout } from "../composables/shell/layout";
   import { useOverviewState } from "../composables/home/overviewState";
   import { appIcons } from "../config/icons";
-  import { filterGroups, isFiltering, panelFilterCount, sortableColumns } from "../components/home/groupList";
+  import { filterGroups, isFiltering, panelFilterCount, sortableColumns } from "../domain/home/groupList";
   import { useGroupList } from "../queries/groups";
 
   const { t, locale } = useI18n();

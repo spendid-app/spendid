@@ -2,7 +2,7 @@ import { computed, toValue, watch, type ComputedRef, type MaybeRefOrGetter } fro
 import { useI18n } from "vue-i18n";
 import { EXPENSE_ROWS_OVERSCAN } from "../../config/expenses";
 import { calendarDateOf, formatDayHeading } from "../../lib/dates";
-import type { DayRow, ExpenseListRow } from "../../components/expenses/expenseList";
+import type { DayRow, ExpenseListRow } from "../../domain/expenses/expenseList";
 import { createRowSlots } from "../../lib/rowSlots";
 import { useScrollRows } from "../shell/scrollRows";
 

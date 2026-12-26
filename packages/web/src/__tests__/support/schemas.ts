@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import type { Translate } from "../../components/auth/schemas";
+import type { Translate } from "../../i18n";
 
 /** A translator that writes the key and its parameters, so that a test reads which message a check chose. */
 export const keys: Translate = (key, named) =>

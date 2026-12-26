@@ -8,8 +8,8 @@
   import { useI18n } from "vue-i18n";
   import { DEFAULT_CATEGORY_ICON } from "../../config/groups";
   import EmojiPicker from "../emoji/EmojiPicker.vue";
-  import { nameKey } from "../group/schemas";
-  import { categorySchema, type CategoryForm, type CategoryValues } from "./schemas";
+  import { nameKey } from "../../domain/group/schemas";
+  import { categorySchema, type CategoryForm, type CategoryValues } from "../../domain/settings/schemas";
 
   interface CategoryEditorProps {
     /** The category to change, none to add one. */

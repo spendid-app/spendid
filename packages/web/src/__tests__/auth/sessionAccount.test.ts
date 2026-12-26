@@ -13,7 +13,7 @@ import { REDIRECT_QUERY, ROUTE_NAMES } from "../../router/names";
 import { useApiErrorStore } from "../../stores/apiErrors";
 import { useSignOutStore } from "../../stores/signOut";
 import { useSyncNoticeStore } from "../../stores/syncNotices";
-import { AccountChangedError } from "../../sync/accountChange";
+import { AccountChangedError } from "../../api/accountChange";
 import type { LocalDatabase } from "../../sync/database";
 import { writeChange } from "../../sync/write";
 import { API_URL, errorResponse, mountAppAt, serverInfo, useMockedApi } from "../support/api";

@@ -1,7 +1,7 @@
 import { defineStore } from "pinia";
 import { readonly, shallowRef, type DeepReadonly, type Ref } from "vue";
 import { ApiError, type ApiFailure } from "../api/errors";
-import { AccountChangedError } from "../sync/accountChange";
+import { AccountChangedError } from "../api/accountChange";
 
 /** State and actions of {@link useApiErrorStore}. */
 interface ApiErrorStore {

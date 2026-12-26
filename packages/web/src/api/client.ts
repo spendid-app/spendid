@@ -1,6 +1,6 @@
 import type { Client } from "@spendid/client";
 import { ACCOUNT_HEADER, API_BASE_PATH, PROFILE_PATH } from "../config/api";
-import { AccountChangedError } from "../sync/accountChange";
+import { AccountChangedError } from "./accountChange";
 import { shownAccountId } from "./account";
 import { ApiError, classifyFailure } from "./errors";
 import { limitTime } from "./timeLimit";

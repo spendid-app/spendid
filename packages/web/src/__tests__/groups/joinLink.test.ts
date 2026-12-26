@@ -3,7 +3,7 @@ import { flushPromises, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
 import { createMemoryHistory } from "vue-router";
-import { readInvitationLink } from "../../components/join/invitationLink";
+import { readInvitationLink } from "../../domain/join/invitationLink";
 import enUS from "../../locales/en-US.json";
 import { createAppRouter } from "../../router";
 import { invitationPath, ROUTE_NAMES } from "../../router/names";

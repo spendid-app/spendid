@@ -25,7 +25,7 @@
   import EmojiPicker from "../emoji/EmojiPicker.vue";
   import TooltipButton from "../TooltipButton.vue";
   import ModalActions from "../ModalActions.vue";
-  import { groupCreationSchema, type GroupCreationForm, type GroupCreationValues } from "./schemas";
+  import { groupCreationSchema, type GroupCreationForm, type GroupCreationValues } from "../../domain/group/schemas";
 
   interface GroupCreationFormProps {
     /** Whether a creation is under way, which the submit button shows. */

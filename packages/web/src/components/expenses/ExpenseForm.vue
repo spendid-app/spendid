@@ -23,8 +23,13 @@
   import type { SettlementPrefill } from "../../router/names";
   import type { LocalGroupView } from "../../sync/projection";
   import ModalActions from "../ModalActions.vue";
-  import { reimbursementAmountOf } from "../balance/settlement";
-  import { previewShares, SPLIT_ISSUE_PATHS, type ExpenseFormContext, type ExpenseFormState } from "./expenseForm";
+  import { reimbursementAmountOf } from "../../domain/balance/settlement";
+  import {
+    previewShares,
+    SPLIT_ISSUE_PATHS,
+    type ExpenseFormContext,
+    type ExpenseFormState,
+  } from "../../domain/expenses/expenseForm";
   import {
     duplicatedExpenseState,
     editedExpenseState,
@@ -33,8 +38,8 @@
     settlementState,
     offeredParticipants,
     type ExpenseFormTarget,
-  } from "./expenseFormState";
-  import { expenseFormSchema } from "./schemas";
+  } from "../../domain/expenses/expenseFormState";
+  import { expenseFormSchema } from "../../domain/expenses/schemas";
 
   interface ExpenseFormProps {
     view: LocalGroupView;

@@ -1,8 +1,6 @@
 import { DISPLAY_NAME_LENGTH, PASSWORD_LENGTH } from "@spendid/shared";
 import { z } from "zod";
-
-/** Translates a message key of the source locale, with its parameters. */
-export type Translate = (key: string, named?: Record<string, unknown>) => string;
+import type { Translate } from "../../i18n";
 
 /** Message keys of the errors that the forms show before they send anything. */
 const ERROR_KEYS = {

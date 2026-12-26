@@ -7,7 +7,7 @@ import TooltipButton from "../../components/TooltipButton.vue";
 import enUS from "../../locales/en-US.json";
 import { ROUTE_NAMES } from "../../router/names";
 import { useApiErrorStore } from "../../stores/apiErrors";
-import { AccountChangedError } from "../../sync/accountChange";
+import { AccountChangedError } from "../../api/accountChange";
 import type { LocalDatabase } from "../../sync/database";
 import { API_URL, errorResponse, useMockedApi } from "../support/api";
 import { BEN_USER } from "../support/expenses";

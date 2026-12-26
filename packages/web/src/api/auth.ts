@@ -16,8 +16,8 @@ import {
 } from "@spendid/client";
 import { GATEWAY_STATUSES } from "../config/api";
 import type { SignUpMode } from "../queries/serverInfo";
-import { AccountChangedError } from "../sync/accountChange";
-import { withSessionLock } from "../sync/lock";
+import { AccountChangedError } from "./accountChange";
+import { withSessionLock } from "./sessionLock";
 import { accountHeaders, shownAccountId } from "./account";
 import { ApiError, isNetworkFailure, type ApiFailure } from "./errors";
 import { limitTime } from "./timeLimit";

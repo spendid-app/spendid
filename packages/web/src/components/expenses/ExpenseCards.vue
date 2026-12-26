@@ -12,7 +12,7 @@
   import { useLongPressMenu } from "../../composables/shell/longPressMenu";
   import { EXPENSE_ROW_HEIGHTS } from "../../config/expenses";
   import { formatCalendarDate } from "../../lib/dates";
-  import type { ExpenseListRow } from "./expenseList";
+  import type { ExpenseListRow } from "../../domain/expenses/expenseList";
   import { expenseLocation } from "../../router/names";
   import type { LocalGroupView } from "../../sync/projection";
   import ParticipantNames from "../ParticipantNames.vue";

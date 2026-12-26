@@ -5,7 +5,7 @@
   import { useI18n } from "vue-i18n";
   import { appIcons } from "../../config/icons";
   import { usePreferencesStore } from "../../stores/preferences";
-  import { loadEmojis, type Emoji } from "./catalog";
+  import { loadEmojis, type Emoji } from "../../domain/emoji/catalog";
   import TooltipButton from "../TooltipButton.vue";
   import EmojiPanel from "./EmojiPanel.vue";
 
