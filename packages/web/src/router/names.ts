@@ -1,5 +1,5 @@
+import type { ExpenseType } from "@spendid/shared";
 import type { LocationQuery, RouteLocationNormalizedLoaded, RouteLocationRaw } from "vue-router";
-import type { ExpenseType } from "../components/expenses/expenseForm";
 
 /** Sections of a group, in the order of its tabs. */
 export const GROUP_SECTIONS = ["expenses", "balance", "stats", "activity", "participants", "settings"] as const;
@@ -42,6 +42,9 @@ export const ROUTE_NAMES = {
   groupExpenseEdit: "groupExpenseEdit",
   notFound: "notFound",
 } as const;
+
+/** Routes that show as a modal over another page, at some widths of the window at least. */
+export const MODAL_ROUTE_NAMES = [ROUTE_NAMES.account, ROUTE_NAMES.createGroup, ROUTE_NAMES.joinWithLink] as const;
 
 export const GROUP_SECTION_ROUTES: Record<GroupSection, string> = {
   expenses: ROUTE_NAMES.groupExpenses,

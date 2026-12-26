@@ -1,8 +1,8 @@
 import type { User } from "@spendid/client";
 import { useLocalDatabase } from "../../plugins/localDatabase";
 import { readAccount } from "../../queries/profile";
-import { AccountChangedError } from "../../sync/accountChange";
-import { withSessionLock } from "../../sync/lock";
+import { AccountChangedError } from "../../api/accountChange";
+import { withSessionLock } from "../../api/sessionLock";
 
 /** What checks which account the session of the browser, which every tab shares, belongs to. */
 interface AccountConfirmation {

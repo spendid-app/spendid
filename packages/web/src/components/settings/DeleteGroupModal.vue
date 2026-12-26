@@ -6,7 +6,7 @@
   import { useI18n } from "vue-i18n";
   import { appIcons } from "../../config/icons";
   import ConfirmModal from "../ConfirmModal.vue";
-  import { deletionSchema, type DeletionForm } from "./schemas";
+  import { deletionSchema, type DeletionForm } from "../../domain/settings/schemas";
 
   interface DeleteGroupModalProps {
     open: boolean;

@@ -14,7 +14,7 @@
   import { useProfileWrites, type PhotoRefusal } from "../../composables/account/profileWrites";
   import { PROFILE_PHOTO_TYPES } from "../../config/account";
   import { appIcons } from "../../config/icons";
-  import { displayNameSchema, type DisplayNameForm, type DisplayNameValues } from "../auth/schemas";
+  import { displayNameSchema, type DisplayNameForm, type DisplayNameValues } from "../../domain/auth/schemas";
   import ModalActions from "../ModalActions.vue";
   import TooltipButton from "../TooltipButton.vue";
   import PhotoEditorModal from "./PhotoEditorModal.vue";
@@ -230,7 +230,7 @@
       <ModalActions>
         <UButton
           :icon="appIcons.cancel"
-          :label="t('settings.cancel')"
+          :label="t('app.cancel')"
           :disabled="!changed || saving"
           color="neutral"
           variant="outline"

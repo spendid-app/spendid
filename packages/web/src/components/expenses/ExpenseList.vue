@@ -3,7 +3,7 @@
   import { useI18n } from "vue-i18n";
   import { useLayout } from "../../composables/shell/layout";
   import { appIcons } from "../../config/icons";
-  import { rowsByDay } from "./expenseList";
+  import { rowsByDay } from "../../domain/expenses/expenseList";
   import type { LocalGroupView } from "../../sync/projection";
   import AppEmpty from "../states/AppEmpty.vue";
   import ExpenseCards from "./ExpenseCards.vue";

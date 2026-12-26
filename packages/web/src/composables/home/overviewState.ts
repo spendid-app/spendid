@@ -1,15 +1,15 @@
 import { useDebounceFn } from "@vueuse/core";
 import { computed, ref, watch, type Ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import type { ColumnSort } from "../../components/home/sorting";
+import type { ColumnSort } from "../../domain/home/sorting";
 import { SEARCH_ADDRESS_DEBOUNCE_MS } from "../../config/overview";
-import type { GroupFilters } from "../../components/home/groupList";
+import type { GroupFilters } from "../../domain/home/groupList";
 import {
   overviewQueryOf,
   readOverviewState,
   withOverviewState,
   type OverviewState,
-} from "../../components/home/overviewQuery";
+} from "../../domain/home/overviewQuery";
 import { ROUTE_NAMES } from "../../router/names";
 
 /** The filters and the sorting of the overview, each writable. */

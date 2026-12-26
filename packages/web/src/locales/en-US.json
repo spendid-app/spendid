@@ -1,7 +1,8 @@
 {
   "app": {
     "name": "spendid",
-    "skipToContent": "Skip to content"
+    "skipToContent": "Skip to content",
+    "cancel": "Cancel"
   },
   "nav": {
     "label": "Main navigation",
@@ -44,7 +45,6 @@
       "title": "Filters",
       "show": "Show {count} groups | Show {count} group | Show {count} groups",
       "currency": "Currency",
-      "allCurrencies": "All currencies",
       "balance": "Balance",
       "balances": {
         "all": "Any balance",
@@ -267,7 +267,6 @@
     "removeParticipant": "Remove {name}",
     "removeUnnamedParticipant": "Remove this participant",
     "removeMe": "This participant is you. Click “Me” first to remove it.",
-    "cancel": "Cancel",
     "submit": "Create",
     "errors": {
       "required": "This field is required.",
@@ -283,7 +282,6 @@
   },
   "panel": {
     "label": "Group details",
-    "close": "Close",
     "collapse": "Collapse the panel",
     "expand": "Expand the panel",
     "resize": "Resize the panel"
@@ -442,7 +440,6 @@
     "unknownSplit": "This expense cannot be edited here",
     "unknownSplitDescription": "It is split in a way this version of spendid does not know. Update spendid to edit or copy it.",
     "title": "Expense",
-    "back": "Back",
     "reimbursement": "Reimbursement",
     "uncategorized": "No category",
     "unknownParticipant": "Unknown participant",
@@ -465,7 +462,6 @@
     "delete": "Delete",
     "deleteTitle": "Delete “{title}”?",
     "deleteDescription": "It leaves the expenses and the balances of every member. This cannot be undone.",
-    "cancel": "Cancel",
     "confirmDelete": "Delete the expense",
     "gone": "This expense is no longer available",
     "goneDescription": "It was deleted, perhaps by another member of the group.",
@@ -514,7 +510,6 @@
     "amountOf": "Amount of {name}",
     "percentageOf": "Percentage of {name}",
     "percentSign": "%",
-    "cancel": "Cancel",
     "create": "Create",
     "save": "Save",
     "errors": {
@@ -574,7 +569,6 @@
     "addShort": "Add",
     "add": "Add participant",
     "full": "A group has at most {max} participants.",
-    "cancel": "Cancel",
     "errors": {
       "required": "Enter a name.",
       "nameTooLong": "A name has at most {max} characters.",
@@ -630,7 +624,6 @@
     "name": "Your name in the group",
     "namePlaceholder": "Name",
     "submit": "Join",
-    "cancel": "Cancel",
     "choiceRequired": "Choose who you are.",
     "invalidTitle": "This invitation link does not work",
     "invalidDescription": "It is incomplete, or it was replaced by a new one. Ask a member of the group for the current link.",
@@ -645,7 +638,6 @@
     "description": "Paste the invitation link that a member of the group sent you.",
     "link": "Invitation link",
     "submit": "Continue",
-    "cancel": "Cancel",
     "errors": {
       "required": "Paste the invitation link.",
       "notLink": "This is not a link: paste the whole invitation link.",
@@ -704,7 +696,6 @@
     "general": "General",
     "save": "Save",
     "nothingToSave": "There is no change to save.",
-    "cancel": "Cancel",
     "delete": "Delete",
     "currencyLocked": "Locked: the group has expenses.",
     "categories": "Categories",

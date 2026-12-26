@@ -6,7 +6,7 @@ import {
   reimbursementAmountOf,
   settlementOf,
   type GroupSettlement,
-} from "../../components/balance/settlement";
+} from "../../domain/balance/settlement";
 import type { LocalGroupView } from "../../sync/projection";
 import { ANA, BEN, CHLOE, DAN, expenseOf, reimbursementOf as recordedReimbursement, tripIn } from "../support/expenses";
 

@@ -24,8 +24,17 @@
   import TooltipButton from "../TooltipButton.vue";
   import ConfirmModal from "../ConfirmModal.vue";
   import ParticipantNameEditor, { type NamingMode } from "./ParticipantNameEditor.vue";
-  import { isNameTaken, memberRowsOf, participantListOf, type ParticipantRow } from "./participants";
-  import { participantNameSchema, type ParticipantNameForm, type ParticipantNameValues } from "./schemas";
+  import {
+    isNameTaken,
+    memberRowsOf,
+    participantListOf,
+    type ParticipantRow,
+  } from "../../domain/participants/participants";
+  import {
+    participantNameSchema,
+    type ParticipantNameForm,
+    type ParticipantNameValues,
+  } from "../../domain/participants/schemas";
 
   const { view } = defineProps<{ view: LocalGroupView }>();
 
@@ -54,24 +63,31 @@
 
   /** The participant being named, and why. */
   const naming = shallowRef<{ participant: Participant; mode: NamingMode } | undefined>(undefined);
-  /** The participant whose deletion waits for a confirmation. */
-  const deleting = shallowRef<Participant | undefined>(undefined);
-  /** The participant of the user, which waits for a confirmation to be left without an account. */
-  const unlinking = shallowRef<Participant | undefined>(undefined);
 
-  /** The linked participant whose account waits to be unlinked by the owner. */
-  const unlinkingAccount = shallowRef<{ userId: string; name: string } | undefined>(undefined);
-
-  /** An account to remove from the group, under the name the screen shows. */
-  interface Removal {
-    readonly userId: string;
-    readonly name: string;
-    /** Whether a participant stays in the group after it. */
-    readonly linked: boolean;
+  /** An action on a participant, shown as a button of its row or as an item of its menu. */
+  interface RowAction {
+    readonly label: string;
+    /** The label with the name of the participant, for a button that shows no text. */
+    readonly namedLabel: string;
+    readonly icon: string;
+    readonly color: "error" | "neutral";
+    /** Why the action cannot be used on this participant. */
+    readonly refusal?: string | undefined;
+    /** What the action does, under its label in the menu. */
+    readonly hint?: string | undefined;
+    readonly run: () => void;
   }
 
-  /** The account that waits to be removed from the group. */
-  const removing = shallowRef<Removal | undefined>(undefined);
+  /** What a dialog asks before an action, whose label, icon and color its button takes. */
+  interface Confirmation {
+    readonly title: string;
+    readonly description: string;
+    readonly action: RowAction;
+  }
+
+  /** The last confirmation asked for, which its dialog keeps showing while it closes. */
+  const confirmation = shallowRef<Confirmation | undefined>(undefined);
+  const confirming = shallowRef(false);
 
   async function add(event: FormSubmitEvent<ParticipantNameValues>): Promise<void> {
     if (await writes.add(event.data.name)) {
@@ -100,88 +116,72 @@
     await writes.setArchived(participant, false);
   }
 
-  async function confirmDeletion(): Promise<void> {
-    const participant = deleting.value;
-    deleting.value = undefined;
-
-    if (participant !== undefined) {
-      await writes.remove(participant);
-    }
-  }
-
-  async function confirmRemoval(): Promise<void> {
-    const userId = removing.value?.userId;
-    removing.value = undefined;
-
-    if (userId !== undefined) {
-      await ownerActions.removeMember(userId);
-    }
-  }
-
-  async function confirmAccountUnlinking(): Promise<void> {
-    const userId = unlinkingAccount.value?.userId;
-    unlinkingAccount.value = undefined;
-
-    if (userId !== undefined) {
-      await ownerActions.unlinkMember(userId);
-    }
-  }
-
-  async function confirmUnlinking(): Promise<void> {
-    unlinking.value = undefined;
-    await ownParticipant.unlink();
-  }
-
-  /** An action on a participant, shown as a button of its row or as an item of its menu. */
-  interface RowAction {
-    readonly label: string;
-    /** The label with the name of the participant, for a button that shows no text. */
-    readonly namedLabel: string;
-    readonly icon: string;
-    readonly color: "error" | "neutral";
-    /** Why the action cannot be used on this participant. */
-    readonly refusal?: string | undefined;
-    /** What the action does, under its label in the menu. */
-    readonly hint?: string | undefined;
-    readonly run: () => void;
-  }
-
-  function removalOfAccount(removal: Removal): RowAction {
+  /** The same action, which asks for a confirmation first. */
+  function confirmed(action: RowAction, title: string, description: string): RowAction {
     return {
-      label: t("participants.removeAccount"),
-      namedLabel: t("participants.removeAccountNamed", { name: removal.name }),
-      icon: appIcons.removeAccount,
-      color: "error",
+      ...action,
       run: () => {
-        removing.value = removal;
+        confirmation.value = { title, description, action };
+        confirming.value = true;
       },
     };
+  }
+
+  /** Runs what was confirmed, once: the button can still be pressed while the dialog closes. */
+  function confirm(): void {
+    if (confirming.value) {
+      confirming.value = false;
+      confirmation.value?.action.run();
+    }
+  }
+
+  /**
+   * Removes an account from the group.
+   *
+   * @param linked - Whether a participant stays in the group after it.
+   */
+  function removalOfAccount(userId: string, name: string, linked: boolean): RowAction {
+    return confirmed(
+      {
+        label: t("participants.removeAccount"),
+        namedLabel: t("participants.removeAccountNamed", { name }),
+        icon: appIcons.removeAccount,
+        color: "error",
+        run: () => void ownerActions.removeMember(userId),
+      },
+      t("participants.removeAccountTitle", { name }),
+      t(linked ? "participants.removeAccountDescription" : "participants.removeMemberDescription"),
+    );
   }
 
   /** Makes another member none of the participants, without taking their access away. */
   function unlinkingOfAccount(userId: string, name: string): RowAction {
-    return {
-      label: t("participants.unlinkAccount"),
-      namedLabel: t("participants.unlinkAccountNamed", { name }),
-      icon: appIcons.unlinkMe,
-      color: "neutral",
-      run: () => {
-        unlinkingAccount.value = { userId, name };
+    return confirmed(
+      {
+        label: t("participants.unlinkAccount"),
+        namedLabel: t("participants.unlinkAccountNamed", { name }),
+        icon: appIcons.unlinkMe,
+        color: "neutral",
+        run: () => void ownerActions.unlinkMember(userId),
       },
-    };
+      t("participants.unlinkAccountTitle", { name }),
+      t("participants.unlinkAccountDescription"),
+    );
   }
 
   /** Makes the user none of the participants. */
-  function unlinkingOf({ participant }: ParticipantRow): RowAction {
-    return {
-      label: t("participants.unlink"),
-      namedLabel: t("participants.unlinkNamed", { name: participant.name }),
-      icon: appIcons.unlinkMe,
-      color: "neutral",
-      run: () => {
-        unlinking.value = participant;
+  function unlinkingOf({ participant: { name } }: ParticipantRow): RowAction {
+    return confirmed(
+      {
+        label: t("participants.unlink"),
+        namedLabel: t("participants.unlinkNamed", { name }),
+        icon: appIcons.unlinkMe,
+        color: "neutral",
+        run: () => void ownParticipant.unlink(),
       },
-    };
+      t("participants.unlinkTitle", { name }),
+      t("participants.unlinkDescription"),
+    );
   }
 
   /** Makes a participant without an account the one of the user. */
@@ -224,16 +224,20 @@
 
   /** Deletion is refused, with its reason, for a participant that an expense uses. */
   function deletion({ participant, inUse }: ParticipantRow): RowAction {
-    return {
-      label: t("participants.delete"),
-      namedLabel: t("participants.deleteNamed", { name: participant.name }),
-      icon: appIcons.deleteParticipant,
-      color: "error",
-      refusal: inUse ? t("participants.inUse") : undefined,
-      run: () => {
-        deleting.value = participant;
+    const { name } = participant;
+
+    return confirmed(
+      {
+        label: t("participants.delete"),
+        namedLabel: t("participants.deleteNamed", { name }),
+        icon: appIcons.deleteParticipant,
+        color: "error",
+        refusal: inUse ? t("participants.inUse") : undefined,
+        run: () => void writes.remove(participant),
       },
-    };
+      t("participants.deleteTitle", { name }),
+      t("participants.deleteDescription"),
+    );
   }
 
   /**
@@ -251,10 +255,7 @@
 
     if (userId !== null) {
       return owner.value
-        ? [
-            unlinkingOfAccount(userId, participant.name),
-            removalOfAccount({ userId, name: participant.name, linked: true }),
-          ]
+        ? [unlinkingOfAccount(userId, participant.name), removalOfAccount(userId, participant.name, true)]
         : [];
     }
 
@@ -291,10 +292,7 @@
   const otherMembers = computed(() =>
     memberRowsOf(view, profiles.value, locale.value, t("participants.unknownMember")).map((member) => ({
       member,
-      removal:
-        owner.value && !member.me
-          ? removalOfAccount({ userId: member.userId, name: member.name, linked: false })
-          : undefined,
+      removal: owner.value && !member.me ? removalOfAccount(member.userId, member.name, false) : undefined,
     })),
   );
 
@@ -460,44 +458,14 @@
     </div>
 
     <ConfirmModal
-      :open="deleting !== undefined"
-      :title="t('participants.deleteTitle', { name: deleting?.name ?? '' })"
-      :description="t('participants.deleteDescription')"
-      :confirm-label="t('participants.delete')"
-      :confirm-icon="appIcons.deleteParticipant"
-      destructive
-      @confirm="confirmDeletion"
-      @close="deleting = undefined"
-    />
-    <ConfirmModal
-      :open="removing !== undefined"
-      :title="t('participants.removeAccountTitle', { name: removing?.name ?? '' })"
-      :description="
-        t(removing?.linked === false ? 'participants.removeMemberDescription' : 'participants.removeAccountDescription')
-      "
-      :confirm-label="t('participants.removeAccount')"
-      :confirm-icon="appIcons.removeAccount"
-      destructive
-      @confirm="confirmRemoval"
-      @close="removing = undefined"
-    />
-    <ConfirmModal
-      :open="unlinkingAccount !== undefined"
-      :title="t('participants.unlinkAccountTitle', { name: unlinkingAccount?.name ?? '' })"
-      :description="t('participants.unlinkAccountDescription')"
-      :confirm-label="t('participants.unlinkAccount')"
-      :confirm-icon="appIcons.unlinkMe"
-      @confirm="confirmAccountUnlinking"
-      @close="unlinkingAccount = undefined"
-    />
-    <ConfirmModal
-      :open="unlinking !== undefined"
-      :title="t('participants.unlinkTitle', { name: unlinking?.name ?? '' })"
-      :description="t('participants.unlinkDescription')"
-      :confirm-label="t('participants.unlink')"
-      :confirm-icon="appIcons.unlinkMe"
-      @confirm="confirmUnlinking"
-      @close="unlinking = undefined"
+      :open="confirming"
+      :title="confirmation?.title ?? ''"
+      :description="confirmation?.description ?? ''"
+      :confirm-label="confirmation?.action.label ?? ''"
+      :confirm-icon="confirmation?.action.icon ?? ''"
+      :destructive="confirmation?.action.color === 'error'"
+      @confirm="confirm"
+      @close="confirming = false"
     />
   </div>
 </template>

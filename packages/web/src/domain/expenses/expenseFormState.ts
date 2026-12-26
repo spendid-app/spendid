@@ -1,20 +1,18 @@
 import type { Expense, Participant } from "@spendid/client";
 import { getCurrencyExponent } from "@spendid/core";
+import { SPLIT_METHODS, type ExpenseType } from "@spendid/shared";
 import { v7 as uuidv7 } from "uuid";
 import { formatDecimalInput } from "../../lib/decimalInput";
 import { isReimbursement } from "./expenseList";
 import type { SettlementPrefill } from "../../router/names";
 import type { LocalGroupView } from "../../sync/projection";
-import { SPLIT_METHODS, type ExpenseFormState, type ExpenseType } from "./expenseForm";
+import { PERCENT_EXPONENT, type ExpenseFormState } from "./expenseForm";
 
 /** What the expense form is opened for: a new expense, a copy of one, or an edit of one. */
 export type ExpenseFormTarget =
   | { readonly kind: "new"; readonly type: ExpenseType; readonly settles?: SettlementPrefill }
   | { readonly kind: "duplicate"; readonly expenseId: string }
   | { readonly kind: "edit"; readonly expenseId: string };
-
-/** Decimal digits of a percentage in the form, whose smallest unit is a basis point. */
-const PERCENT_EXPONENT = 2;
 
 /** The weight a participant gets in a split by shares until the user changes it. */
 const DEFAULT_WEIGHT = "1";

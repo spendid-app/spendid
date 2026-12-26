@@ -1,7 +1,7 @@
 import type { ExpenseInput } from "@spendid/client";
 import { DESCRIPTION_LENGTH, EXPENSE_TITLE_LENGTH } from "@spendid/shared";
 import { z } from "zod";
-import type { Translate } from "../auth/schemas";
+import type { Translate } from "../../i18n";
 import {
   EXPENSE_ERROR_KEYS,
   EXPENSE_FORM_FIELDS,

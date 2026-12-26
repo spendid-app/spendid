@@ -6,10 +6,10 @@
   import { failureMessageKey } from "../../api/errors";
   import { useGroupWrites } from "../../composables/groups/localGroup";
   import { useNoticeTexts } from "../../composables/groups/noticeTexts";
+  import { NOTICE_ENTITIES_MAX } from "../../config/groups";
   import { appIcons } from "../../config/icons";
   import { formatCalendarDate } from "../../lib/dates";
   import { formatMinor } from "../../lib/money";
-  import { useApiErrorStore } from "../../stores/apiErrors";
   import { useSyncNoticeStore } from "../../stores/syncNotices";
   import type { LocalChange } from "../../sync/mutations";
   import type { NamedEntity, RefusalDetail, RefusalNotice, SyncNotice } from "../../sync/notices";
@@ -18,12 +18,8 @@
 
   const { t, locale } = useI18n();
   const store = useSyncNoticeStore();
-  const errors = useApiErrorStore();
-  const { write } = useGroupWrites(() => groupId);
+  const { attempt } = useGroupWrites(() => groupId);
   const { entityText, refusalTitle } = useNoticeTexts();
-
-  /** How many entities an alert names before it only counts the others. */
-  const MAX_NAMED_ENTITIES = 3;
 
   /** What an alert says about a notice. */
   interface NoticeText {
@@ -102,11 +98,8 @@
 
   /** Adds the reimbursement that a possible duplicate left out, as the user asks, and closes its notice once it is. */
   async function keep(id: number, change: LocalChange): Promise<void> {
-    try {
-      await write(change);
+    if (await attempt(change)) {
       store.dismiss(id);
-    } catch (error) {
-      errors.report(error);
     }
   }
 
@@ -145,7 +138,7 @@
       return undefined;
     }
 
-    const named = entities.slice(0, MAX_NAMED_ENTITIES).map(entityText);
+    const named = entities.slice(0, NOTICE_ENTITIES_MAX).map(entityText);
     const others = entities.length - named.length;
     const items = others > 0 ? [...named, t("sync.moreEntities", { count: others })] : named;
     const list = new Intl.ListFormat(locale.value, { type: "conjunction" }).format(items);

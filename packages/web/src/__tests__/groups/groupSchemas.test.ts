@@ -5,7 +5,7 @@ import {
   nameKey,
   type GroupCreationForm,
   type ParticipantRules,
-} from "../../components/group/schemas";
+} from "../../domain/group/schemas";
 import { errorsOf, keys } from "../support/schemas";
 
 const RULES: ParticipantRules = { maxParticipants: 4 };

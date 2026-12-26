@@ -17,7 +17,7 @@
     NO_FILTERS,
     type BalanceFilter,
     type GroupFilters,
-  } from "./groupList";
+  } from "../../domain/home/groupList";
 
   interface GroupFilterPanelProps {
     /** Every group of the account: the options to offer and the number of groups of each come from them. */

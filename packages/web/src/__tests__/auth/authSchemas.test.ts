@@ -1,12 +1,7 @@
 import { DISPLAY_NAME_LENGTH, PASSWORD_LENGTH } from "@spendid/shared";
 import { describe, expect, test } from "vitest";
-import {
-  emailSchema,
-  resetPasswordSchema,
-  signInSchema,
-  signUpSchema,
-  type Translate,
-} from "../../components/auth/schemas";
+import { emailSchema, resetPasswordSchema, signInSchema, signUpSchema } from "../../domain/auth/schemas";
+import type { Translate } from "../../i18n";
 import { errorsOf, keys } from "../support/schemas";
 
 const PASSWORD = "a long enough password";

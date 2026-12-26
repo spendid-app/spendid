@@ -5,11 +5,11 @@
   import { computed, shallowRef, watch } from "vue";
   import { useI18n } from "vue-i18n";
   import type { LocationQuery, RouteLocationNormalizedLoaded } from "vue-router";
-  import { useExpenseDeletion } from "../../composables/expenses/expenseDeletion";
+  import { useExpenseWrites } from "../../composables/expenses/expenseWrites";
   import { useGroupSyncing } from "../../composables/groups/localGroup";
   import { usePageTitle } from "../../composables/shell/pageTitle";
   import { appIcons } from "../../config/icons";
-  import { isReimbursement } from "./expenseList";
+  import { isReimbursement } from "../../domain/expenses/expenseList";
   import { expenseScreenKey, groupScreenOf, opensExpense } from "../../router/groupScreen";
   import { duplicatedExpenseOf, groupSectionLocation, newExpenseTypeOf, settlementPrefillOf } from "../../router/names";
   import type { LocalGroupView } from "../../sync/projection";
@@ -17,7 +17,11 @@
   import AppLoading from "../states/AppLoading.vue";
   import ExpenseDetail from "./ExpenseDetail.vue";
   import ExpenseForm from "./ExpenseForm.vue";
-  import { knowsSplitMethod, offeredParticipants, type ExpenseFormTarget } from "./expenseFormState";
+  import {
+    knowsSplitMethod,
+    offeredParticipants,
+    type ExpenseFormTarget,
+  } from "../../domain/expenses/expenseFormState";
 
   interface ExpenseModalProps {
     view: LocalGroupView;
@@ -33,7 +37,7 @@
   const { t } = useI18n();
   /** The group the modal was opened in, which a deletion under way still writes into once the modal is closed. */
   const groupId = view.group.id;
-  const removeExpense = useExpenseDeletion(groupId);
+  const { remove: removeExpense } = useExpenseWrites(groupId);
   const syncing = useGroupSyncing(groupId);
 
   const open = computed(() => opensExpense(route));

@@ -42,9 +42,44 @@
   ],
   "overrides": [
     {
-      "files": ["packages/server/**", "packages/e2e/**", "scripts/**"],
+      "files": ["packages/server/**", "packages/web/**", "packages/e2e/**", "scripts/**"],
       "rules": {
         "no-await-in-loop": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/web/src/{api,build,composables,config,domain,lib,plugins,queries,router,stores,sync}/**",
+        "packages/web/src/*.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^\\.{1,2}/(.+/)?components/",
+                "message": "Only a component, a layout or a page imports a component."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/web/src/api/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^\\.{1,2}/(.+/)?(components|sync)/",
+                "message": "The API client knows neither the components nor the synchronization."
+              }
+            ]
+          }
+        ]
       }
     },
     {

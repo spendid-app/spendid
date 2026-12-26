@@ -9,7 +9,13 @@
   import { useRouter } from "vue-router";
   import { appIcons } from "../../config/icons";
   import { invitationPath } from "../../router/names";
-  import { joinLinkSchema, readInvitationLink, type JoinLinkForm, type JoinLinkValues } from "./invitationLink";
+  import { pageLoaded } from "../../router/pages";
+  import {
+    joinLinkSchema,
+    readInvitationLink,
+    type JoinLinkForm,
+    type JoinLinkValues,
+  } from "../../domain/join/invitationLink";
 
   interface JoinLinkFormProps {
     /** Identifier of the text that describes the form. */
@@ -30,7 +36,7 @@
 
   /** Opens the invitation in place of the dialog, so that Back returns to the page under it. */
   async function submit(event: FormSubmitEvent<JoinLinkValues>): Promise<void> {
-    await router.replace(invitationPath(event.data.link));
+    await pageLoaded(router.replace(invitationPath(event.data.link)));
   }
 </script>
 
@@ -57,7 +63,7 @@
         color="neutral"
         variant="outline"
         :icon="appIcons.cancel"
-        :label="t('joinLink.cancel')"
+        :label="t('app.cancel')"
         @click="emit('cancel')"
       />
       <UButton

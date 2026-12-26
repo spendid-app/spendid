@@ -9,7 +9,13 @@
   import { usePreferencesStore } from "../../stores/preferences";
   import TooltipButton from "../TooltipButton.vue";
   import EmojiGrid from "./EmojiGrid.vue";
-  import { EMOJI_CATEGORIES, loadEmojis, searchEmojis, type Emoji, type EmojiCategory } from "./catalog";
+  import {
+    EMOJI_CATEGORIES,
+    loadEmojis,
+    searchEmojis,
+    type Emoji,
+    type EmojiCategory,
+  } from "../../domain/emoji/catalog";
 
   interface EmojiPanelProps {
     /** Whether an emoji is picked, which the panel then offers to remove. */

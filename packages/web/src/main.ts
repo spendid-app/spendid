@@ -10,6 +10,7 @@ import { dataLayer } from "./plugins/data";
 import { iconsWithoutApi } from "./plugins/icons";
 import { localDatabase } from "./plugins/localDatabase";
 import { createAppRouter } from "./router";
+import { preloadPages } from "./router/pages";
 import { LocalDatabase } from "./sync/database";
 
 configureApiClient(client, window.location.origin);
@@ -27,3 +28,5 @@ createApp(App)
   .use(ui)
   .use(iconsWithoutApi)
   .mount("#app");
+
+void preloadPages(router);

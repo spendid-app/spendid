@@ -146,7 +146,7 @@ export class LocalDatabase extends Dexie {
 
     const groupTables = [this.outbox, ...this.entityTables()];
 
-    await this.transaction("rw", [this.groups, ...groupTables], async () => {
+    await this.transaction("rw", this.tables, async () => {
       const groupIds = await this.groups.filter(isRemoved).primaryKeys();
 
       if (groupIds.length === 0) {
@@ -208,10 +208,8 @@ export class LocalDatabase extends Dexie {
       return;
     }
 
-    const tables = [this.groups, this.outbox, ...this.entityTables()];
-
-    await this.transaction("rw", tables, async () => {
-      await Promise.all(tables.map(async (table) => await table.clear()));
+    await this.transaction("rw", this.tables, async () => {
+      await Promise.all(this.tables.map(async (table) => await table.clear()));
     });
   }
 }

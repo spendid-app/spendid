@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { EMOJI_CATEGORIES, loadEmojis, searchEmojis } from "../../components/emoji/catalog";
-import { groupCreationSchema } from "../../components/group/schemas";
+import { EMOJI_CATEGORIES, loadEmojis, searchEmojis } from "../../domain/emoji/catalog";
+import { groupCreationSchema } from "../../domain/group/schemas";
 import { APP_LOCALES, type AppLocale } from "../../config/i18n";
 
 async function found(locale: AppLocale, query: string): Promise<string[]> {

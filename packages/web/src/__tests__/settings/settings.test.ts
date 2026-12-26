@@ -5,6 +5,7 @@ import { describe, expect, test, vi } from "vitest";
 import type { Router } from "vue-router";
 import { DEFAULT_CATEGORY_ICON } from "../../config/groups";
 import enUS from "../../locales/en-US.json";
+import { ROUTE_NAMES } from "../../router/names";
 import type { LocalDatabase } from "../../sync/database";
 import { readGroupView } from "../../sync/projection";
 import { writeChange } from "../../sync/write";
@@ -21,8 +22,16 @@ import {
 } from "../support/shell";
 import { applied, changesPage, entryIdOf, rejected } from "../support/sync";
 import { goOffline } from "../support/browser";
+import { losePage } from "../support/lostPages";
 import { confirmDialog, press, screen, selectOf } from "../support/screen";
-import { pressToastAction, toastElements, toastText, toastTexts, untilToastOf } from "../support/toasts";
+import {
+  pressToastAction,
+  toastElements,
+  toastText,
+  toastTexts,
+  untilOnlyToastIs,
+  untilToastOf,
+} from "../support/toasts";
 import { serveMutations, TRIP, TRIP_URL, tripDatabase, type TripContent } from "../support/trip";
 
 const server = useMockedApi();
@@ -688,6 +697,22 @@ describe("a group deleted elsewhere while its settings are open", () => {
       expect(await readGroupView(database, TRIP.id)).toBeNull();
     });
     expect(screen().text()).not.toContain(enUS.errors.codes.groupDeleted);
+  });
+
+  test("forgets the group that the user left even when the overview cannot be loaded", async () => {
+    const database = await databaseWith({ group: MEMBER_VIEW });
+    const { wrapper, router } = await openSettings(database, WIDTHS.large);
+    const departures = serveDeparture("post", `${TRIP_URL}/leave`);
+    losePage(server, router, ROUTE_NAMES.home);
+
+    await leaveFromSettings();
+
+    await untilOnlyToastIs(enUS.errors.unreachable);
+    await vi.waitFor(async () => {
+      expect(await readGroupView(database, TRIP.id)).toBeNull();
+      expect(wrapper.text()).toContain(enUS.sync.gone);
+    });
+    expect(departures.count).toBe(1);
   });
 
   test("stays in the group when the server refuses the departure for another reason", async () => {

@@ -39,6 +39,7 @@ spendid/
    ├─ web/                  Vue 3 + Nuxt UI, PWA
    │  └─ src/
    │     ├─ components/     groups, expenses, balance (balances and settlement plan), stats, members, settings, auth
+   │     ├─ domain/         rules of each domain without a component: form schemas, computations, lists, queries of an address
    │     ├─ composables/    one folder per domain (auth, expenses, groups, home, shell): useLayout, useLocalGroup…
    │     ├─ lib/            logic shared by the domains: money, dates, decimal input, memoization, row slots, icons
    │     ├─ stores/         Pinia

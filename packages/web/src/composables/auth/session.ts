@@ -1,12 +1,13 @@
 import { useQueryCache, type QueryCache } from "@pinia/colada";
 import { onScopeDispose } from "vue";
-import { useRoute, useRouter, type LocationQueryRaw } from "vue-router";
+import { loadRouteLocation, useRoute, useRouter, type LocationQueryRaw } from "vue-router";
 import { apiFailureOf, AuthError, signOut } from "../../api/auth";
 import { ApiError, isSessionLost } from "../../api/errors";
 import { SESSION_LOST_TOAST_ID } from "../../config/toasts";
 import { useApiErrorHandler } from "../../plugins/data";
 import { useLocalDatabase } from "../../plugins/localDatabase";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../../router/names";
+import { pageLoaded } from "../../router/pages";
 import { redirectTarget } from "../../router/redirect";
 import { useApiErrorStore } from "../../stores/apiErrors";
 import { useKnownAccountStore } from "../../stores/knownAccount";
@@ -47,12 +48,21 @@ interface Session {
    * It resolves without waiting for what the sign-in page reads: the next session may open meanwhile, here or in
    * another tab, and what it copies and writes must stay.
    *
+   * When the sign-in page cannot be loaded, the local copy goes before the application tries to open it.
+   *
    * What another account that signed in meanwhile keeps in the browser stays, and so does the page once it follows it.
    *
    * @param accountId - The account that the page showed when the user acted, `undefined` when it showed none yet.
    * @param query - Query of the sign-in page.
    */
   leave: (accountId: string | undefined, query?: LocationQueryRaw) => Promise<void>;
+}
+
+/** Drops the entries that no page shows. */
+function dropHiddenData(cache: QueryCache): void {
+  for (const entry of cache.getEntries({ active: false })) {
+    cache.remove(entry);
+  }
 }
 
 /**
@@ -63,10 +73,7 @@ interface Session {
  * @returns Resolves once the others are read, which lasts as long as the server takes to answer.
  */
 async function forgetAccountData(cache: QueryCache): Promise<void> {
-  for (const entry of cache.getEntries({ active: false })) {
-    cache.remove(entry);
-  }
-
+  dropHiddenData(cache);
   await cache.invalidateQueries();
 }
 
@@ -126,14 +133,14 @@ export function useSession(): Session {
 
       /* The session is open: a sign-up sent again would only find its address taken. */
       if (route.name !== ROUTE_NAMES.signIn) {
-        await router.replace({ name: ROUTE_NAMES.signIn, query: route.query });
+        await pageLoaded(router.replace({ name: ROUTE_NAMES.signIn, query: route.query }));
       }
 
       return;
     }
 
     await forgetAccountData(cache);
-    await router.replace(redirectTarget(route.query[REDIRECT_QUERY]));
+    await pageLoaded(router.replace(redirectTarget(route.query[REDIRECT_QUERY])));
   }
 
   /** Reads the account of the session and gives it the page; resolves whether the page changed account. */
@@ -154,7 +161,10 @@ export function useSession(): Session {
     }
 
     /* The page stays that of the previous account until its forms are gone, so that none writes for the new one. */
-    await router.replace({ name: ROUTE_NAMES.home });
+    if (!(await pageLoaded(router.replace({ name: ROUTE_NAMES.home })))) {
+      return false;
+    }
+
     handOver(accountId);
     emptyShownData(cache);
 
@@ -163,10 +173,14 @@ export function useSession(): Session {
 
   /** Moves the page as {@link moveToSessionAccount}, and again while a change was found that the answer may predate. */
   async function moveToLatestAccount(): Promise<boolean> {
-    changedMeanwhile = false;
-    const moved = await moveToSessionAccount();
+    let moved: boolean;
 
-    return moved || !changedMeanwhile ? moved : await moveToLatestAccount();
+    do {
+      changedMeanwhile = false;
+      moved = await moveToSessionAccount();
+    } while (!moved && changedMeanwhile);
+
+    return moved;
   }
 
   async function followSession(): Promise<void> {
@@ -209,7 +223,20 @@ export function useSession(): Session {
     }
 
     knownAccount.forget();
-    await router.push({ name: ROUTE_NAMES.signIn, query });
+
+    const signIn = router.resolve({ name: ROUTE_NAMES.signIn, query });
+
+    if (!(await pageLoaded(loadRouteLocation(signIn)))) {
+      /* Opening it anyway may load the application again, or say why it stays: nothing must be left to erase by then. */
+      await database.forgetAccount(accountId);
+      clearMessages();
+      await pageLoaded(router.push(signIn));
+      dropHiddenData(cache);
+
+      return;
+    }
+
+    await router.push(signIn);
     void forgetAccountData(cache);
     await database.forgetAccount(accountId);
     clearMessages();

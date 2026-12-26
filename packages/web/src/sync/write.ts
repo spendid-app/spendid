@@ -1,10 +1,9 @@
-import type { Table } from "dexie";
 import { v7 as uuidv7 } from "uuid";
-import { AccountChangedError } from "./accountChange";
+import { AccountChangedError } from "../api/accountChange";
 import type { LocalDatabase } from "./database";
 import { computeExpenseShares } from "./expenseShares";
 import { isDeletion, targetOf, type LocalChange, type MutationTarget } from "./mutations";
-import { Outbox } from "./outbox";
+import { readOutbox } from "./outboxTable";
 
 /** Revision of an entity in the local copy, `undefined` when the copy does not hold it. */
 async function revisionOf(
@@ -25,10 +24,6 @@ async function revisionOf(
   }[target.entity];
 
   return (await table.get(key))?.entity.rev;
-}
-
-async function readOutbox(database: LocalDatabase, groupId: string): Promise<Outbox> {
-  return new Outbox(groupId, await database.outbox.where("groupId").equals(groupId).sortBy("order"));
 }
 
 /**
@@ -74,10 +69,6 @@ async function queueChange(
   await database.outbox.add(entry);
 }
 
-function writeTables(database: LocalDatabase): Table[] {
-  return [database.groups, database.outbox, ...database.entityTables()];
-}
-
 /**
  * Writes a change of the user in a group: it goes at the end of the outbox, and the local copy shows it at once.
  *
@@ -99,7 +90,7 @@ export async function writeChange(database: LocalDatabase, groupId: string, chan
 
   const mutationId = uuidv7();
 
-  await database.transaction("rw", writeTables(database), async () => {
+  await database.transaction("rw", database.tables, async () => {
     await queueChange(database, groupId, change, mutationId);
   });
 

@@ -3,6 +3,7 @@ import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import { appIcons } from "../../config/icons";
 import { groupSectionLocation } from "../../router/names";
+import { pageLoaded } from "../../router/pages";
 import { useSyncNoticeStore, type ShownNotice } from "../../stores/syncNotices";
 import type { RefusalNotice, UnsentNotice } from "../../sync/notices";
 import { useToasts, type AppToast } from "../shell/toasts";
@@ -68,7 +69,7 @@ export function useNoticeToasts(): void {
         action: {
           label: t("toasts.changesRefused.open"),
           icon: appIcons.openGroup,
-          run: () => void router.push(groupSectionLocation(groupId, "expenses")),
+          run: () => void pageLoaded(router.push(groupSectionLocation(groupId, "expenses"))),
         },
         persistent: true,
         onClose: () => {

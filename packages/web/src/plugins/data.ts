@@ -5,7 +5,8 @@ import type { Plugin } from "vue";
 import { useRouter, type Router } from "vue-router";
 import { ChangesKeptError } from "../composables/groups/groupSynchronization";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../router/names";
-import { ApiError, isSessionLost } from "../api/errors";
+import { ApiError, isSessionLost, isUnreachable } from "../api/errors";
+import { pageLoaded } from "../router/pages";
 import { invitationTokenOf } from "../router/redirect";
 import { useApiErrorStore } from "../stores/apiErrors";
 import { useKnownAccountStore } from "../stores/knownAccount";
@@ -29,7 +30,7 @@ declare module "@pinia/colada" {
 
 /** Whether a query failed only because the server is unreachable while the page shows without its data. */
 function isOptionalOffline(error: unknown, meta: { optionalOffline?: boolean }): boolean {
-  return meta.optionalOffline === true && error instanceof ApiError && error.failure.kind === "unreachable";
+  return meta.optionalOffline === true && isUnreachable(error);
 }
 
 /** Whether a request failed with a code that its page explains itself. */
@@ -70,7 +71,7 @@ function apiErrorHandler(pinia: Pinia | undefined, router: Router): ApiErrorHand
       return;
     }
 
-    await router.push({ name: ROUTE_NAMES.signIn, query: { [REDIRECT_QUERY]: current.fullPath } });
+    await pageLoaded(router.push({ name: ROUTE_NAMES.signIn, query: { [REDIRECT_QUERY]: current.fullPath } }));
   };
 }
 

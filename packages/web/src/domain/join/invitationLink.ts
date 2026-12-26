@@ -1,7 +1,7 @@
 import type { Router } from "vue-router";
 import { z } from "zod";
 import { ROUTE_NAMES } from "../../router/names";
-import type { Translate } from "../auth/schemas";
+import type { Translate } from "../../i18n";
 
 /** Protocols of a link that a browser opens as a page. */
 const WEB_PROTOCOLS: ReadonlySet<string> = new Set(["https:", "http:"]);

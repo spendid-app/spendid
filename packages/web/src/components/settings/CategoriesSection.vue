@@ -11,7 +11,7 @@
   import ConfirmModal from "../ConfirmModal.vue";
   import TooltipButton from "../TooltipButton.vue";
   import CategoryEditor from "./CategoryEditor.vue";
-  import type { CategoryValues } from "./schemas";
+  import type { CategoryValues } from "../../domain/settings/schemas";
 
   const { view } = defineProps<{ view: LocalGroupView }>();
 
@@ -85,7 +85,7 @@
           <TooltipButton type="submit" :icon="appIcons.save" :tooltip="t('settings.save')" />
           <TooltipButton
             :icon="appIcons.cancel"
-            :tooltip="t('settings.cancel')"
+            :tooltip="t('app.cancel')"
             color="neutral"
             variant="outline"
             @click="editedId = undefined"

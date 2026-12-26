@@ -13,6 +13,7 @@ import { createAppI18n } from "../../i18n";
 import { dataLayer } from "../../plugins/data";
 import { localDatabase } from "../../plugins/localDatabase";
 import { createAppRouter } from "../../router";
+import { loadPages } from "../../router/pages";
 import type { LocalDatabase } from "../../sync/database";
 import { emptyLocalDatabase } from "./localDatabase";
 
@@ -87,6 +88,8 @@ export async function mountAppAt(
   probe: Component,
   database: LocalDatabase = emptyLocalDatabase(),
 ): Promise<MountedApp> {
+  /* As in a browser a moment after the opening: a page that opens later waits for no file. */
+  await loadPages();
   const router = createAppRouter(createMemoryHistory());
   router.addRoute({ path: PROBE_PATH, component: probe });
   await router.push(PROBE_PATH);

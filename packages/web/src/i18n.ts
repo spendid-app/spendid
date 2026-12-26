@@ -14,6 +14,9 @@ type AppMessages = Record<AppLocale, PartialMessages<MessageSchema>>;
 /** Empty format map: the application declares no date-time or number format yet. */
 type NoFormats = Record<string, never>;
 
+/** Translates a message key of the source locale, with its parameters. */
+export type Translate = (key: string, named?: Record<string, unknown>) => string;
+
 /** vue-i18n instance of the application, in Composition API mode. */
 export type AppI18n = I18n<AppMessages, NoFormats, NoFormats, AppLocale, false>;
 

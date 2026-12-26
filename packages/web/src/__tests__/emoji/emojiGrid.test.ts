@@ -1,7 +1,7 @@
 import ui from "@nuxt/ui/vue-plugin";
 import { mount, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import type { Emoji } from "../../components/emoji/catalog";
+import type { Emoji } from "../../domain/emoji/catalog";
 import { drawnEmojis } from "../../components/emoji/drawnEmojis";
 import EmojiGrid from "../../components/emoji/EmojiGrid.vue";
 

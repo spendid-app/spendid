@@ -8,7 +8,7 @@
   import { useI18n } from "vue-i18n";
   import { useRoute } from "vue-router";
   import AuthFailureAlert from "../components/auth/AuthFailureAlert.vue";
-  import { emailSchema, type EmailForm } from "../components/auth/schemas";
+  import { emailSchema, type EmailForm } from "../domain/auth/schemas";
   import { useConfirmationLink } from "../composables/auth/confirmationLink";
   import AuthLayout from "../layouts/AuthLayout.vue";
   import { LINK_ERROR_QUERY, ROUTE_NAMES } from "../router/names";

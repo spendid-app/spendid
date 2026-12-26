@@ -6,6 +6,7 @@ import { accountHeaders } from "../../api/account";
 import { succeeded } from "../../lib/requests";
 import { invalidateGroupList } from "../../queries/groups";
 import { ROUTE_NAMES } from "../../router/names";
+import { pageLoaded } from "../../router/pages";
 import { isGroupGone } from "../../sync/remote";
 import { useLocalDatabase } from "../../plugins/localDatabase";
 import { groupSyncKey, useGroupSynchronizer } from "./groupSynchronization";
@@ -51,7 +52,7 @@ export function useGroupDeparture(groupId: MaybeRefOrGetter<string>): GroupDepar
   async function forget(_answer: unknown, id: string): Promise<void> {
     /* The user may have opened another page while the server answered. */
     if (router.currentRoute.value.params["groupId"] === id) {
-      await router.replace({ name: ROUTE_NAMES.home });
+      await pageLoaded(router.replace({ name: ROUTE_NAMES.home }));
     }
 
     await Promise.allSettled([

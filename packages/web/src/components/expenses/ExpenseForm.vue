@@ -11,10 +11,10 @@
   import UTextarea from "@nuxt/ui/components/Textarea.vue";
   import type { Expense } from "@spendid/client";
   import { getCurrencyExponent } from "@spendid/core";
-  import { DESCRIPTION_LENGTH, EXPENSE_TITLE_LENGTH } from "@spendid/shared";
+  import { DESCRIPTION_LENGTH, EXPENSE_TITLE_LENGTH, SPLIT_METHODS, type SplitMethod } from "@spendid/shared";
   import { computed, reactive, shallowRef, watch } from "vue";
   import { useI18n } from "vue-i18n";
-  import { useExpenseSave } from "../../composables/expenses/expenseSave";
+  import { useExpenseWrites } from "../../composables/expenses/expenseWrites";
   import { useLayout } from "../../composables/shell/layout";
   import { appIcons } from "../../config/icons";
   import { calendarDateOf } from "../../lib/dates";
@@ -23,15 +23,13 @@
   import type { SettlementPrefill } from "../../router/names";
   import type { LocalGroupView } from "../../sync/projection";
   import ModalActions from "../ModalActions.vue";
-  import { reimbursementAmountOf } from "../balance/settlement";
+  import { reimbursementAmountOf } from "../../domain/balance/settlement";
   import {
     previewShares,
     SPLIT_ISSUE_PATHS,
-    SPLIT_METHODS,
     type ExpenseFormContext,
     type ExpenseFormState,
-    type SplitMethod,
-  } from "./expenseForm";
+  } from "../../domain/expenses/expenseForm";
   import {
     duplicatedExpenseState,
     editedExpenseState,
@@ -40,8 +38,8 @@
     settlementState,
     offeredParticipants,
     type ExpenseFormTarget,
-  } from "./expenseFormState";
-  import { expenseFormSchema } from "./schemas";
+  } from "../../domain/expenses/expenseFormState";
+  import { expenseFormSchema } from "../../domain/expenses/schemas";
 
   interface ExpenseFormProps {
     view: LocalGroupView;
@@ -68,7 +66,7 @@
   const { t, locale } = useI18n();
   /** The group the form was opened in, which a save under way still writes into once the form is closed. */
   const groupId = view.group.id;
-  const save = useExpenseSave(groupId);
+  const { save } = useExpenseWrites(groupId);
 
   /** A value of the category select that stands for no category, as a select item cannot be empty. */
   const NO_CATEGORY = "none";
@@ -536,7 +534,7 @@
         variant="outline"
         :size="buttonSize"
         :icon="appIcons.cancel"
-        :label="t('expenseForm.cancel')"
+        :label="t('app.cancel')"
         data-test="cancel"
         @click="emit('cancel')"
       />

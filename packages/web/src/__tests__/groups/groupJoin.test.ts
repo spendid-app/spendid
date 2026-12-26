@@ -6,6 +6,8 @@ import indexHtml from "../../../index.html?raw";
 import { AUTH_BASE_PATH } from "../../config/api";
 import enUS from "../../locales/en-US.json";
 import { invitationPath, REDIRECT_QUERY, ROUTE_NAMES } from "../../router/names";
+import { PageLoadError } from "../../router/pages";
+import { useApiErrorStore } from "../../stores/apiErrors";
 import { API_URL, errorResponse, serverInfo, serverInfoHandler, useMockedApi } from "../support/api";
 import {
   ITALY,
@@ -19,6 +21,7 @@ import {
 } from "../support/shell";
 import { followTraces } from "../support/browser";
 import { fill, submit } from "../support/screen";
+import { losePage } from "../support/lostPages";
 import { participantOf } from "../support/sync";
 import { toastTexts, untilOnlyToastIs } from "../support/toasts";
 
@@ -123,6 +126,22 @@ describe("invitation", () => {
 
     await untilPathIs(wrapper, GROUP_PATH);
     expect(received).toEqual([{ participantId: DAVID.id }]);
+  });
+
+  test("says that the server cannot be reached, not that joining failed, when the group cannot be loaded", async () => {
+    const received: unknown[] = [];
+    const wrapper = await openAt([previewHandler(), joinHandler(() => HttpResponse.json(ITALY), received)]);
+    const errors = useApiErrorStore(wrapper.vm.$pinia);
+    const report = vi.spyOn(errors, "report");
+    await untilShown(wrapper, '[data-test="join-choices"]');
+    losePage(server, wrapper.vm.$router, ROUTE_NAMES.groupExpenses);
+
+    await choose(wrapper, DAVID.name);
+    await submit(wrapper);
+
+    await untilOnlyToastIs(enUS.errors.unreachable);
+    expect(received).toHaveLength(1);
+    expect(report).not.toHaveBeenCalledWith(expect.any(PageLoadError));
   });
 
   test("joins as a new participant", async () => {

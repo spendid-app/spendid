@@ -7,7 +7,14 @@ import {
   type EntryKey,
   type QueryCache,
 } from "@pinia/colada";
-import { archiveGroupMutation, listGroups, schemas, unarchiveGroupMutation, type GroupListItem } from "@spendid/client";
+import {
+  archiveGroupMutation,
+  listGroups,
+  schemas,
+  unarchiveGroupMutation,
+  type GroupListItem,
+  type GroupPage,
+} from "@spendid/client";
 import { computed, type ComputedRef, type Ref } from "vue";
 
 /** Key of the list of every group of the account, all its pages read. */
@@ -17,26 +24,32 @@ const GROUP_LIST_KEY: EntryKey = ["groupList"];
 const GROUP_PAGE_LIMIT = schemas.zListGroupsQuery.shape.limit.unwrap().unwrap().maxValue ?? undefined;
 
 /**
- * Reads the pages of `GET /v1/groups` from a cursor on, following it until the last page.
+ * Reads every page of `GET /v1/groups`.
  *
  * @param signal - Aborts the pages not read yet once the query is cancelled.
- * @param cursor - Where the page starts; the first page without one.
- * @returns The groups of the account from the cursor on, in the order of the server.
+ * @returns The groups of the account, in the order of the server.
  */
-async function readGroupsFrom(signal: AbortSignal, cursor?: string): Promise<GroupListItem[]> {
-  const { data } = await listGroups({ query: { limit: GROUP_PAGE_LIMIT, cursor }, signal, throwOnError: true });
+async function readGroups(signal: AbortSignal): Promise<GroupListItem[]> {
+  const groups: GroupListItem[] = [];
+  let cursor: string | undefined;
 
-  if (data.nextCursor === null) {
-    return data.items;
-  }
+  do {
+    const { data }: { data: GroupPage } = await listGroups({
+      query: { limit: GROUP_PAGE_LIMIT, cursor },
+      signal,
+      throwOnError: true,
+    });
+    groups.push(...data.items);
+    cursor = data.nextCursor ?? undefined;
+  } while (cursor !== undefined);
 
-  return [...data.items, ...(await readGroupsFrom(signal, data.nextCursor))];
+  return groups;
 }
 
 /** Every group of the account, which the sidebar, the overview and the group header share. */
 const groupListQuery = defineQueryOptions({
   key: GROUP_LIST_KEY,
-  query: async ({ signal }): Promise<GroupListItem[]> => await readGroupsFrom(signal),
+  query: async ({ signal }): Promise<GroupListItem[]> => await readGroups(signal),
 });
 
 /** The list of groups and the state of its read. */

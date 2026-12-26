@@ -2,6 +2,7 @@ import type { Category, Expense, Group, Media, Membership, Participant } from "@
 import type { GroupRow, LocalDatabase, OutboxEntry } from "./database";
 import { computeExpenseShares } from "./expenseShares";
 import type { QueuedMutation } from "./mutations";
+import { readOutbox } from "./outboxTable";
 
 /**
  * A group as the screens show it: what the server last sent, with the mutations of the outbox replayed on top.
@@ -186,9 +187,7 @@ function newestFirst(first: Expense, second: Expense): number {
  * @returns The group, or `null` when the copy does not hold it.
  */
 export async function readGroupView(database: LocalDatabase, groupId: string): Promise<LocalGroupView | null> {
-  const tables = [database.groups, database.outbox, ...database.entityTables()];
-
-  return await database.transaction("r", tables, async () => {
+  return await database.transaction("r", database.tables, async () => {
     const local = await database.groups.get(groupId);
 
     if (local === undefined) {
@@ -201,7 +200,7 @@ export async function readGroupView(database: LocalDatabase, groupId: string): P
       database.memberships.where("groupId").equals(groupId).toArray(),
       database.expenses.where("groupId").equals(groupId).toArray(),
       database.media.where("groupId").equals(groupId).toArray(),
-      database.outbox.where("groupId").equals(groupId).sortBy("order"),
+      readOutbox(database, groupId),
     ]);
     const state: Replayed = {
       group: local.group,
@@ -211,7 +210,7 @@ export async function readGroupView(database: LocalDatabase, groupId: string): P
       media: media.map(({ entity }) => entity),
     };
 
-    for (const entry of outbox) {
+    for (const entry of outbox.entries) {
       replay(state, entry);
     }
 

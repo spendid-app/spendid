@@ -1,7 +1,7 @@
 import { isCurrencyCode, isWithdrawnCurrencyCode } from "@spendid/core";
 import { DESCRIPTION_LENGTH, GROUP_TITLE_LENGTH, ICON_MAX_LENGTH, PARTICIPANT_NAME_LENGTH } from "@spendid/shared";
 import { z } from "zod";
-import type { Translate } from "../auth/schemas";
+import type { Translate } from "../../i18n";
 import { isSingleEmoji } from "../emoji/singleEmoji";
 
 /** Message keys of the errors that the group form shows before it sends anything. */

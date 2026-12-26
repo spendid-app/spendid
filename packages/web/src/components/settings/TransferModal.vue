@@ -9,8 +9,8 @@
   import { appIcons } from "../../config/icons";
   import type { LocalGroupView } from "../../sync/projection";
   import ConfirmModal from "../ConfirmModal.vue";
-  import { memberRowsOf, membersWithoutParticipant, participantListOf } from "../participants/participants";
-  import { transferSchema, type TransferValues } from "./schemas";
+  import { memberRowsOf, membersWithoutParticipant, participantListOf } from "../../domain/participants/participants";
+  import { transferSchema, type TransferValues } from "../../domain/settings/schemas";
 
   interface TransferModalProps {
     open: boolean;

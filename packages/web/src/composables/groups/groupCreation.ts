@@ -3,9 +3,10 @@ import { createGroupMutation, type Group, type GroupCreate } from "@spendid/clie
 import { v7 as uuidv7 } from "uuid";
 import type { Ref } from "vue";
 import { useRouter } from "vue-router";
-import type { GroupCreationValues } from "../../components/group/schemas";
+import type { GroupCreationValues } from "../../domain/group/schemas";
 import { invalidateGroupList } from "../../queries/groups";
 import { ROUTE_NAMES } from "../../router/names";
+import { pageLoaded } from "../../router/pages";
 
 /** Creates a group from the values of its form. */
 interface GroupCreation {
@@ -13,7 +14,7 @@ interface GroupCreation {
    * Creates the group with its participants, then opens it, unless the form was dismissed meanwhile.
    *
    * A failure reaches the error handler of every mutation, and the form stays. Sending the same values again creates no
-   * second group; other values make another creation.
+   * second group, nor does it when the page of the group could not be loaded; other values make another creation.
    */
   create: (values: GroupCreationValues) => void;
   /** Tells that the form was closed: a creation under way goes on, without opening its group. */
@@ -22,7 +23,7 @@ interface GroupCreation {
   pending: Readonly<Ref<boolean>>;
 }
 
-/** A creation that has not succeeded yet, as far as this page knows. */
+/** A creation that has not succeeded yet, as far as this page knows, or whose group could not be opened. */
 interface UnansweredCreation {
   readonly groupId: string;
   /** The values it was sent with, as JSON, which the values of a retry are compared with. */
@@ -63,14 +64,14 @@ export function useGroupCreation(): GroupCreation {
       await invalidateGroupList(cache);
     },
     onSuccess: async ({ id }: Group): Promise<void> => {
-      unanswered = undefined;
-
-      if (dismissed) {
-        return;
-      }
-
       /* The group takes the place of its form, so that Back does not open an empty one. */
-      await router.replace({ name: ROUTE_NAMES.groupExpenses, params: { groupId: id } });
+      const opened =
+        dismissed || (await pageLoaded(router.replace({ name: ROUTE_NAMES.groupExpenses, params: { groupId: id } })));
+
+      /* The form that stays may be sent again, for the same group. */
+      if (opened) {
+        unanswered = undefined;
+      }
     },
   });
 

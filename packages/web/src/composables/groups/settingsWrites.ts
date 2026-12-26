@@ -55,8 +55,14 @@ export function useSettingsWrites(groupId: MaybeRefOrGetter<string>): SettingsWr
   const { attempt } = useGroupWrites(groupId);
 
   /** Writes the changes in their order, stopping at the first one that could not be written. */
-  async function attemptAll([first, ...others]: LocalChange[]): Promise<boolean> {
-    return first === undefined || ((await attempt(first)) && (await attemptAll(others)));
+  async function attemptAll(changes: readonly LocalChange[]): Promise<boolean> {
+    for (const change of changes) {
+      if (!(await attempt(change))) {
+        return false;
+      }
+    }
+
+    return true;
   }
 
   return {

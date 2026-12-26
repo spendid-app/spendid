@@ -2,7 +2,7 @@ import type { Category, Expense, Share } from "@spendid/client";
 import { PERCENTAGES_TOTAL_BASIS_POINTS } from "@spendid/shared";
 import { computed, toValue, type MaybeRefOrGetter } from "vue";
 import { useI18n } from "vue-i18n";
-import { isReimbursement } from "../../components/expenses/expenseList";
+import { isReimbursement } from "../../domain/expenses/expenseList";
 import { formatMinor, formatPercent } from "../../lib/money";
 import type { LocalGroupView } from "../../sync/projection";
 

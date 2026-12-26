@@ -44,40 +44,48 @@ export async function readChangesFrom(
   since: number,
   sinceEntryId: string | null,
 ): Promise<ChangesPage[]> {
-  const { data: page } = await readChanges({
-    path: { groupId: target.groupId },
-    headers: accountHeaders(target.accountId),
-    query: { since, ...(since === 0 || sinceEntryId === null ? {} : { sinceEntryId }) },
-    throwOnError: true,
-  });
+  const pages: ChangesPage[] = [];
+  let position = { seq: since, entryId: sinceEntryId };
+  let hasNext: boolean;
 
-  if (!page.hasMore || page.resetRequired) {
-    return [page];
-  }
+  do {
+    const { seq, entryId } = position;
+    const { data: page } = await readChanges({
+      path: { groupId: target.groupId },
+      headers: accountHeaders(target.accountId),
+      query: { since: seq, ...(seq === 0 || entryId === null ? {} : { sinceEntryId: entryId }) },
+      throwOnError: true,
+    });
+    pages.push(page);
+    position = { seq: page.nextSeq, entryId: page.nextEntryId };
+    hasNext = page.hasMore && !page.resetRequired;
+  } while (hasNext);
 
-  return [page, ...(await readChangesFrom(target, page.nextSeq, page.nextEntryId))];
+  return pages;
 }
 
 /**
  * Reads the snapshot of a group, page by page.
  *
  * @param target - The group and the account.
- * @param cursor - Cursor of the page to read, none for the first one.
  * @returns Every page, in order.
  */
-export async function readSnapshotFrom(target: GroupTarget, cursor?: string): Promise<SnapshotPage[]> {
-  const { data: page } = await readSnapshot({
-    path: { groupId: target.groupId },
-    headers: accountHeaders(target.accountId),
-    query: cursor === undefined ? {} : { cursor },
-    throwOnError: true,
-  });
+export async function readSnapshotPages(target: GroupTarget): Promise<SnapshotPage[]> {
+  const pages: SnapshotPage[] = [];
+  let cursor: string | null = null;
 
-  if (page.nextCursor === null) {
-    return [page];
-  }
+  do {
+    const { data: page }: { data: SnapshotPage } = await readSnapshot({
+      path: { groupId: target.groupId },
+      headers: accountHeaders(target.accountId),
+      query: cursor === null ? {} : { cursor },
+      throwOnError: true,
+    });
+    pages.push(page);
+    cursor = page.nextCursor;
+  } while (cursor !== null);
 
-  return [page, ...(await readSnapshotFrom(target, page.nextCursor))];
+  return pages;
 }
 
 /**

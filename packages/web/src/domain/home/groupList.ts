@@ -203,7 +203,7 @@ export const SORT_COLUMNS = ["title", "participants", "totalSpent", "balance", "
 export type SortColumn = (typeof SORT_COLUMNS)[number];
 
 /** Columns that hold an amount, which only compare within one currency. */
-const AMOUNT_COLUMNS: ReadonlySet<SortColumn> = new Set(["totalSpent", "balance"]);
+export const AMOUNT_COLUMNS: ReadonlySet<SortColumn> = new Set(["totalSpent", "balance"]);
 
 /**
  * Tells which columns can order the given groups.

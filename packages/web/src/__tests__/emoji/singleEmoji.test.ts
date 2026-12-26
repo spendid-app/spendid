@@ -24,7 +24,7 @@ describe.each(["with", "without"])("isSingleEmoji, %s the v flag", (support) => 
       vi.stubGlobal("RegExp", RegExpWithoutUnicodeSets);
     }
 
-    const { isSingleEmoji } = await import("../../components/emoji/singleEmoji");
+    const { isSingleEmoji } = await import("../../domain/emoji/singleEmoji");
 
     return isSingleEmoji;
   }
@@ -51,7 +51,7 @@ test("loads in a browser that refuses the v flag", async () => {
     },
   );
 
-  const { isSingleEmoji } = await import("../../components/emoji/singleEmoji");
+  const { isSingleEmoji } = await import("../../domain/emoji/singleEmoji");
 
   expect(isSingleEmoji("😀")).toBe(true);
   expect(flags).toContain("v");

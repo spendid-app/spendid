@@ -8,7 +8,7 @@
   import { useI18n } from "vue-i18n";
   import { RouterLink } from "vue-router";
   import { useExpenseActions } from "../../composables/expenses/expenseActions";
-  import { useExpenseDeletion } from "../../composables/expenses/expenseDeletion";
+  import { useExpenseWrites } from "../../composables/expenses/expenseWrites";
   import { useExpenseRows } from "../../composables/expenses/expenseRows";
   import { EXPENSE_COLUMNS, useExpenseTooltips } from "../../composables/expenses/expenseTooltips";
   import { useGroupTexts } from "../../composables/groups/groupTexts";
@@ -16,7 +16,7 @@
   import { EXPENSE_ROW_HEIGHTS, EXPENSE_TABLE_HEADER_HEIGHT } from "../../config/expenses";
   import { formatCalendarDate } from "../../lib/dates";
   import { iconDrawing } from "../../lib/iconDrawings";
-  import type { ExpenseListRow } from "./expenseList";
+  import type { ExpenseListRow } from "../../domain/expenses/expenseList";
   import { appIcons } from "../../config/icons";
   import { expenseLocation } from "../../router/names";
   import type { LocalGroupView } from "../../sync/projection";
@@ -44,7 +44,7 @@
 
   /** The group the list was opened in, which a deletion under way still writes into once the list is left. */
   const groupId = view.group.id;
-  const removeExpense = useExpenseDeletion(groupId);
+  const { remove: removeExpense } = useExpenseWrites(groupId);
   /** The expense whose deletion waits for a confirmation. */
   const deleting = shallowRef<Expense>();
   const {

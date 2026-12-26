@@ -6,3 +6,12 @@ export const DEFAULT_CATEGORY_ICON = "🏷️";
 
 /** How long a button says that it has copied, in milliseconds. */
 export const COPIED_DELAY = 1500;
+
+/** Participants whose initials the header of a group shows before it counts the others. */
+export const HEADER_INITIALS_MAX = 4;
+
+/** Entities that a notice of the synchronization names before it only counts the others. */
+export const NOTICE_ENTITIES_MAX = 3;
+
+/** File of the QR code of an invitation, as it is shared, and its type, as it is copied too. */
+export const QR_CODE_IMAGE = { fileName: "spendid-invitation.png", type: "image/png" } as const;
