@@ -107,9 +107,12 @@ export function createAppRouter(history: RouterHistory = createWebHistory(import
   router.beforeEach(() => {
     rememberScroll();
   });
-  router.beforeResolve(async (to) => {
+  router.beforeResolve(async (to, from) => {
+    /* From a page of the shell, a modal shows over that page. */
+    const entersShell = to.matched[0] !== from.matched[0];
+
     /* The overview shows under a modal opened directly, and the router only loads the page of the route it opens. */
-    if (MODAL_ROUTE_NAMES.some((name) => name === to.name)) {
+    if (entersShell && MODAL_ROUTE_NAMES.some((name) => name === to.name)) {
       await loadRouteLocation(router.resolve({ name: ROUTE_NAMES.home }));
     }
   });
