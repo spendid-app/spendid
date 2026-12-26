@@ -187,7 +187,7 @@
    * The border keeps the rows at their expected height; the first cell of a row draws the line of the row in it.
    */
   const CELL = "truncate border-b border-transparent px-3 py-2.5 first:ps-4 last:pe-4 sm:first:ps-6 sm:last:pe-6";
-  const HEADER_CELL = `${CELL} font-semibold text-muted`;
+  const HEADER_CELL = `${CELL} font-semibold text-highlighted`;
   /** The cell of the buttons of a row, with less padding than the others: its buttons need all of its width. */
   const ACTIONS_CELL = "border-b border-transparent py-2.5 ps-0 pe-3 sm:pe-5";
   /**

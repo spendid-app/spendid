@@ -42,7 +42,7 @@
     v-if="sortable"
     color="neutral"
     variant="ghost"
-    class="group -mx-2.5 gap-1 font-semibold"
+    class="group -mx-2.5 gap-1 font-semibold text-highlighted"
     :class="alignedToEnd && 'flex-row-reverse'"
     :aria-label="t('home.sort.by', { column: label })"
     @click="emit('toggle', $event)"
