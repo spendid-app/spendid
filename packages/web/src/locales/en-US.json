@@ -73,8 +73,6 @@
     },
     "archive": "Archive",
     "restore": "Restore",
-    "open": "Open",
-    "openInNewTab": "Open in a new tab",
     "archiveFailed": "“{group}” could not be archived.",
     "restoreFailed": "“{group}” could not be restored.",
     "archivedNotice": "“{group}” was archived.",

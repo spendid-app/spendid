@@ -391,7 +391,7 @@ describe("context menu of a row", () => {
     });
   });
 
-  test("offers to open the group in a new tab, and to archive it", async () => {
+  test("offers to archive the group", async () => {
     const requests: string[] = [];
     server.use(
       http.put(`${API_URL}/groups/:groupId/archive`, ({ params }) => {
@@ -406,8 +406,6 @@ describe("context menu of a row", () => {
     await wrapper.get("main tbody tr").trigger("contextmenu");
 
     const items = await vi.waitUntil(() => (menuItems().length > 0 ? menuItems() : undefined));
-    expect(items.find((item) => item.getAttribute("target") === "_blank")?.getAttribute("href")).toContain(ITALY.id);
-
     itemLabelled(items, enUS.home.archive).click();
 
     await vi.waitFor(() => {

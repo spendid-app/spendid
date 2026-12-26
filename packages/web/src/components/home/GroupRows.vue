@@ -73,27 +73,12 @@
   const { changeArchived, isArchiving } = useArchiveToggle();
 
   /** Items of the menu that a right click on a row opens, for the row that was clicked last. */
-  const contextItems = shallowRef<ContextMenuItem[][]>([]);
+  const contextItems = shallowRef<ContextMenuItem[]>([]);
 
-  const { pressedByTouch, onPress, onKey, onMenuToggle, onRowClick } = useLongPressMenu();
-
-  /** A finger opens a group by a tap, and has no use for another tab: its menu holds the actions only. */
-  function contextItemsOf({ to, actions }: GroupRow): ContextMenuItem[][] {
-    if (pressedByTouch.value) {
-      return [actions];
-    }
-
-    return [
-      [
-        { label: t("home.open"), icon: appIcons.openGroup, to },
-        { label: t("home.openInNewTab"), icon: appIcons.openInNewTab, to, target: "_blank" },
-      ],
-      actions,
-    ];
-  }
+  const { onPress, onKey, onMenuToggle, onRowClick } = useLongPressMenu();
 
   function onRowContextmenu(_event: Event, row: TableRow<GroupRow>): void {
-    contextItems.value = contextItemsOf(row.original);
+    contextItems.value = row.original.actions;
   }
 
   /** Describes the newest change of a group, `undefined` for a group without activity. */
@@ -233,8 +218,6 @@
       :data="rows"
       :loading="loading || isArchiving"
       @contextmenu="onRowContextmenu"
-      @pointerdown.capture="onPress"
-      @keydown.capture="onKey"
       :columns="columns"
       :aria-label="label"
       :caption="label"
@@ -322,7 +305,7 @@
     <UContextMenu
       v-for="row in rows"
       :key="row.id"
-      :items="contextItemsOf(row)"
+      :items="row.actions"
       :external-icon="false"
       @update:open="onMenuToggle"
     >

@@ -84,7 +84,6 @@ export const appIcons = {
   emojiFlags: "i-tabler-flag",
   more: "i-tabler-dots",
   openGroup: "i-tabler-arrow-right",
-  openInNewTab: "i-tabler-external-link",
   close: "i-tabler-x",
   empty: "i-tabler-mood-empty",
   error: "i-tabler-alert-circle",
