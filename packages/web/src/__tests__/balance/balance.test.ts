@@ -8,7 +8,14 @@ import { readGroupView } from "../../sync/projection";
 import { useMockedApi } from "../support/api";
 import { ANA, ANA_WITHOUT_PARTICIPANT, BEN, CHLOE, expenseOf, reimbursementOf } from "../support/expenses";
 import { synchronizeCopy } from "../support/localDatabase";
-import { mountShellAt, setWindowWidth, untilGroupShown, useCleanBrowser, WIDTHS } from "../support/shell";
+import {
+  mountShellAt,
+  setWindowWidth,
+  untilGroupShown,
+  untilReadsEnd,
+  useCleanBrowser,
+  WIDTHS,
+} from "../support/shell";
 import { applied, changesPage, participantChange, possibleDuplicate } from "../support/sync";
 import { screen, type Found } from "../support/screen";
 import { serveMutations, TRIP, TRIP_URL, tripDatabase } from "../support/trip";
@@ -18,10 +25,17 @@ useCleanBrowser();
 
 const BALANCE_PATH = `/groups/${TRIP.id}/balance`;
 
+/**
+ * Opens a page of the group and waits for the synchronization of the opening to end.
+ *
+ * It would send a change written meanwhile, which the mocked server never lists among its changes, so the next
+ * synchronization would send it again.
+ */
 async function openAt(width: number, path: string, database: LocalDatabase): Promise<VueWrapper> {
   setWindowWidth(width);
   const { wrapper } = await mountShellAt(path, undefined, database);
   await untilGroupShown(wrapper);
+  await untilReadsEnd(wrapper);
 
   return wrapper;
 }
@@ -244,12 +258,14 @@ describe("a possible duplicate", () => {
 
       return answered === 1 ? possibleDuplicate(mutation.mutationId, THEIRS, 2) : applied(mutation.mutationId, 1, 3);
     });
-    await openAt(WIDTHS.normal, BALANCE_PATH, database);
+    const wrapper = await openAt(WIDTHS.normal, BALANCE_PATH, database);
     await markFirstTransfer();
     await confirm();
     await vi.waitFor(() => {
       expect(screen().get('[role="alert"]').text()).toContain(enUS.sync.duplicateQuestion);
     });
+    /* The question shows before the synchronization that asks it ends, which would send the answer of the user too. */
+    await untilReadsEnd(wrapper);
 
     return { database, sent };
   }
