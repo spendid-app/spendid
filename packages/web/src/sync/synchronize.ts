@@ -7,7 +7,7 @@ import { isDeletion, targetOf, type LocalChange } from "./mutations";
 import { detailOf } from "./refusalDetail";
 import type { NoticeReporter, RefusalNotice, SyncNotice } from "./notices";
 import { Outbox, type RefusedMutation } from "./outbox";
-import { isGroupGone, readChangesFrom, readSnapshotFrom, sendBatch, type GroupTarget } from "./remote";
+import { isGroupGone, readChangesFrom, readSnapshotPages, sendBatch, type GroupTarget } from "./remote";
 import { withGroupLock, withSessionLock } from "./lock";
 
 /** What a synchronization of a group ended with: the copy is current, or the group is gone for the account. */
@@ -151,37 +151,36 @@ async function handleRefusal(context: SyncContext, refused: RefusedMutation): Pr
 }
 
 /** Handles the refusals in their order, each after the previous one, and collects their notices. */
-async function handleRefusals(
-  context: SyncContext,
-  refusals: readonly RefusedMutation[],
-  index = 0,
-): Promise<SyncNotice[]> {
-  const refused = refusals[index];
+async function handleRefusals(context: SyncContext, refusals: readonly RefusedMutation[]): Promise<SyncNotice[]> {
+  const notices: SyncNotice[] = [];
 
-  if (refused === undefined) {
-    return [];
+  for (const refused of refusals) {
+    const notice = await handleRefusal(context, refused);
+
+    if (notice !== undefined) {
+      notices.push(notice);
+    }
   }
 
-  const notice = await handleRefusal(context, refused);
-  const later = await handleRefusals(context, refusals, index + 1);
-
-  return notice === undefined ? later : [notice, ...later];
+  return notices;
 }
 
 /**
- * Sends the pending mutations of the outbox, batch after batch, until none is pending.
+ * Sends the next batch of the outbox and reads its results.
  *
- * When a batch gets no answer, its mutations are pending again, unchanged, and the failure is thrown: the next
+ * When the batch gets no answer, its mutations are pending again, unchanged, and the failure is thrown: the next
  * synchronization sends them again under the same identifiers, which the server applies once.
+ *
+ * @returns Whether there was a batch to send.
  */
-async function sendOutbox(context: SyncContext): Promise<void> {
+async function sendNextBatch(context: SyncContext): Promise<boolean> {
   const { database } = context;
   const batch = await database.transaction("rw", database.outbox, async () =>
     changeOutbox(context, (outbox) => outbox.takeBatch()),
   );
 
   if (batch.length === 0) {
-    return;
+    return false;
   }
 
   try {
@@ -204,7 +203,16 @@ async function sendOutbox(context: SyncContext): Promise<void> {
     throw error;
   }
 
-  await sendOutbox(context);
+  return true;
+}
+
+/** Sends the pending mutations of the outbox, batch after batch, until none is pending. */
+async function sendOutbox(context: SyncContext): Promise<void> {
+  let sent: boolean;
+
+  do {
+    sent = await sendNextBatch(context);
+  } while (sent);
 }
 
 /**
@@ -216,7 +224,7 @@ async function sendOutbox(context: SyncContext): Promise<void> {
  */
 async function loadSnapshot(context: RunningSync, reload: boolean): Promise<boolean> {
   const { database, groupId, generation } = context;
-  const pages = await readSnapshotFrom(context);
+  const pages = await readSnapshotPages(context);
   const [first] = pages;
   const changes = await readChangesFrom(context, first?.seq ?? 0, first?.entryId ?? null);
 

@@ -163,10 +163,14 @@ export function useSession(): Session {
 
   /** Moves the page as {@link moveToSessionAccount}, and again while a change was found that the answer may predate. */
   async function moveToLatestAccount(): Promise<boolean> {
-    changedMeanwhile = false;
-    const moved = await moveToSessionAccount();
+    let moved: boolean;
 
-    return moved || !changedMeanwhile ? moved : await moveToLatestAccount();
+    do {
+      changedMeanwhile = false;
+      moved = await moveToSessionAccount();
+    } while (!moved && changedMeanwhile);
+
+    return moved;
   }
 
   async function followSession(): Promise<void> {

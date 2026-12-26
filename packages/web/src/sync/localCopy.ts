@@ -111,23 +111,6 @@ async function applyState(database: LocalDatabase, groupId: string, state: Entit
   }
 }
 
-/** Applies the changes in their order, from an index, without copying the list: a catch-up may hold thousands. */
-async function applyChangeList(
-  database: LocalDatabase,
-  groupId: string,
-  changes: readonly Change[],
-  index = 0,
-): Promise<void> {
-  const change = changes[index];
-
-  if (change === undefined) {
-    return;
-  }
-
-  await applyState(database, groupId, change);
-  await applyChangeList(database, groupId, changes, index + 1);
-}
-
 /** Lets the acknowledged mutations that the log of the copy reached leave the outbox. */
 async function releaseReached(database: LocalDatabase, groupId: string, lastSeq: number): Promise<void> {
   const entries = await database.outbox.where("groupId").equals(groupId).sortBy("order");
@@ -185,11 +168,10 @@ export async function applyChangePages(
       return;
     }
 
-    await applyChangeList(
-      database,
-      groupId,
-      pages.flatMap((page) => page.changes),
-    );
+    for (const change of pages.flatMap((page) => page.changes)) {
+      await applyState(database, groupId, change);
+    }
+
     const caughtUp = await database.groups.get(groupId);
     await advanceTo(database, caughtUp ?? local, last);
   });
