@@ -20,6 +20,3 @@ export const SIDEBAR_STORAGE_KEY = "spendid-sidebar";
 
 /** Key of the browser storage that keeps the width and the collapsed state chosen for the group panel. */
 export const GROUP_PANEL_STORAGE_KEY = "spendid-group-panel";
-
-/** Narrowest window, in CSS pixels, that shows the group filters beside the table, not in a drawer (Tailwind `xl`). */
-export const FILTER_COLUMN_MIN_WIDTH = breakpointsTailwind.xl;

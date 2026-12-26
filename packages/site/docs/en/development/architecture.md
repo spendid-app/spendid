@@ -137,6 +137,7 @@ files.
 | `pinia`                       | State shared between screens              | [Site](https://pinia.vuejs.org) · [npm](https://www.npmjs.com/package/pinia)                                                       |
 | `@pinia/colada`               | Requests to the server and their cache    | [Site](https://pinia-colada.esm.dev) · [npm](https://www.npmjs.com/package/@pinia/colada)                                          |
 | `@nuxt/ui`                    | Interface components                      | [Site](https://ui.nuxt.com) · [npm](https://www.npmjs.com/package/@nuxt/ui)                                                        |
+| `@internationalized/date`     | Days of the date field and its calendar   | [GitHub](https://github.com/adobe/react-spectrum) · [npm](https://www.npmjs.com/package/@internationalized/date)                   |
 | `tailwindcss`                 | Styles                                    | [Site](https://tailwindcss.com) · [npm](https://www.npmjs.com/package/tailwindcss)                                                 |
 | `@iconify/vue`                | Draws the icons                           | [Site](https://iconify.design) · [npm](https://www.npmjs.com/package/@iconify/vue)                                                 |
 | `@iconify-json/tabler`        | Tabler icons                              | [Site](https://icon-sets.iconify.design/tabler/) · [npm](https://www.npmjs.com/package/@iconify-json/tabler)                       |

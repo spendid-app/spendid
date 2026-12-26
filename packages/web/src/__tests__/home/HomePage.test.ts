@@ -127,6 +127,15 @@ describe("overview", () => {
     expect(totalsOf(wrapper, "USD")).toEqual(["$0.00", "-$45.00", "Net -$45.00"]);
   });
 
+  test("shows no totals for a currency where every group is settled", async () => {
+    const settled = listItem({ ...ITALY, id: "01900000-0000-7000-8000-000000000006", title: "Settled" }, "0");
+    useGroups([settled, NEW_YORK_ITEM]);
+    const wrapper = await mountOverview();
+
+    const currencies = wrapper.findAll("main section h2").map((heading) => heading.text());
+    expect(currencies).toEqual(["USD"]);
+  });
+
   test("shows my balance in each group on a phone", async () => {
     useGroups([ITALY_ITEM, FLATSHARE_ITEM]);
     const wrapper = await mountOverview(WIDTHS.phone);
@@ -149,7 +158,7 @@ describe("overview", () => {
   });
 });
 
-/** Finds the checkbox or the radio button of a filter by its label, in the page or in an open drawer. */
+/** Finds the checkbox or the radio button of a filter by its label, in the open panel of the filters. */
 function option(role: "checkbox" | "radio", label: string): HTMLElement | undefined {
   return [...document.querySelectorAll<HTMLElement>(`[role="${role}"]`)].find((element) =>
     element.closest("div")?.parentElement?.textContent.includes(label),
@@ -161,10 +170,17 @@ async function pick(role: "checkbox" | "radio", label: string): Promise<void> {
   element.click();
 }
 
+/** Opens the panel of the filters from its button. */
+async function openFilters(wrapper: VueWrapper): Promise<void> {
+  const open = wrapper.findAll("main button").find((button) => button.text() === enUS.home.filters.open);
+  await open?.trigger("click");
+}
+
 describe("filters", () => {
   test("narrow the table by currency and by the sign of my balance, and reset", async () => {
     useGroups([ITALY_ITEM, FLATSHARE_ITEM, NEW_YORK_ITEM]);
     const wrapper = await mountOverview();
+    await openFilters(wrapper);
 
     await pick("checkbox", "USD");
     await vi.waitFor(() => {
@@ -185,16 +201,15 @@ describe("filters", () => {
     expect(wrapper.text()).not.toContain(enUS.home.filters.reset);
   });
 
-  test("open in a drawer on a narrow window", async () => {
-    useGroups([ITALY_ITEM, FLATSHARE_ITEM, NEW_YORK_ITEM]);
-    const wrapper = await mountOverview(WIDTHS.drawer);
+  test("count the active ones on their button, without the search", async () => {
+    const { wrapper, router } = await mountAddress("/?q=flat&currency=EUR,USD&balance=owe");
+    expect(wrapper.get('[data-test="active-filters"]').text()).toBe("2");
+    expect(wrapper.find('main button[aria-label="Filters, 2 active"]').exists()).toBe(true);
 
-    const open = wrapper.findAll("main button").find((button) => button.text() === enUS.home.filters.open);
-    await open?.trigger("click");
+    await router.push("/?q=flat");
 
-    await pick("checkbox", "USD");
     await vi.waitFor(() => {
-      expect(tableTitles(wrapper)).toEqual(["🗽New York"]);
+      expect(wrapper.find('[data-test="active-filters"]').exists()).toBe(false);
     });
   });
 });
@@ -385,7 +400,7 @@ describe("context menu of a row", () => {
     });
   });
 
-  test("offers to open the group in a new tab, and to archive it", async () => {
+  test("offers to archive the group", async () => {
     const requests: string[] = [];
     server.use(
       http.put(`${API_URL}/groups/:groupId/archive`, ({ params }) => {
@@ -400,8 +415,6 @@ describe("context menu of a row", () => {
     await wrapper.get("main tbody tr").trigger("contextmenu");
 
     const items = await vi.waitUntil(() => (menuItems().length > 0 ? menuItems() : undefined));
-    expect(items.find((item) => item.getAttribute("target") === "_blank")?.getAttribute("href")).toContain(ITALY.id);
-
     itemLabelled(items, enUS.home.archive).click();
 
     await vi.waitFor(() => {
@@ -437,10 +450,11 @@ describe("address of the overview", () => {
   });
 
   test("takes a filter as soon as it is chosen, without a new entry in the history", async () => {
-    const { router } = await mountAddress("/");
+    const { wrapper, router } = await mountAddress("/");
     const replace = vi.spyOn(router, "replace");
     const push = vi.spyOn(router, "push");
 
+    await openFilters(wrapper);
     await pick("checkbox", "USD");
 
     await vi.waitFor(() => {
@@ -571,7 +585,7 @@ describe("list that no group matches", () => {
 
 describe("chips of the filters in force", () => {
   test("remove their own filter only", async () => {
-    const { wrapper, router } = await mountAddress("/?currency=EUR,USD&balance=owe", WIDTHS.drawer);
+    const { wrapper, router } = await mountAddress("/?currency=EUR,USD&balance=owe");
 
     await wrapper.get('main button[aria-label="Remove the filter $ USD"]').trigger("click");
 
@@ -580,8 +594,8 @@ describe("chips of the filters in force", () => {
     });
   });
 
-  test("clear the filters of the drawer without clearing the search", async () => {
-    const { wrapper, router } = await mountAddress("/?q=flat&balance=owe", WIDTHS.drawer);
+  test("clear the filters of the panel without clearing the search", async () => {
+    const { wrapper, router } = await mountAddress("/?q=flat&balance=owe");
 
     await wrapper
       .findAll('main [data-test="filter-chips"] button')

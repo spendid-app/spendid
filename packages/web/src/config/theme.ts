@@ -56,8 +56,7 @@ export const uiTones = {
  * Colors of the buttons under the pointer, where those of Nuxt UI would make their text hard to read.
  *
  * A solid button darkens instead of fading. An error button on a tint darkens its text with the light theme only: with
- * the dark one it would lose contrast. A warning button without a border sits in a row that is grey under the pointer,
- * and takes a lighter tint.
+ * the dark one it would lose contrast.
  */
 export const uiButton = {
   compoundVariants: [
@@ -72,7 +71,6 @@ export const uiButton = {
       class:
         "hover:text-(--ui-error-pressed) active:text-(--ui-error-pressed) dark:hover:text-error dark:active:text-error",
     },
-    { color: "warning", variant: "ghost", class: "hover:bg-warning/5 active:bg-warning/5" },
   ],
 } as const;
 

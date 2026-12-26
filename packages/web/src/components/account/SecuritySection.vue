@@ -37,7 +37,7 @@
         :label="t('account.delete')"
         :icon="appIcons.deleteAccount"
         :loading="deleting"
-        destructive
+        color="error"
         button-test="delete-account"
         @run="dialog = 'deletion'"
       />
@@ -50,7 +50,7 @@
       :description="t('account.deleteDescription', { days: ACCOUNT_DELETION_DELAY_DAYS })"
       :confirm-label="t('account.delete')"
       :confirm-icon="appIcons.deleteAccount"
-      destructive
+      color="error"
       @confirm="confirmDeletion"
       @close="dialog = undefined"
     />

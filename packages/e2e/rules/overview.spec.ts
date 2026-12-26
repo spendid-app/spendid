@@ -1,5 +1,4 @@
 import type { Locator, Page } from "playwright/test";
-import { LAPTOP_WINDOW } from "../support/config";
 import { field } from "../support/screens";
 import { expect, participantId, prepareGroup, test } from "../support/test";
 import type { Person } from "../support/test";
@@ -70,7 +69,9 @@ test("amounts of several currencies cannot be sorted together", async ({ alice }
   await page.goto("/");
   await expect(titles(page)).toHaveCount(2);
   await expect(sortButton(page, "balance")).toHaveCount(0);
+  await page.getByRole("button", { name: text("home.filters.open"), exact: true }).click();
   await page.getByRole("checkbox", { name: /EUR|Euro/u }).click();
+  await page.getByRole("button", { name: countText("home.filters.show", 1), exact: true }).click();
   await expect(titles(page)).toHaveText([/Euros/u]);
   await expect(sortButton(page, "balance")).toBeVisible();
 });
@@ -146,10 +147,9 @@ test("the slash key moves to the search, except while typing", async ({ alice })
   await expect(field(page, text("home.search"))).toHaveValue("a/b");
 });
 
-test("a narrower window keeps its filters in a panel and as chips", async ({ alice }) => {
+test("the filters show in a panel, as a number on their button and as chips", async ({ alice }) => {
   const { page } = alice;
 
-  await page.setViewportSize(LAPTOP_WINDOW);
   await prepareBalances(alice, { Owed: 500, Owing: -900 });
   await page.goto("/");
   await page.getByRole("button", { name: text("home.filters.open"), exact: true }).click();
@@ -162,6 +162,25 @@ test("a narrower window keeps its filters in a panel and as chips", async ({ ali
     .click();
   await expect(titles(page)).toHaveCount(2);
   await expect(page.getByTestId("filter-chips")).toHaveCount(0);
+});
+
+test("the number on the filters button does not keep a click from it", async ({ alice }) => {
+  const { page } = alice;
+  const owe = page.getByRole("radio", { name: text("home.filters.balances.owe") });
+
+  await prepareBalances(alice, { Owed: 500, Owing: -900 });
+  await page.goto("/");
+  await page.getByRole("button", { name: text("home.filters.open"), exact: true }).click();
+  await owe.click();
+  await page.getByRole("button", { name: countText("home.filters.show", 1), exact: true }).click();
+  await expect(owe).toBeHidden();
+
+  const filters = page.getByRole("button", { name: text("home.filters.openActive", { count: 1 }) });
+  const width = await filters.evaluate((button) => button.getBoundingClientRect().width);
+
+  // The corner of the button, under its number.
+  await filters.click({ position: { x: width - 3, y: 3 } });
+  await expect(owe).toBeVisible();
 });
 
 test("a filter opens the archived groups that it finds", async ({ alice }) => {

@@ -44,7 +44,7 @@ Playbooks in `docs/dev/playbooks/`: `check`, `new-endpoint`, `tests`, `i18n`, `r
 ## Definition of done
 
 1. `bun run check` is green and its output has been read.
-2. Tests added for every behavior; a bug-fix test fails without the fix.
+2. Tests added for every behavior; a bug-fix test fails without the fix. A test catches a defect that a user would suffer, and that no other test catches: a wording, a color, an icon or a layout chosen for its looks gets none. Read `docs/dev/playbooks/tests.md` before writing one.
 3. Generated client, i18n (English) and documentation up to date with the change (a site page in both English and French).
 4. ADR if a decision deviates from the plan.
 5. PR linked to its issue with `Closes #N`.

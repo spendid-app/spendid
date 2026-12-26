@@ -156,6 +156,22 @@ const MEMBER_SCREENS: readonly Screen<Content>[] = [
     },
   },
   {
+    name: "the calendar of the form of an expense",
+    open: async (page, { group }) => {
+      await page.goto(`/groups/${group.id}/expenses/new`);
+      await dialog(page).getByTestId("open-calendar").click();
+      await expect(page.getByTestId("calendar")).toBeVisible();
+    },
+  },
+  {
+    name: "the filters of the overview",
+    open: async (page) => {
+      await page.goto("/");
+      await page.getByRole("button", { name: text("home.filters.open"), exact: true }).click();
+      await expect(page.getByRole("radio", { name: text("home.filters.balances.owe") })).toBeVisible();
+    },
+  },
+  {
     name: "the form of an expense with errors",
     open: async (page, { group }) => {
       await page.goto(`/groups/${group.id}/expenses/new`);

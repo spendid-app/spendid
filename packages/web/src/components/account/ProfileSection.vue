@@ -245,7 +245,6 @@
           :tooltip-disabled="changed"
           :aria-disabled="!changed"
           :loading="saving"
-          class="max-md:flex-1 max-md:justify-center"
           data-test="save-profile"
         />
       </ModalActions>

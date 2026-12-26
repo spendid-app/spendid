@@ -1,10 +1,10 @@
 <script setup lang="ts">
   import UButton from "@nuxt/ui/components/Button.vue";
+  import UChip from "@nuxt/ui/components/Chip.vue";
   import UCollapsible from "@nuxt/ui/components/Collapsible.vue";
   import UInput from "@nuxt/ui/components/Input.vue";
   import UKbd from "@nuxt/ui/components/Kbd.vue";
   import { defineShortcuts } from "@nuxt/ui/composables/defineShortcuts";
-  import { useMediaQuery } from "@vueuse/core";
   import { computed, ref, useTemplateRef, watch } from "vue";
   import { useI18n } from "vue-i18n";
   import BalanceTotals from "../components/home/BalanceTotals.vue";
@@ -18,7 +18,6 @@
   import AppEmpty from "../components/states/AppEmpty.vue";
   import AppError from "../components/states/AppError.vue";
   import AppLoading from "../components/states/AppLoading.vue";
-  import { FILTER_COLUMN_MIN_WIDTH } from "../config/layout";
   import { useLayout } from "../composables/shell/layout";
   import { useOverviewState } from "../composables/home/overviewState";
   import { appIcons } from "../config/icons";
@@ -32,13 +31,13 @@
   const { filters, sorting } = useOverviewState();
   const filtersOpen = ref(false);
 
-  /** Whether the window is wide enough for the filters to stand beside the table rather than in a drawer. */
-  const filterColumn = useMediaQuery(`(min-width: ${FILTER_COLUMN_MIN_WIDTH}px)`);
-  const filtersLabel = computed(() => {
-    const count = panelFilterCount(filters.value);
-
-    return count > 0 ? t("home.filters.openActive", { count }) : t("home.filters.open");
-  });
+  const activeFilters = computed(() => panelFilterCount(filters.value));
+  /** Names the button with the number that its badge shows. */
+  const filtersName = computed(() =>
+    activeFilters.value > 0 ? t("home.filters.openActive", { count: activeFilters.value }) : t("home.filters.open"),
+  );
+  /** A badge large enough for its number to be read. */
+  const BADGE_UI = { base: "pointer-events-none h-4 min-w-4 px-1 text-[0.6875rem] font-semibold" };
 
   const found = computed(() => filterGroups(groups.value ?? [], filters.value, locale.value));
   const sortable = computed(() => sortableColumns(found.value));
@@ -96,86 +95,76 @@
 
     <BalanceTotals v-model:filters="filters" :groups="groups" />
 
-    <div class="flex items-start gap-6">
-      <aside
-        v-if="filterColumn"
-        class="sticky top-6 w-60 shrink-0 rounded-lg border border-default p-4"
-        :aria-label="t('home.filters.title')"
-      >
-        <GroupFilterPanel v-model="filters" :groups="groups" />
-      </aside>
-
-      <div class="flex min-w-0 flex-1 flex-col gap-4">
-        <div class="flex flex-wrap items-center gap-2">
-          <UInput
-            ref="search"
-            v-model="filters.search"
-            type="search"
-            :icon="appIcons.search"
-            :placeholder="t('home.searchPlaceholder')"
-            :aria-label="t('home.search')"
-            class="min-w-48 flex-1"
-          >
-            <template v-if="layout !== 'phone' && filters.search === ''" #trailing>
-              <UKbd :value="SEARCH_SHORTCUT" aria-hidden="true" />
-            </template>
-          </UInput>
+    <div class="flex flex-col gap-4">
+      <div class="flex flex-wrap items-center gap-2">
+        <UInput
+          ref="search"
+          v-model="filters.search"
+          type="search"
+          :icon="appIcons.search"
+          :placeholder="t('home.searchPlaceholder')"
+          :aria-label="t('home.search')"
+          class="min-w-48 flex-1"
+        >
+          <template v-if="layout !== 'phone' && filters.search === ''" #trailing>
+            <UKbd :value="SEARCH_SHORTCUT" aria-hidden="true" />
+          </template>
+        </UInput>
+        <UChip :show="activeFilters > 0" :ui="BADGE_UI">
           <UButton
-            v-if="!filterColumn"
             :icon="appIcons.filters"
-            :label="filtersLabel"
+            :label="t('home.filters.open')"
+            :aria-label="filtersName"
             color="neutral"
             variant="outline"
             @click="filtersOpen = true"
           />
-          <GroupActions v-if="layout !== 'phone'" placement="header" />
-        </div>
-
-        <FilterChips v-if="!filterColumn" v-model="filters" />
-
-        <GroupRows
-          v-if="active.length > 0"
-          v-model:sorting="sorting"
-          :sortable="sortable"
-          :loading="loading"
-          :groups="active"
-          :layout="layout"
-          :label="t('home.groups')"
-        />
-        <NoGroupMatch v-else-if="found.length === 0" v-model="filters" :groups="groups" />
-
-        <UCollapsible v-if="archived.length > 0" v-model:open="archivedOpen">
-          <template #default="{ open }">
-            <UButton
-              :label="t('home.archived', { count: archived.length })"
-              :trailing-icon="open ? appIcons.collapseSection : appIcons.expandSection"
-              color="neutral"
-              variant="ghost"
-            />
-          </template>
           <template #content>
-            <GroupRows
-              v-model:sorting="sorting"
-              :sortable="sortable"
-              :loading="loading"
-              :groups="archived"
-              :layout="layout"
-              :label="t('home.archivedGroups')"
-            />
+            <span aria-hidden="true" data-test="active-filters">{{ activeFilters }}</span>
           </template>
-        </UCollapsible>
+        </UChip>
+        <GroupActions v-if="layout !== 'phone'" placement="header" />
       </div>
+
+      <FilterChips v-model="filters" />
+
+      <GroupRows
+        v-if="active.length > 0"
+        v-model:sorting="sorting"
+        :sortable="sortable"
+        :loading="loading"
+        :groups="active"
+        :layout="layout"
+        :label="t('home.groups')"
+      />
+      <NoGroupMatch v-else-if="found.length === 0" v-model="filters" :groups="groups" />
+
+      <UCollapsible v-if="archived.length > 0" v-model:open="archivedOpen">
+        <template #default="{ open }">
+          <UButton
+            :label="t('home.archived', { count: archived.length })"
+            :trailing-icon="open ? appIcons.collapseSection : appIcons.expandSection"
+            color="neutral"
+            variant="ghost"
+          />
+        </template>
+        <template #content>
+          <GroupRows
+            v-model:sorting="sorting"
+            :sortable="sortable"
+            :loading="loading"
+            :groups="archived"
+            :layout="layout"
+            :label="t('home.archivedGroups')"
+          />
+        </template>
+      </UCollapsible>
     </div>
 
-    <AppPanel v-if="!filterColumn" v-model:open="filtersOpen" :title="t('home.filters.title')" :layout="layout">
+    <AppPanel v-model:open="filtersOpen" :title="t('home.filters.title')" :layout="layout">
       <GroupFilterPanel v-model="filters" :groups="groups">
         <template #actions>
-          <UButton
-            :icon="appIcons.groups"
-            :label="t('home.filters.show', found.length)"
-            class="flex-1 justify-center"
-            @click="filtersOpen = false"
-          />
+          <UButton :icon="appIcons.groups" :label="t('home.filters.show', found.length)" @click="filtersOpen = false" />
         </template>
       </GroupFilterPanel>
     </AppPanel>

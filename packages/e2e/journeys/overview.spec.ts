@@ -1,5 +1,5 @@
 import type { Locator, Page } from "playwright/test";
-import { field, isPhone } from "../support/screens";
+import { field } from "../support/screens";
 import { expect, participantId, prepareGroup, test } from "../support/test";
 import type { Person } from "../support/test";
 import { countText, text } from "../support/text";
@@ -72,16 +72,9 @@ test("the overview adds up the balances, searches, filters and archives", async 
   });
 
   await test.step("filter on what is owed", async () => {
-    if (await isPhone(page)) {
-      await page.getByRole("button", { name: text("home.filters.open") }).click();
-    }
-
+    await page.getByRole("button", { name: text("home.filters.open"), exact: true }).click();
     await page.getByRole("radio", { name: text("home.filters.balances.owe") }).click();
-
-    if (await isPhone(page)) {
-      await page.getByRole("button", { name: countText("home.filters.show", 1), exact: true }).click();
-    }
-
+    await page.getByRole("button", { name: countText("home.filters.show", 1), exact: true }).click();
     await expect(groupLink(page, "Flat")).toBeVisible();
     await expect(groupLink(page, "Tokyo")).toHaveCount(0);
     await page.goto("/");

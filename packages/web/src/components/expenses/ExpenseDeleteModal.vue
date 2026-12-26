@@ -24,9 +24,9 @@
     :open="expense !== undefined"
     :title="t('expense.deleteTitle', { title: expense?.title ?? '' })"
     :description="t('expense.deleteDescription')"
-    :confirm-label="t('expense.confirmDelete')"
+    :confirm-label="t('expense.delete')"
     :confirm-icon="appIcons.deleteExpense"
-    destructive
+    color="error"
     @confirm="confirm"
     @close="emit('close')"
   />

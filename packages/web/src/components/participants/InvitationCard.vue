@@ -136,7 +136,6 @@
         :loading="pending"
         color="neutral"
         variant="outline"
-        block
         data-test="regenerate-invitation"
         @click="confirming = true"
       />

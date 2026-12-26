@@ -48,6 +48,11 @@ async function openTrip(
   return { ...mounted, database };
 }
 
+/** The part of the date of the form where its day is typed. */
+function daySegment(): Found<HTMLElement> {
+  return screen().get<HTMLElement>('[data-test="expense-date"] [data-segment="day"]');
+}
+
 function field(name: string): Found<HTMLInputElement> {
   return screen().get<HTMLInputElement>(`input[name="${name}"]`);
 }
@@ -323,6 +328,89 @@ describe("editing an expense", () => {
     await vi.waitFor(() => {
       expect(router.currentRoute.value.path).toBe(EXPENSES_PATH);
     });
+  });
+
+  test("refuses a day with a missing part, then takes the one chosen in the calendar", async () => {
+    const lunch = expenseOf(1, { title: "Lunch", date: "2026-12-03" });
+    await openTrip(`${EXPENSES_PATH}/${lunch.id}/edit`, [lunch]);
+    const sent = serveMutations(server);
+
+    await screen().get('[data-test="expense-date"] [data-segment="day"]').trigger("keydown", { key: "Backspace" });
+    await save();
+    await vi.waitFor(() => {
+      expect(screen().text()).toContain(enUS.expenseForm.errors.date);
+    });
+    expect(sent).toEqual([]);
+
+    await screen().get('[data-test="open-calendar"]').trigger("click");
+    const day = await vi.waitFor(() => screen().get('[data-test="calendar"] [data-value="2026-12-15"]'));
+    await day.trigger("click");
+    await vi.waitFor(() => {
+      expect(screen().text()).not.toContain(enUS.expenseForm.errors.date);
+    });
+    await save();
+
+    await vi.waitFor(() => {
+      expect(sent).toMatchObject([{ entityId: lunch.id, expense: { date: "2026-12-15" } }]);
+    });
+  });
+
+  test.each(["F5", "r"])("leaves the key %s to the browser while the day has the focus", async (key) => {
+    await openTrip(`${EXPENSES_PATH}/${taxi.id}/edit`, [taxi]);
+
+    const pressed = new KeyboardEvent("keydown", { key, ctrlKey: key === "r", bubbles: true, cancelable: true });
+    daySegment().element.dispatchEvent(pressed);
+
+    expect(pressed.defaultPrevented).toBe(false);
+  });
+
+  test("closes on Escape while the day has the focus", async () => {
+    const { router } = await openTrip(`${EXPENSES_PATH}/${taxi.id}/edit`, [taxi]);
+
+    daySegment().element.focus();
+    await daySegment().trigger("keydown", { key: "Escape" });
+
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.path).not.toContain("/edit");
+    });
+  });
+
+  test("saves on Enter while the day has the focus", async () => {
+    await openTrip(`${EXPENSES_PATH}/${taxi.id}/edit`, [taxi]);
+    const sent = serveMutations(server);
+
+    daySegment().element.focus();
+    await daySegment().trigger("keydown", { key: "Enter" });
+
+    await vi.waitFor(() => {
+      expect(sent).toMatchObject([{ entityId: taxi.id }]);
+    });
+  });
+
+  test.each([
+    ["the day is left", async (): Promise<void> => field("title").element.focus()],
+    ["Enter is pressed", async (): Promise<void> => daySegment().trigger("keydown", { key: "Enter" })],
+    [
+      "a 0 is erased and the day left",
+      async (): Promise<void> => {
+        await daySegment().trigger("keydown", { key: "Backspace" });
+        field("title").element.focus();
+      },
+    ],
+  ])("refuses a day where only a 0 was typed once %s", async (_, leave) => {
+    await openTrip(`${EXPENSES_PATH}/${taxi.id}/edit`, [taxi]);
+    const sent = serveMutations(server);
+
+    daySegment().element.focus();
+    await daySegment().trigger("keydown", { key: "0" });
+    await leave();
+    await flushPromises();
+    await save();
+
+    await vi.waitFor(() => {
+      expect(screen().text()).toContain(enUS.expenseForm.errors.date);
+    });
+    expect(sent).toEqual([]);
   });
 
   test("copies an expense into a new one", async () => {

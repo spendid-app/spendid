@@ -148,14 +148,7 @@
         :label="t('app.cancel')"
         :to="{ name: ROUTE_NAMES.home }"
       />
-      <UButton
-        type="submit"
-        :icon="appIcons.join"
-        :label="t('join.submit')"
-        :loading="pending"
-        class="max-md:flex-1 max-md:justify-center"
-        data-test="join"
-      />
+      <UButton type="submit" :icon="appIcons.join" :label="t('join.submit')" :loading="pending" data-test="join" />
     </div>
   </UForm>
 </template>

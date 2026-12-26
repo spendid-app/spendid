@@ -45,7 +45,7 @@
     readonly description: string;
     readonly label: string;
     readonly icon: string;
-    readonly destructive: boolean;
+    readonly color: "neutral" | "warning" | "error";
     readonly loading: boolean;
     /** Why the action cannot be used. */
     readonly refusal: string | undefined;
@@ -58,7 +58,7 @@
     description: t(archived.value ? "settings.restoreDescription" : "settings.archiveDescription"),
     label: t(archived.value ? "settings.restore" : "settings.archive"),
     icon: archived.value ? appIcons.restore : appIcons.archive,
-    destructive: false,
+    color: "neutral",
     loading: isArchiving.value,
     refusal: undefined,
     run: () => void changeArchived(view.group, !archived.value),
@@ -70,7 +70,7 @@
     description: t("settings.transferDescription"),
     label: t("settings.transfer"),
     icon: appIcons.transferOwnership,
-    destructive: false,
+    color: "warning",
     loading: ownerActions.pending.value,
     refusal: others.value.length === 0 ? t("settings.transferNobody") : undefined,
     run: () => {
@@ -84,7 +84,7 @@
     description: leaveDescription.value,
     label: t("settings.leave"),
     icon: appIcons.leaveGroup,
-    destructive: true,
+    color: "error",
     loading: departure.pending.value,
     refusal: owner.value && others.value.length > 0 ? t("settings.leaveAsOwner") : undefined,
     run: () => {
@@ -98,7 +98,7 @@
     description: t("settings.deleteDescription"),
     label: t("settings.delete"),
     icon: appIcons.deleteGroup,
-    destructive: true,
+    color: "error",
     loading: departure.pending.value,
     refusal: undefined,
     run: () => {
@@ -137,7 +137,7 @@
         :description="action.description"
         :label="action.label"
         :icon="action.icon"
-        :destructive="action.destructive"
+        :color="action.color"
         :loading="action.loading"
         :refusal="action.refusal"
         :button-test="`${action.key}-group`"
@@ -157,7 +157,7 @@
       :description="leaveDescription"
       :confirm-label="t('settings.leave')"
       :confirm-icon="appIcons.leaveGroup"
-      destructive
+      color="error"
       @confirm="confirmLeaving"
       @close="confirming = undefined"
     />

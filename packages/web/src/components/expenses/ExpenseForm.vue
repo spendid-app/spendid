@@ -12,7 +12,7 @@
   import type { Expense } from "@spendid/client";
   import { getCurrencyExponent } from "@spendid/core";
   import { DESCRIPTION_LENGTH, EXPENSE_TITLE_LENGTH, SPLIT_METHODS, type SplitMethod } from "@spendid/shared";
-  import { computed, reactive, shallowRef, watch } from "vue";
+  import { computed, nextTick, reactive, shallowRef, useTemplateRef, watch } from "vue";
   import { useI18n } from "vue-i18n";
   import { useExpenseWrites } from "../../composables/expenses/expenseWrites";
   import { useLayout } from "../../composables/shell/layout";
@@ -40,6 +40,7 @@
     type ExpenseFormTarget,
   } from "../../domain/expenses/expenseFormState";
   import { expenseFormSchema } from "../../domain/expenses/schemas";
+  import DateInput from "./DateInput.vue";
 
   interface ExpenseFormProps {
     view: LocalGroupView;
@@ -153,6 +154,7 @@
     participantIds: participants.value.map(({ id }) => id),
   }));
   const schema = computed(() => expenseFormSchema(t, context.value));
+  const form = useTemplateRef("form");
   const preview = computed(() => previewShares(state, context.value));
   const reimbursement = computed(() => state.type === "reimbursement");
   const concerned = computed(() => new Set(state.concerned));
@@ -290,6 +292,12 @@
     state.severalPayers = !state.severalPayers;
   }
 
+  /** Checks a day chosen in the calendar, whose error would otherwise stay until the field is left. */
+  async function checkDate(): Promise<void> {
+    await nextTick();
+    await form.value?.validate({ name: "date", silent: true });
+  }
+
   /** Writes the expense once the form found it valid. */
   async function submit(): Promise<void> {
     if (saving.value) {
@@ -315,7 +323,13 @@
 </script>
 
 <template>
-  <UForm :schema="schema" :state="state" class="@container flex min-h-full w-full flex-col gap-5" @submit="submit">
+  <UForm
+    ref="form"
+    :schema="schema"
+    :state="state"
+    class="@container flex min-h-full w-full flex-col gap-5"
+    @submit="submit"
+  >
     <div class="grid items-start gap-4 @lg:grid-cols-2">
       <UFormField name="title" :class="reimbursement && '@lg:col-span-2'" :label="t('expenseForm.fields.title')">
         <UInput
@@ -357,7 +371,13 @@
       </UFormField>
 
       <UFormField name="date" :label="t('expenseForm.fields.date')">
-        <UInput v-model="state.date" type="date" class="w-full" />
+        <DateInput
+          v-model="state.date"
+          :label="t('expenseForm.fields.date')"
+          class="w-full"
+          data-test="expense-date"
+          @pick="checkDate"
+        />
       </UFormField>
     </div>
 
@@ -544,7 +564,6 @@
         :size="buttonSize"
         :loading="saving"
         :label="t(target.kind === 'edit' ? 'expenseForm.save' : 'expenseForm.create')"
-        class="max-md:flex-1 max-md:justify-center"
         data-test="save"
       />
     </ModalActions>

@@ -73,27 +73,12 @@
   const { changeArchived, isArchiving } = useArchiveToggle();
 
   /** Items of the menu that a right click on a row opens, for the row that was clicked last. */
-  const contextItems = shallowRef<ContextMenuItem[][]>([]);
+  const contextItems = shallowRef<ContextMenuItem[]>([]);
 
-  const { pressedByTouch, onPress, onKey, onMenuToggle, onRowClick } = useLongPressMenu();
-
-  /** A finger opens a group by a tap, and has no use for another tab: its menu holds the actions only. */
-  function contextItemsOf({ to, actions }: GroupRow): ContextMenuItem[][] {
-    if (pressedByTouch.value) {
-      return [actions];
-    }
-
-    return [
-      [
-        { label: t("home.open"), icon: appIcons.openGroup, to },
-        { label: t("home.openInNewTab"), icon: appIcons.openInNewTab, to, target: "_blank" },
-      ],
-      actions,
-    ];
-  }
+  const { onPress, onKey, onMenuToggle, onRowClick } = useLongPressMenu();
 
   function onRowContextmenu(_event: Event, row: TableRow<GroupRow>): void {
-    contextItems.value = contextItemsOf(row.original);
+    contextItems.value = row.original.actions;
   }
 
   /** Describes the newest change of a group, `undefined` for a group without activity. */
@@ -102,15 +87,17 @@
   }
 
   /**
-   * The lines of the table stop short of its edges, and those under the rows are lighter than the other lines.
+   * The lines of the table stop short of its edges.
+   *
+   * That of the header stands out, those between the rows are light, and the last row has none.
    *
    * The first cell of a row draws its line, placed by the row.
    */
   const TABLE_UI = {
     base: "w-full",
-    tbody: "divide-y-0",
+    tbody: "divide-y-0 [&>tr:last-child>td]:after:hidden",
     td: "first:after:pointer-events-none first:after:absolute first:after:inset-x-4 first:after:bottom-0 first:after:h-px first:after:bg-(--ui-border)/60",
-    separator: "start-4 end-4 w-auto bg-(--ui-border)",
+    separator: "start-4 end-4 w-auto bg-(--ui-border-accented)",
   };
 
   /** Classes of the avatar of a group: no tile behind the icon, an emoji larger than initials. */
@@ -123,7 +110,6 @@
       {
         label: group.archived ? t("home.restore") : t("home.archive"),
         icon: group.archived ? appIcons.restore : appIcons.archive,
-        color: group.archived ? "neutral" : "warning",
         onSelect: () => void changeArchived(group, !group.archived),
       },
     ];
@@ -233,8 +219,6 @@
       :data="rows"
       :loading="loading || isArchiving"
       @contextmenu="onRowContextmenu"
-      @pointerdown.capture="onPress"
-      @keydown.capture="onKey"
       :columns="columns"
       :aria-label="label"
       :caption="label"
@@ -288,7 +272,7 @@
             :aria-label="
               t(row.original.archived ? 'home.restoreGroup' : 'home.archiveGroup', { group: row.original.title })
             "
-            :color="row.original.archived ? 'neutral' : 'warning'"
+            color="neutral"
             variant="ghost"
             class="hidden xl:inline-flex"
             @click="row.original.toggleArchived()"
@@ -298,7 +282,7 @@
             :tooltip="
               t(row.original.archived ? 'home.restoreGroup' : 'home.archiveGroup', { group: row.original.title })
             "
-            :color="row.original.archived ? 'neutral' : 'warning'"
+            color="neutral"
             variant="ghost"
             class="hidden lg:inline-flex xl:hidden"
             @click="row.original.toggleArchived()"
@@ -322,7 +306,7 @@
     <UContextMenu
       v-for="row in rows"
       :key="row.id"
-      :items="contextItemsOf(row)"
+      :items="row.actions"
       :external-icon="false"
       @update:open="onMenuToggle"
     >

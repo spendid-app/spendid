@@ -106,6 +106,33 @@ export async function openExpenseForm(page: Page): Promise<Locator> {
   return form;
 }
 
+/**
+ * Types a day (`2026-12-05`) in the expense form, or takes its number away when it is empty.
+ *
+ * The year and the month go first: the field refuses a day that the month it shows does not have.
+ */
+async function fillDate(form: Locator, date: string): Promise<void> {
+  const { keyboard } = form.page();
+  const part = (name: string): Locator => form.getByTestId("expense-date").locator(`[data-segment=${name}]`);
+
+  if (date === "") {
+    await part("day").click();
+    await keyboard.press("Backspace");
+    await keyboard.press("Backspace");
+
+    return;
+  }
+
+  const [year = "", month = "", day = ""] = date.split("-");
+
+  await part("year").click();
+  await keyboard.type(year);
+  await part("month").click();
+  await keyboard.type(month);
+  await part("day").click();
+  await keyboard.type(day);
+}
+
 /** Fills fields of the expense form. */
 export async function fillExpense(form: Locator, fields: ExpenseFields): Promise<void> {
   const page = form.page();
@@ -119,7 +146,7 @@ export async function fillExpense(form: Locator, fields: ExpenseFields): Promise
   }
 
   if (fields.date !== undefined) {
-    await field(form, text("expenseForm.fields.date")).fill(fields.date);
+    await fillDate(form, fields.date);
   }
 
   if (fields.payer !== undefined) {

@@ -37,7 +37,7 @@
     :confirm-label="t('settings.delete')"
     :confirm-icon="appIcons.deleteGroup"
     :form="formId"
-    destructive
+    color="error"
     @close="emit('close')"
   >
     <UForm

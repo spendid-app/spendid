@@ -41,7 +41,7 @@
     "quoted": "“{text}”",
     "filters": {
       "open": "Filters",
-      "openActive": "Filters ({count})",
+      "openActive": "Filters, {count} active",
       "title": "Filters",
       "show": "Show {count} groups | Show {count} group | Show {count} groups",
       "currency": "Currency",
@@ -73,8 +73,6 @@
     },
     "archive": "Archive",
     "restore": "Restore",
-    "open": "Open",
-    "openInNewTab": "Open in a new tab",
     "archiveFailed": "“{group}” could not be archived.",
     "restoreFailed": "“{group}” could not be restored.",
     "archivedNotice": "“{group}” was archived.",
@@ -217,7 +215,7 @@
       "expensesPerGroup": "Expenses per group",
       "categoriesPerGroup": "Categories per group",
       "photosPerExpense": "Photos per expense",
-      "photoSize": "Size of a photo",
+      "photoSize": "Size of an expense photo",
       "mebibytes": "{size} MiB"
     },
     "errors": {
@@ -462,7 +460,6 @@
     "delete": "Delete",
     "deleteTitle": "Delete “{title}”?",
     "deleteDescription": "It leaves the expenses and the balances of every member. This cannot be undone.",
-    "confirmDelete": "Delete the expense",
     "gone": "This expense is no longer available",
     "goneDescription": "It was deleted, perhaps by another member of the group.",
     "nobodyTitle": "Nobody can pay yet",
@@ -499,6 +496,7 @@
       "reimbursement": "Reimbursement",
       "participant": "Choose a participant"
     },
+    "openCalendar": "Choose in a calendar",
     "meOption": "{name} (me)",
     "payerModes": {
       "one": "One",
@@ -707,7 +705,7 @@
     "editCategory": "Edit {name}",
     "renameCategory": "Name of the category {name}",
     "deleteCategory": "Delete {name}",
-    "deleteCategoryTitle": "Delete the category “{name}”?",
+    "deleteCategoryTitle": "Delete “{name}”?",
     "deleteCategoryDescription": "It has no expenses. | Its expense stays in the group, without a category. | Its {count} expenses stay in the group, without a category.",
     "categoriesFull": "A group has at most {max} categories.",
     "actions": "Actions",

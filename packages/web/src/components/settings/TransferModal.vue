@@ -67,6 +67,7 @@
     :description="t('settings.transferDescription')"
     :confirm-label="t('settings.transfer')"
     :confirm-icon="appIcons.transferOwnership"
+    color="warning"
     :form="formId"
     @close="emit('close')"
   >
