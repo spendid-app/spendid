@@ -145,7 +145,7 @@
         color="neutral"
         variant="outline"
         :icon="appIcons.cancel"
-        :label="t('join.cancel')"
+        :label="t('app.cancel')"
         :to="{ name: ROUTE_NAMES.home }"
       />
       <UButton

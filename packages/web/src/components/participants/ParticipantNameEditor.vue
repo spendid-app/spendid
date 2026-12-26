@@ -67,7 +67,7 @@
     />
     <TooltipButton
       :icon="appIcons.cancel"
-      :tooltip="t('participants.cancel')"
+      :tooltip="t('app.cancel')"
       color="neutral"
       variant="outline"
       data-test="cancel-name"

@@ -804,7 +804,7 @@ describe("sign-out", () => {
     const menu = wrapper.get<HTMLElement>("[data-account-menu]");
     await pickInMenu(menu, enUS.nav.signOut);
     const dialog = await vi.waitFor(() => screen().get('[role="dialog"]'));
-    const cancel = dialog.findAll("button").find((button) => button.text() === enUS.participants.cancel);
+    const cancel = dialog.findAll("button").find((button) => button.text() === enUS.app.cancel);
 
     await cancel?.trigger("click");
 

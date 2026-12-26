@@ -72,7 +72,7 @@
       <div class="flex w-full justify-end gap-2">
         <UButton
           :icon="appIcons.cancel"
-          :label="t('participants.cancel')"
+          :label="t('app.cancel')"
           color="neutral"
           variant="outline"
           @click="emit('close')"

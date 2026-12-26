@@ -230,7 +230,7 @@
       <ModalActions>
         <UButton
           :icon="appIcons.cancel"
-          :label="t('settings.cancel')"
+          :label="t('app.cancel')"
           :disabled="!changed || saving"
           color="neutral"
           variant="outline"

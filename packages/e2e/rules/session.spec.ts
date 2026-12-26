@@ -200,7 +200,7 @@ test("signing out asks first when an expense was never sent, and keeps it until 
   await signOut(page);
   await expect(dialog(page)).toContainText(countText("signOut.title", 1));
   await dialog(page)
-    .getByRole("button", { name: text("participants.cancel") })
+    .getByRole("button", { name: text("app.cancel") })
     .click();
   await expect(page.locator("[data-account-menu]")).toBeFocused();
   await expect(expenseRow(page, "Dinner")).toBeVisible();

@@ -5,7 +5,7 @@
   import { computed, shallowRef, watch } from "vue";
   import { useI18n } from "vue-i18n";
   import type { LocationQuery, RouteLocationNormalizedLoaded } from "vue-router";
-  import { useExpenseDeletion } from "../../composables/expenses/expenseDeletion";
+  import { useExpenseWrites } from "../../composables/expenses/expenseWrites";
   import { useGroupSyncing } from "../../composables/groups/localGroup";
   import { usePageTitle } from "../../composables/shell/pageTitle";
   import { appIcons } from "../../config/icons";
@@ -33,7 +33,7 @@
   const { t } = useI18n();
   /** The group the modal was opened in, which a deletion under way still writes into once the modal is closed. */
   const groupId = view.group.id;
-  const removeExpense = useExpenseDeletion(groupId);
+  const { remove: removeExpense } = useExpenseWrites(groupId);
   const syncing = useGroupSyncing(groupId);
 
   const open = computed(() => opensExpense(route));

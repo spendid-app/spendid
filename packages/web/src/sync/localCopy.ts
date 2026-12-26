@@ -11,7 +11,7 @@ import {
 import type { Table } from "dexie";
 import type { GroupRow, LocalDatabase, LocalGroup } from "./database";
 import type { MutationTarget } from "./mutations";
-import { Outbox } from "./outbox";
+import { changeOutbox, readOutbox } from "./outboxTable";
 import { isUnsent } from "./unsent";
 
 /** Revision of a state of an entity, `undefined` for an entity without one (a membership, a photo). */
@@ -113,20 +113,15 @@ async function applyState(database: LocalDatabase, groupId: string, state: Entit
 
 /** Lets the acknowledged mutations that the log of the copy reached leave the outbox. */
 async function releaseReached(database: LocalDatabase, groupId: string, lastSeq: number): Promise<void> {
-  const entries = await database.outbox.where("groupId").equals(groupId).sortBy("order");
-  const outbox = new Outbox(groupId, entries);
-  outbox.completePull(lastSeq);
-  await database.outbox.bulkDelete([...outbox.removedOrders]);
+  await changeOutbox(database, groupId, (outbox) => {
+    outbox.completePull(lastSeq);
+  });
 }
 
 /** Records the log entry the copy reached, and releases the mutations that the log reached. */
 async function advanceTo(database: LocalDatabase, local: LocalGroup, last: ChangesPage): Promise<void> {
   await database.groups.put({ ...local, lastSeq: last.nextSeq, lastEntryId: last.nextEntryId });
   await releaseReached(database, local.id, last.nextSeq);
-}
-
-function writeTables(database: LocalDatabase): Table[] {
-  return [database.groups, database.outbox, ...database.entityTables()];
 }
 
 /**
@@ -155,7 +150,7 @@ export async function applyChangePages(
     return;
   }
 
-  await database.transaction("rw", writeTables(database), async () => {
+  await database.transaction("rw", database.tables, async () => {
     const local = await database.groups.get(groupId);
 
     if (local === undefined || database.generation !== generation) {
@@ -187,13 +182,6 @@ async function putSnapshotPage(database: LocalDatabase, groupId: string, page: S
   await database.memberships.bulkPut(page.memberships.map((entity) => ({ groupId, id: entity.userId, entity })));
   await database.expenses.bulkPut(page.expenses.map((entity) => ({ groupId, id: entity.id, entity })));
   await database.media.bulkPut(page.media.map((entity) => ({ groupId, id: entity.id, entity })));
-}
-
-/** Makes the acknowledged mutations of a group pending again, inside the transaction of the caller. */
-async function returnAcknowledged(database: LocalDatabase, groupId: string): Promise<void> {
-  const outbox = new Outbox(groupId, await database.outbox.where("groupId").equals(groupId).sortBy("order"));
-  outbox.returnAcknowledged();
-  await database.outbox.bulkPut([...outbox.entries]);
 }
 
 /** What a snapshot may be written over. */
@@ -260,12 +248,14 @@ export async function replaceWithSnapshot(
     throw new Error("The first page of the snapshot carries no group.");
   }
 
-  return await database.transaction("rw", writeTables(database), async () => {
+  return await database.transaction("rw", database.tables, async () => {
     if (!(await mayWriteSnapshot(database, group, changes.at(-1)?.nextSeq ?? first.seq, target))) {
       return false;
     }
 
-    await returnAcknowledged(database, group.id);
+    await changeOutbox(database, group.id, (outbox) => {
+      outbox.returnAcknowledged();
+    });
     await deleteEntities(database, group.id);
     await database.groups.put({ id: group.id, group, lastSeq: first.seq, lastEntryId: first.entryId });
     await Promise.all(pages.map((page) => putSnapshotPage(database, group.id, page)));
@@ -291,9 +281,10 @@ export interface LostChanges {
  *   lost, as for a group without a copy, which has no outbox.
  */
 export async function purgeGroup(database: LocalDatabase, groupId: string): Promise<LostChanges | undefined> {
-  return await database.transaction("rw", writeTables(database), async () => {
+  return await database.transaction("rw", database.tables, async () => {
     const local = await database.groups.get(groupId);
-    const unsent = await database.outbox.where("groupId").equals(groupId).filter(isUnsent).sortBy("order");
+    const outbox = await readOutbox(database, groupId);
+    const unsent = outbox.entries.filter(isUnsent);
     const entities = await entitiesOf(
       database,
       groupId,

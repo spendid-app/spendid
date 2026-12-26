@@ -85,7 +85,7 @@
           <TooltipButton type="submit" :icon="appIcons.save" :tooltip="t('settings.save')" />
           <TooltipButton
             :icon="appIcons.cancel"
-            :tooltip="t('settings.cancel')"
+            :tooltip="t('app.cancel')"
             color="neutral"
             variant="outline"
             @click="editedId = undefined"

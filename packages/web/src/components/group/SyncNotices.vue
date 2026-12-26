@@ -9,7 +9,6 @@
   import { appIcons } from "../../config/icons";
   import { formatCalendarDate } from "../../lib/dates";
   import { formatMinor } from "../../lib/money";
-  import { useApiErrorStore } from "../../stores/apiErrors";
   import { useSyncNoticeStore } from "../../stores/syncNotices";
   import type { LocalChange } from "../../sync/mutations";
   import type { NamedEntity, RefusalDetail, RefusalNotice, SyncNotice } from "../../sync/notices";
@@ -18,8 +17,7 @@
 
   const { t, locale } = useI18n();
   const store = useSyncNoticeStore();
-  const errors = useApiErrorStore();
-  const { write } = useGroupWrites(() => groupId);
+  const { attempt } = useGroupWrites(() => groupId);
   const { entityText, refusalTitle } = useNoticeTexts();
 
   /** How many entities an alert names before it only counts the others. */
@@ -102,11 +100,8 @@
 
   /** Adds the reimbursement that a possible duplicate left out, as the user asks, and closes its notice once it is. */
   async function keep(id: number, change: LocalChange): Promise<void> {
-    try {
-      await write(change);
+    if (await attempt(change)) {
       store.dismiss(id);
-    } catch (error) {
-      errors.report(error);
     }
   }
 

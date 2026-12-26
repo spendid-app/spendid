@@ -57,7 +57,7 @@
         color="neutral"
         variant="outline"
         :icon="appIcons.cancel"
-        :label="t('joinLink.cancel')"
+        :label="t('app.cancel')"
         @click="emit('cancel')"
       />
       <UButton

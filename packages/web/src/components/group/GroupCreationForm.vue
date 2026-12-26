@@ -248,7 +248,7 @@
         variant="outline"
         :size="buttonSize"
         :icon="appIcons.cancel"
-        :label="t('groupForm.cancel')"
+        :label="t('app.cancel')"
         data-test="cancel-creation"
         @click="emit('cancel')"
       />

@@ -287,7 +287,7 @@ function rowActions(wrapper: VueWrapper, title: string): Found {
 /** Waits for the button that confirms a deletion. */
 async function confirmButton(): Promise<HTMLElement> {
   return await vi.waitFor(() => {
-    const button = document.querySelector<HTMLElement>('[data-test="confirm-delete"]');
+    const button = document.querySelector<HTMLElement>('[data-test="confirm"]');
 
     if (button === null) {
       throw new Error("The deletion is not asked to be confirmed.");

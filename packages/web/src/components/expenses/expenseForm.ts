@@ -2,20 +2,17 @@ import type { ExpenseInput, Payer } from "@spendid/client";
 import { fromBigIntMinorUnits, getCurrencyExponent, MoneyError } from "@spendid/core";
 import {
   BASIS_POINTS_BOUNDS,
+  EXPENSE_TYPES,
   MAX_AMOUNT_MINOR,
   PERCENTAGES_TOTAL_BASIS_POINTS,
   SHARE_WEIGHT_BOUNDS,
+  SPLIT_METHODS,
+  type SplitMethod,
 } from "@spendid/shared";
 import { z } from "zod";
 import { formatDecimalInput, parseDecimalInput } from "../../lib/decimalInput";
 import { formatBasisPoints, formatMinor } from "../../lib/money";
 import { computeExpenseShares, computeSplitShares } from "../../sync/expenseShares";
-
-/** Split methods, in the order the form offers them. */
-export const SPLIT_METHODS = ["even", "shares", "amounts", "percentages"] as const;
-
-/** Kinds of expense, in the order the form offers them. */
-const EXPENSE_TYPES = ["expense", "reimbursement"] as const;
 
 /** An input of each participant, by participant identifier. */
 const BY_PARTICIPANT = z.record(z.string(), z.string());
@@ -54,12 +51,6 @@ export const EXPENSE_FORM_FIELDS = z.object({
 
 /** What the expense form holds. */
 export type ExpenseFormState = z.output<typeof EXPENSE_FORM_FIELDS>;
-
-/** An expense, or a reimbursement from one participant to another. */
-export type ExpenseType = ExpenseFormState["type"];
-
-/** A split method. */
-export type SplitMethod = ExpenseFormState["splitMethod"];
 
 /** What the form reads its texts and participants with. */
 export interface ExpenseFormContext {
@@ -119,7 +110,7 @@ export const SPLIT_ISSUE_PATHS = { payers: "payers", shares: "shares", concerned
 const EXAMPLE_AMOUNT_UNITS = 4210n;
 
 /** Decimal digits of a percentage typed in the form, so that it reads as basis points. */
-const PERCENT_EXPONENT = 2;
+export const PERCENT_EXPONENT = 2;
 
 /** What reading an amount of the form gives: its minor units, or the issue that keeps it from being one. */
 type AmountReading = { readonly minor: number } | { readonly issue: Omit<FormIssue, "path"> };

@@ -6,7 +6,7 @@
   import { Translation, useI18n } from "vue-i18n";
   import { RouterLink } from "vue-router";
   import { useExpenseActions } from "../../composables/expenses/expenseActions";
-  import { useExpenseDeletion } from "../../composables/expenses/expenseDeletion";
+  import { useExpenseWrites } from "../../composables/expenses/expenseWrites";
   import { useExpenseRows } from "../../composables/expenses/expenseRows";
   import { useGroupTexts } from "../../composables/groups/groupTexts";
   import { useLongPressMenu } from "../../composables/shell/longPressMenu";
@@ -38,7 +38,7 @@
   });
 
   /** The group the list was opened in, which a deletion under way still writes into once the list is left. */
-  const removeExpense = useExpenseDeletion(view.group.id);
+  const { remove: removeExpense } = useExpenseWrites(view.group.id);
   /** The expense whose deletion waits for a confirmation. */
   const deleting = shallowRef<Expense>();
   const { menuOf } = useExpenseActions(view.group.id, (expense) => {

@@ -110,7 +110,7 @@ test("the menu of a row edits, copies and deletes without opening the expense", 
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await openMenu();
   await page.getByRole("menuitem", { name: text("expense.delete") }).click();
-  await dialog(page).getByTestId("confirm-delete").click();
+  await dialog(page).getByTestId("confirm").click();
   await expect(page.getByText(text("expenses.emptyTitle"))).toBeVisible();
 });
 

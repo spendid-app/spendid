@@ -169,7 +169,7 @@ export async function editOpenExpense(page: Page): Promise<void> {
 /** Deletes the expense whose detail is on screen. */
 export async function deleteOpenExpense(page: Page): Promise<void> {
   await dialog(page).getByTestId("delete").click();
-  await dialog(page).getByTestId("confirm-delete").click();
+  await dialog(page).getByTestId("confirm").click();
 }
 
 /** Row of a participant in the balances. */

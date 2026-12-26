@@ -1,5 +1,5 @@
+import type { ExpenseType } from "@spendid/shared";
 import type { LocationQuery, RouteLocationNormalizedLoaded, RouteLocationRaw } from "vue-router";
-import type { ExpenseType } from "../components/expenses/expenseForm";
 
 /** Sections of a group, in the order of its tabs. */
 export const GROUP_SECTIONS = ["expenses", "balance", "stats", "activity", "participants", "settings"] as const;

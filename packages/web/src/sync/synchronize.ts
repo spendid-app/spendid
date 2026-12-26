@@ -1,12 +1,12 @@
 import { schemas } from "@spendid/client";
-import type { Table } from "dexie";
 import type { LocalDatabase } from "./database";
 import { applyChangePages, applyConflictVersion, purgeGroup, replaceWithSnapshot } from "./localCopy";
 import { nameInCopy, nameInMutation, nameInVersion } from "./entityNames";
 import { isDeletion, targetOf, type LocalChange } from "./mutations";
 import { detailOf } from "./refusalDetail";
 import type { NoticeReporter, RefusalNotice, SyncNotice } from "./notices";
-import { Outbox, type RefusedMutation } from "./outbox";
+import type { RefusedMutation } from "./outbox";
+import { changeOutbox } from "./outboxTable";
 import { isGroupGone, readChangesFrom, readSnapshotPages, sendBatch, type GroupTarget } from "./remote";
 import { withGroupLock, withSessionLock } from "./lock";
 
@@ -29,21 +29,6 @@ export interface SyncContext extends GroupTarget {
 /** A synchronization that started, with the generation of the database it started on. */
 interface RunningSync extends SyncContext {
   readonly generation: number;
-}
-
-function allTables(database: LocalDatabase): Table[] {
-  return [database.groups, database.outbox, ...database.entityTables()];
-}
-
-/** Reads the outbox of the group, changes it, and writes it back, inside the transaction of the caller. */
-async function changeOutbox<T>({ database, groupId }: SyncContext, change: (outbox: Outbox) => T): Promise<T> {
-  const entries = await database.outbox.where("groupId").equals(groupId).sortBy("order");
-  const outbox = new Outbox(groupId, entries);
-  const result = change(outbox);
-  await database.outbox.bulkDelete([...outbox.removedOrders]);
-  await database.outbox.bulkPut([...outbox.entries]);
-
-  return result;
 }
 
 /**
@@ -174,9 +159,9 @@ async function handleRefusals(context: SyncContext, refusals: readonly RefusedMu
  * @returns Whether there was a batch to send.
  */
 async function sendNextBatch(context: SyncContext): Promise<boolean> {
-  const { database } = context;
+  const { database, groupId } = context;
   const batch = await database.transaction("rw", database.outbox, async () =>
-    changeOutbox(context, (outbox) => outbox.takeBatch()),
+    changeOutbox(database, groupId, (outbox) => outbox.takeBatch()),
   );
 
   if (batch.length === 0) {
@@ -185,8 +170,8 @@ async function sendNextBatch(context: SyncContext): Promise<boolean> {
 
   try {
     const results = await sendBatch(context, batch);
-    const notices = await database.transaction("rw", allTables(database), async () => {
-      const refusals = await changeOutbox(context, (outbox) => outbox.settle(results));
+    const notices = await database.transaction("rw", database.tables, async () => {
+      const refusals = await changeOutbox(database, groupId, (outbox) => outbox.settle(results));
 
       return await handleRefusals(context, refusals);
     });
@@ -196,7 +181,7 @@ async function sendNextBatch(context: SyncContext): Promise<boolean> {
     }
   } catch (error) {
     await database.transaction("rw", database.outbox, async () =>
-      changeOutbox(context, (outbox) => {
+      changeOutbox(database, groupId, (outbox) => {
         outbox.returnInflight();
       }),
     );
@@ -275,7 +260,7 @@ async function synchronizeLocked(context: RunningSync): Promise<SyncOutcome> {
     // an acknowledged one from a synchronization whose catch-up did not reach it. Without the Web Locks API, either may
     // be that of another tab: it is sent twice, which the server applies once.
     await database.transaction("rw", database.outbox, async () =>
-      changeOutbox(context, (outbox) => {
+      changeOutbox(database, groupId, (outbox) => {
         outbox.returnInflight();
         outbox.returnAcknowledged();
       }),
