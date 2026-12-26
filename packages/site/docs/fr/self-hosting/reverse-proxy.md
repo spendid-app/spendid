@@ -8,6 +8,10 @@ Avec votre propre domaine, placez un reverse proxy devant spendid : il détient 
 | Traefik           | rien non plus pour le flux ; ne définissez jamais de délai d'écriture sur son entry point                                   |
 | nginx             | mise en tampon et compression désactivées et délai de lecture de plus de 25 s sur `/v1/events`, corps de requête plus grand |
 
+::: warning spendid est en bêta
+N'exposez pas votre instance sur internet. Un reverse proxy peut la servir en HTTPS sur un réseau privé.
+:::
+
 ## Préparer spendid
 
 1. Dans le fichier env, indiquez l'adresse publique, et faites confiance à l'adresse du client que le proxy transmet, pour que les limites de débit comptent chaque client plutôt que le proxy :

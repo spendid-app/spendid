@@ -8,6 +8,10 @@ With a domain of your own, put a reverse proxy in front of spendid: it holds the
 | Traefik             | nothing for the stream either; never set a write timeout on its entry point                        |
 | nginx               | buffering and compression off and a read timeout above 25 s on `/v1/events`, a larger request body |
 
+::: warning spendid is in beta
+Do not expose your instance to the internet. A reverse proxy can serve it over HTTPS on a private network.
+:::
+
 ## Prepare spendid
 
 1. In the env file, set the public address, and trust the address of the client that the proxy forwards, so that the rate limits count each client rather than the proxy:

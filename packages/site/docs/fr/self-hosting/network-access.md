@@ -9,6 +9,10 @@ Après le [démarrage rapide](./quick-start) avec l'adresse par défaut, l'insta
 | [Tunnel Cloudflare](#https-avec-un-tunnel-cloudflare) | tout internet                  | oui   | un compte Cloudflare et un domaine       |
 | Votre propre [reverse proxy](./reverse-proxy)         | quiconque atteint le proxy     | oui   | un domaine et un port ouvert             |
 
+::: warning spendid est en bêta
+N'exposez pas votre instance sur internet. Gardez-la sur un réseau privé, le vôtre ou un [tailnet](#https-avec-tailscale).
+:::
+
 ## Donner à BASE_URL l'adresse que vous ouvrez
 
 `BASE_URL` est l'adresse que l'on tape dans le navigateur : le même protocole, le même nom ou la même adresse IP, et le même port. Quand une page est ouverte à une autre adresse, le serveur refuse ses inscriptions, ses connexions et ses modifications, et la page dit qu'elle n'est pas à l'adresse du serveur.

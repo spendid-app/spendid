@@ -9,6 +9,10 @@ After the [quick start](./quick-start) with the default address, the instance on
 | [Cloudflare tunnel](#https-with-a-cloudflare-tunnel) | anyone on the internet          | yes   | a Cloudflare account and a domain   |
 | [Reverse proxy](./reverse-proxy) of your own         | anyone who reaches the proxy    | yes   | a domain and an open port           |
 
+::: warning spendid is in beta
+Do not expose your instance to the internet. Keep it on a private network, your own or a [tailnet](#https-with-tailscale).
+:::
+
 ## Set BASE_URL to the address you open
 
 `BASE_URL` is the address that people type in their browser: the same scheme, the same name or IP address, and the same port. When a page is opened at another address, the server refuses its sign-ups, its sign-ins and its changes, and the page says that it is not at the address of the server.

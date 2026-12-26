@@ -2,11 +2,12 @@
   import { useData } from "vitepress";
   import { computed } from "vue";
 
-  const ENGLISH_TEXT = "spendid is at an early stage: some features are still missing. Back up your data.";
+  const ENGLISH_TEXT =
+    "spendid is in beta. Do not expose your instance to the internet. With real data, automatic backups are recommended.";
 
   /** Texts of the other locales, by their key in the configuration of the site. */
   const TRANSLATIONS: Record<string, string> = {
-    fr: "spendid en est à ses débuts : des fonctions manquent encore. Sauvegardez vos données.",
+    fr: "spendid est en bêta. N'exposez pas votre instance sur internet. Avec de vraies données, les sauvegardes automatiques sont recommandées.",
   };
 
   const { localeIndex } = useData();
@@ -32,13 +33,14 @@
     color: #fff;
     font-size: 0.8125rem;
     font-weight: 500;
-    line-height: 1.25rem;
+    line-height: 1.125rem;
     text-align: center;
   }
 
   @media (min-width: 640px) {
     .status-banner {
       font-size: 0.875rem;
+      line-height: 1.25rem;
     }
   }
 </style>
