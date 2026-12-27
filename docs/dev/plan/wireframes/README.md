@@ -50,7 +50,7 @@ Source: [home.html](home.html). All the groups of the account with my balance, a
 
 ### 2. Expenses
 
-Source: [expenses.html](expenses.html). Expenses by descending date, grouped by day; search and filters; the balances and the settlement plan next to the list on a wide screen. A pending item carries a badge.
+Source: [expenses.html](expenses.html). Expenses by descending date, grouped by day, then by longer periods as they get older ([ADR 0011](../../decisions/0011-older-expenses-are-grouped-by-longer-periods.md)); search and filters; the balances and the settlement plan next to the list on a wide screen. A pending item carries a badge.
 
 | Large                                                                    | Normal                                                                    | Phone                                                                  |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
