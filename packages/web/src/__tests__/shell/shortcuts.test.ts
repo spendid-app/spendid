@@ -159,7 +159,7 @@ describe("a shortcut", () => {
   });
 });
 
-/** Opens a page with a form and a link beside it, and counts how many times the form is sent. */
+/** Opens a page with a form, and counts how many times the form is sent. */
 function openForm(): { form: VueWrapper; onSubmit: ReturnType<typeof vi.fn> } {
   const onSubmit = vi.fn((event: Event) => {
     event.preventDefault();
@@ -170,14 +170,14 @@ function openForm(): { form: VueWrapper; onSubmit: ReturnType<typeof vi.fn> } {
       setup() {
         useFormSubmission();
 
-        return () => [
+        return () =>
           h("form", { onSubmit }, [
             h("textarea"),
             h("button", { type: "button", role: "combobox" }),
             h("span", { "data-segment": "day" }),
-          ]),
-          h("a", { href: "#" }),
-        ];
+            h("a", { href: "#" }),
+            h("button", { type: "button", "data-test": "cancel" }),
+          ]);
       },
     }),
     { attachTo: document.body, global: { plugins: [createPinia(), createAppI18n()] } },
@@ -198,6 +198,7 @@ describe("the shortcut that sends a form", () => {
 
   test.each([
     ["a link, which the browser opens in another tab", "a"],
+    ["a button that does something else, such as Cancel", '[data-test="cancel"]'],
     ["a part of a date, whose field sends the form itself", "[data-segment]"],
   ])("leaves the keys to %s", (_case, element) => {
     const { form, onSubmit } = openForm();

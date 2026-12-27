@@ -3,9 +3,12 @@ import { useShortcuts } from "./shortcuts";
 /** A part of a date, whose field sends the form itself when Enter is pressed, once it checked what is typed. */
 const DATE_PART = "[data-segment]";
 
+/** What does something else than sending the form: a link, or a button such as Cancel. A field has a role. */
+const OTHER_ACTION = 'a[href], button[type="button"]:not([role])';
+
 /** The form that holds the focus, `undefined` when there is none to send. */
 function focusedFormOf({ target }: Event): HTMLFormElement | undefined {
-  if (!(target instanceof HTMLElement) || target.matches(DATE_PART)) {
+  if (!(target instanceof HTMLElement) || target.matches(`${DATE_PART}, ${OTHER_ACTION}`)) {
     return undefined;
   }
 
