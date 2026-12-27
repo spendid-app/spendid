@@ -92,16 +92,17 @@ describe("list of the expenses", () => {
     async (layout) => {
       vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 3, 12) });
       const { wrapper } = await openTrip(WIDTHS[layout], EXPENSES_PATH, [hotel, dinner, reimbursementOf(3, 3000)]);
-      const [reimbursementDay, reimbursement, dinnerDay, dinnerRow, hotelDay, hotelRow, ...others] = rowTexts(wrapper);
+      const [reimbursementHeading, reimbursement, dinnerHeading, dinnerRow, hotelHeading, hotelRow, ...others] =
+        rowTexts(wrapper);
 
       expect(others).toEqual([]);
-      expect(reimbursementDay).toContain("December 3");
-      expect(reimbursementDay).not.toContain("€");
+      expect(reimbursementHeading).toContain("December 3");
+      expect(reimbursementHeading).not.toContain("€");
       expect(reimbursement).toContain("Ben reimburses Ana");
-      expect(dinnerDay).toContain("€90.00");
+      expect(dinnerHeading).toContain("€90.00");
       expect(dinnerRow).toContain("Harbor restaurant");
       expect(dinnerRow).toContain("€90.00");
-      expect(hotelDay).toContain("€90.00");
+      expect(hotelHeading).toContain("€90.00");
       expect(hotelRow).toContain("Hotel");
       expect(hotelRow).toContain("Ana(me), Ben");
     },
