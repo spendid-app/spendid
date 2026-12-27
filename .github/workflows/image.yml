@@ -155,6 +155,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Every Git tag, to compare the versions.
+          fetch-depth: 0
       - name: Tag both variants, each for the two architectures
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -166,8 +168,17 @@ jobs:
           docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GITHUB_TOKEN"
           version="$(jq --exit-status --raw-output .version package.json)"
           minor="${version%.*}"
-          docker buildx imagetools create --tag "$IMAGE:$version-distroless" --tag "$IMAGE:$minor-distroless" \
-            "$IMAGE@$DISTROLESS_AMD64" "$IMAGE@$DISTROLESS_ARM64"
-          docker buildx imagetools create --tag "$IMAGE:$version" --tag "$IMAGE:$minor" \
-            "$IMAGE@$DEFAULT_AMD64" "$IMAGE@$DEFAULT_ARM64"
+          greatest="$(git tag --list "v$minor.*" --sort=-version:refname | grep --extended-regexp --max-count=1 '^v[0-9]+\.[0-9]+\.[0-9]+$')"
+          tag_variant() {
+            local tags=(--tag "$IMAGE:$version$1")
+            if [ "$greatest" = "v$version" ]; then
+              tags+=(--tag "$IMAGE:$minor$1")
+            fi
+            docker buildx imagetools create "${tags[@]}" "${@:2}"
+          }
+          tag_variant "-distroless" "$IMAGE@$DISTROLESS_AMD64" "$IMAGE@$DISTROLESS_ARM64"
+          tag_variant "" "$IMAGE@$DEFAULT_AMD64" "$IMAGE@$DEFAULT_ARM64"
+          if [ "$greatest" != "v$version" ]; then
+            echo "::notice::The tag $minor did not move: $greatest is greater than v$version."
+          fi
           docker buildx imagetools inspect "$IMAGE:$version"
