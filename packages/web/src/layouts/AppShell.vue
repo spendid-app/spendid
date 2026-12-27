@@ -17,7 +17,7 @@
   import { provideScrollArea } from "../composables/shell/scrollArea";
   import { useFormSubmission } from "../composables/shell/formSubmission";
   import { useShortcuts } from "../composables/shell/shortcuts";
-  import { ROUTE_NAMES } from "../router/names";
+  import { accountTabQuery, ROUTE_NAMES } from "../router/names";
   import { useSidebarStore } from "../stores/sidebar";
   import { useSignOutStore } from "../stores/signOut";
 
@@ -42,6 +42,7 @@
     createGroup: () => void router.push({ name: ROUTE_NAMES.createGroup }),
     joinGroup: () => void router.push({ name: ROUTE_NAMES.joinWithLink }),
     accountSettings: () => void router.push({ name: ROUTE_NAMES.account }),
+    showShortcuts: () => void router.push({ name: ROUTE_NAMES.account, query: accountTabQuery("shortcuts") }),
     sidebar: () => {
       if (layout.value !== "phone") {
         sidebar.setCollapsed(!sidebar.collapsedFor(layout.value));

@@ -179,6 +179,7 @@
     "changePhoto": "Change the photo",
     "removePhoto": "Remove the photo",
     "preferences": "Preferences",
+    "shortcuts": "Shortcuts",
     "languageHelp": "The server also writes its e-mails to you in this language.",
     "languageGap": "Your account, and so its e-mails, use {language}.",
     "languageApply": "Use {language} for the account",
