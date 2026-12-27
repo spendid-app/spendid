@@ -1,7 +1,8 @@
+import { parseDate } from "@internationalized/date";
 import { computed, toValue, watch, type ComputedRef, type MaybeRefOrGetter } from "vue";
 import { useI18n } from "vue-i18n";
 import { EXPENSE_ROWS_OVERSCAN } from "../../config/expenses";
-import { calendarDateOf, formatPeriodHeading } from "../../lib/dates";
+import { formatPeriodHeading } from "../../lib/dates";
 import type { ExpenseListRow, PeriodRow } from "../../domain/expenses/expenseList";
 import type { ExpensePeriod } from "../../domain/expenses/expensePeriods";
 import { createRowSlots } from "../../lib/rowSlots";
@@ -35,6 +36,8 @@ interface ExpenseRows {
 interface ExpenseRowsOptions {
   list: MaybeRefOrGetter<HTMLElement | null>;
   rows: MaybeRefOrGetter<readonly ExpenseListRow[]>;
+  /** The current calendar date, from which the periods of the rows are counted. */
+  today: MaybeRefOrGetter<string>;
   heights: RowHeights;
   /** The heading of the period at the top, drawn over the rows, which the heading of the next one pushes up. */
   stuckHeading: MaybeRefOrGetter<HTMLElement | null>;
@@ -50,14 +53,11 @@ function keyOf(row: ExpenseListRow | undefined): string {
   return row.kind === "period" ? row.first : row.expense.id;
 }
 
-function dayBefore(instant: Date): Date {
-  return new Date(instant.getFullYear(), instant.getMonth(), instant.getDate() - 1);
-}
-
 /** Draws the part of a list of expenses that the window shows, and tells which expense is open. */
 export function useExpenseRows(options: ExpenseRowsOptions): ExpenseRows {
   const { list, rows, heights, stuckHeading, stickAt } = options;
   const { t, locale } = useI18n();
+  const yesterday = computed(() => parseDate(toValue(options.today)).subtract({ days: 1 }).toString());
 
   const { items, heightBefore, heightAfter, measure, scrollOffset } = useScrollRows({
     list,
@@ -138,15 +138,14 @@ export function useExpenseRows(options: ExpenseRowsOptions): ExpenseRows {
       return t("expenses.upcoming");
     }
 
-    const now = new Date();
-    const today = calendarDateOf(now);
+    const today = toValue(options.today);
     const heading = formatPeriodHeading(first, last, today, locale.value);
 
     if (first === today) {
       return t("expenses.today", { date: heading });
     }
 
-    return first === calendarDateOf(dayBefore(now)) ? t("expenses.yesterday", { date: heading }) : heading;
+    return first === yesterday.value ? t("expenses.yesterday", { date: heading }) : heading;
   }
 
   return {

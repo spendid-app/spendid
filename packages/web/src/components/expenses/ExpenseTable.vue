@@ -39,9 +39,11 @@
   interface ExpenseTableProps {
     view: LocalGroupView;
     rows: readonly ExpenseListRow[];
+    /** The current calendar date, from which the periods of the rows are counted. */
+    today: string;
   }
 
-  const { view, rows } = defineProps<ExpenseTableProps>();
+  const { view, rows, today } = defineProps<ExpenseTableProps>();
   /** The order that the user chose, `undefined` for the default one. */
   const sort = defineModel<ExpenseSort | undefined>("sort", { required: true });
 
@@ -55,6 +57,7 @@
     stuckHeading: useTemplateRef("stuck"),
     stickAt: STUCK_TOP,
     rows: () => rows,
+    today: () => today,
     heights: EXPENSE_ROW_HEIGHTS.table,
   });
 

@@ -4,6 +4,7 @@
   import { useFilteredExpenses } from "../../composables/expenses/expenseFilters";
   import { useLayout } from "../../composables/shell/layout";
   import { useScrollArea } from "../../composables/shell/scrollArea";
+  import { useToday } from "../../composables/shell/today";
   import { EXPENSE_FILTER_BAR_HEIGHT } from "../../config/expenses";
   import { appIcons } from "../../config/icons";
   import { expenseFilterCount, isFilteringExpenses, NO_EXPENSE_FILTERS } from "../../domain/expenses/expenseFilters";
@@ -11,7 +12,6 @@
   import { createPeriodFinder } from "../../domain/expenses/expensePeriods";
   import { expenseListQueryOf } from "../../domain/expenses/expenseQuery";
   import { DEFAULT_EXPENSE_SORT, sortExpenses } from "../../domain/expenses/expenseSort";
-  import { calendarDateOf } from "../../lib/dates";
   import type { LocalGroupView } from "../../sync/projection";
   import FilterBar from "../filters/FilterBar.vue";
   import FilterPanel from "../filters/FilterPanel.vue";
@@ -26,6 +26,8 @@
 
   const { t, locale } = useI18n();
   const layout = useLayout();
+  /** The day that both the periods and their headings are counted from. */
+  const today = useToday();
   const { filters, sort, found, expenseFilter } = useFilteredExpenses(() => view);
   const filtersOpen = shallowRef(false);
 
@@ -38,7 +40,7 @@
     const sorted = sortExpenses(found.value, order.value, { participants, categories, locale: locale.value });
 
     return order.value.id === "date"
-      ? rowsByPeriod(sorted, createPeriodFinder(calendarDateOf(new Date()), locale.value))
+      ? rowsByPeriod(sorted, createPeriodFinder(today.value, locale.value))
       : rowsWithoutPeriods(sorted);
   });
 
@@ -78,8 +80,8 @@
     </div>
     <ExpenseFilterChips v-model="filters" :view="view" class="px-4 pt-1 pb-2 sm:px-6" />
     <NoExpenseMatch v-if="rows.length === 0" v-model="filters" :view="view" :expense-filter="expenseFilter" />
-    <ExpenseCards v-else-if="layout === 'phone'" :view="view" :rows="rows" />
-    <ExpenseTable v-else v-model:sort="sort" :view="view" :rows="rows" />
+    <ExpenseCards v-else-if="layout === 'phone'" :view="view" :rows="rows" :today="today" />
+    <ExpenseTable v-else v-model:sort="sort" :view="view" :rows="rows" :today="today" />
     <FilterPanel
       v-model:open="filtersOpen"
       :filtering="isFilteringExpenses(filters)"

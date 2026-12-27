@@ -22,9 +22,11 @@
   interface ExpenseCardsProps {
     view: LocalGroupView;
     rows: readonly ExpenseListRow[];
+    /** The current calendar date, from which the periods of the rows are counted. */
+    today: string;
   }
 
-  const { view, rows } = defineProps<ExpenseCardsProps>();
+  const { view, rows, today } = defineProps<ExpenseCardsProps>();
 
   const { t, locale } = useI18n();
   const { payersOf, categoryOf, kindOf, amountText } = useGroupTexts(() => view);
@@ -34,6 +36,7 @@
     stuckHeading: useTemplateRef("stuck"),
     stickAt: EXPENSE_FILTER_BAR_HEIGHT,
     rows: () => rows,
+    today: () => today,
     heights: EXPENSE_ROW_HEIGHTS.cards,
   });
 

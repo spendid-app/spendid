@@ -3,6 +3,7 @@ import { flushPromises, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { createWebHistory } from "vue-router";
+import { TODAY_REFRESH_MS } from "../../config/clock";
 import enUS from "../../locales/en-US.json";
 import { errorResponse, useMockedApi } from "../support/api";
 import { ANA, BEN, BEN_USER, CHLOE, DAN, expenseOf, reimbursementOf, RESTAURANT, tripIn } from "../support/expenses";
@@ -142,6 +143,22 @@ describe("list of the expenses", () => {
     expect(rowTexts(wrapper)[0]).toMatch(/^Upcoming · /u);
     expect(rowTexts(wrapper)[2]).toMatch(/^Today · /u);
     expect(rowTexts(wrapper)[4]).toMatch(/^Yesterday · /u);
+  });
+
+  test("moves the expenses to the periods of the new day when it stays open past midnight", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"], now: new Date(2026, 11, 1, 12) });
+    const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, [
+      expenseOf(2, { date: "2026-12-02" }),
+      expenseOf(1, { date: "2026-12-01" }),
+    ]);
+
+    expect(rowTexts(wrapper)[0]).toMatch(/^Upcoming · /u);
+    vi.setSystemTime(new Date(2026, 11, 2, 0, 1));
+    vi.advanceTimersByTime(TODAY_REFRESH_MS);
+    await flushPromises();
+
+    expect(rowTexts(wrapper)[0]).toMatch(/^Today · /u);
+    expect(rowTexts(wrapper)[2]).toMatch(/^Yesterday · /u);
   });
 
   test("writes the amounts with the decimals of the currency", async () => {
