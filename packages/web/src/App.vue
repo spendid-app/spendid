@@ -7,6 +7,7 @@
   import { RouterView } from "vue-router";
   import OutdatedBanner from "./components/OutdatedBanner.vue";
   import ScreenReaderAnnouncer from "./components/shell/ScreenReaderAnnouncer.vue";
+  import { useUntypedLeaving } from "./composables/shell/firstField";
   import { useFailureToasts } from "./composables/shell/failureToasts";
   import { usePageFailures } from "./composables/shell/pageFailures";
   import { useDocumentTitle } from "./composables/shell/pageTitle";
@@ -31,6 +32,7 @@
   useDocumentTitle();
   useFailureToasts();
   usePageFailures();
+  useUntypedLeaving();
 
   const pressEnd = usePressEnd();
 

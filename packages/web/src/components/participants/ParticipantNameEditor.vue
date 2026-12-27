@@ -6,6 +6,7 @@
   import type { Participant } from "@spendid/client";
   import { computed, reactive } from "vue";
   import { useI18n } from "vue-i18n";
+  import { useFirstField } from "../../composables/shell/firstField";
   import { appIcons } from "../../config/icons";
   import TooltipButton from "../TooltipButton.vue";
   import { isNameTaken } from "../../domain/participants/participants";
@@ -29,6 +30,7 @@
   const emit = defineEmits<{ save: [participant: Participant, name: string]; cancel: [] }>();
 
   const { t } = useI18n();
+  const firstField = useFirstField({ onTouch: true });
 
   const state = reactive<ParticipantNameForm>({ name: participant.name });
   const schema = computed(() => participantNameSchema(t, (name) => isNameTaken(participants, name, participant.id)));
@@ -54,9 +56,9 @@
     >
       <UInput
         v-model="state.name"
+        v-bind="firstField"
         :placeholder="t('participants.namePlaceholder')"
         :aria-label="t('participants.renameNamed', { name: participant.name })"
-        autofocus
         class="w-full"
         data-test="participant-name"
       />
