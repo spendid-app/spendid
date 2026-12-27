@@ -3,6 +3,7 @@
   import { formFieldInjectionKey, inputIdInjectionKey } from "@nuxt/ui/composables/useFormField";
   import { computed, provide, shallowRef, watch } from "vue";
   import { useI18n } from "vue-i18n";
+  import { useTouchScreen } from "../../composables/shell/firstField";
   import { appIcons } from "../../config/icons";
   import { usePreferencesStore } from "../../stores/preferences";
   import { loadEmojis, type Emoji } from "../../domain/emoji/catalog";
@@ -26,6 +27,7 @@
   const preferences = usePreferencesStore();
 
   const open = shallowRef(false);
+  const touch = useTouchScreen();
   /** The emojis in the language of the interface, read once one is picked, to name it. */
   const emojis = shallowRef<readonly Emoji[]>([]);
 
@@ -60,6 +62,15 @@
     return name === undefined ? label : t("emojiPicker.picked", { label, name });
   });
 
+  /** Focuses the panel rather than its search, whose virtual keyboard would cover the emojis of a touch screen. */
+  function onOpenAutoFocus(event: Event): void {
+    if (touch.value) {
+      event.preventDefault();
+      /* The target of the event only places the panel, and cannot take the focus. */
+      (event.target as HTMLElement).querySelector<HTMLElement>('[role="dialog"]')?.focus({ preventScroll: true });
+    }
+  }
+
   function choose(character: string): void {
     emoji.value = character;
     open.value = false;
@@ -67,7 +78,7 @@
 </script>
 
 <template>
-  <UPopover v-model:open="open" :content="{ align: 'start' }">
+  <UPopover v-model:open="open" :content="{ align: 'start', onOpenAutoFocus }">
     <TooltipButton
       :tooltip="tooltip"
       :icon="emoji === '' ? appIcons.emojiPick : undefined"
