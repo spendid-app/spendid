@@ -9,7 +9,6 @@ const testVarsSchema = z.object({
     .refine((url) => new URL(url).pathname.endsWith("_test"), "The test database name must end with _test.")
     .default(DEFAULT_TEST_DATABASE_URL),
   PUSH_BROWSER_TEST: z.stringbool().default(false),
-  WEB_CLIENT_BROWSER_TEST: z.stringbool().default(false),
 });
 
 /** Validated environment variables of the server tests. */
