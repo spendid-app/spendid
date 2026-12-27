@@ -26,6 +26,8 @@ Choose an expense to open, in a window over the list, its description, what each
 
 On a wide screen, the end of a row offers to edit, duplicate or delete the expense: a button for each when the list is wide enough, and a **⋯** menu otherwise. A right click or a long press on a row, or on a card of a phone, opens the same menu.
 
+With a keyboard, `↓` and `↑` go from one expense to the next, and `↓` in the search goes to the first expense it found. On the expense that has the focus, `Enter` opens it, `E` edits it, `D` duplicates it and `Delete` deletes it, after the same confirmation. These keys do nothing to an expense scrolled out of sight: the arrows then start again from those on the screen.
+
 ## Add or edit an expense
 
 **Add an expense**, in the header of the group, opens the form in a window over the page, and the arrow beside it offers **Add a reimbursement**. On a phone, the floating **+** button offers both; **Edit** and **Duplicate** open it filled with an expense, a duplicate dated today.
