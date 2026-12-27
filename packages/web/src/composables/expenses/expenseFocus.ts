@@ -1,4 +1,5 @@
 import type { VirtualItem } from "@tanstack/vue-virtual";
+import type { Expense } from "@spendid/client";
 import { useEventListener } from "@vueuse/core";
 import { toValue, watch, type MaybeRefOrGetter } from "vue";
 import { FOCUSED_ROW_GAP } from "../../config/expenses";
@@ -22,6 +23,12 @@ interface ExpenseFocusOptions {
 export interface ExpenseFocus {
   /** Key of the row that has the focus, or that had it when a dialog took it. */
   focusedRow: () => string | undefined;
+  /** The expense in sight whose row holds the focus right now, on its link or on one of its buttons. */
+  focusedExpense: () => Expense | undefined;
+  /** Chooses the expense that takes the focus of one about to be deleted: the next one, or else the previous one. */
+  prepareDeletion: (expenseId: string) => void;
+  /** Gives the focus to that expense once the question is closed, in place of the row that is gone. */
+  onDeletionClosed: (event: Event) => void;
 }
 
 /** Which way the arrows go through the list. */
@@ -31,13 +38,15 @@ type Direction = 1 | -1;
  * Lets the arrows go through the expenses, over the headings, and follows the one that has the focus.
  *
  * The arrows work while the focus is in the list or nowhere, and are left to the browser elsewhere: they scroll the
- * panel of the group, or change a choice. An expense that leaves the screen loses the focus, so that nothing is done to
- * an expense out of sight, and the arrows start again from those in sight.
+ * panel of the group, or change a choice. Nothing is done to an expense out of sight, and the arrows start again from
+ * those in sight. A row no longer drawn gives its focus to the list, as its element would pass to another expense.
  */
 export function useExpenseFocus(options: ExpenseFocusOptions): ExpenseFocus {
   const { root, rows, items, roomAbove, roomBelow } = options;
   const { area } = useScrollArea();
   let focusedRow: string | undefined;
+  /** Key of the row that takes the focus of the one being deleted. */
+  let successor: string | undefined;
 
   /** The position of the row that holds an element of the list. */
   function indexOf(element: EventTarget | null): number | undefined {
@@ -66,37 +75,49 @@ export function useExpenseFocus(options: ExpenseFocusOptions): ExpenseFocus {
     }
   });
 
-  /** The expenses that nothing covers, in their order. */
-  function indexesInSight(): number[] {
+  /** How much of a row shows, in CSS pixels, out of what stays at the top of the list and of what is under it. */
+  function shownHeight({ start, end }: VirtualItem): number {
     if (area.value === null) {
-      return [];
+      return 0;
     }
 
     const { scrollTop, clientHeight } = area.value;
-    const top = Math.floor(scrollTop) + toValue(roomAbove);
 
+    return Math.min(end, scrollTop + clientHeight) - Math.max(start, scrollTop + toValue(roomAbove));
+  }
+
+  /** The position of the expense that has the focus, `undefined` once it is out of sight. */
+  function currentIndex(): number | undefined {
+    const current = indexOf(document.activeElement);
+    const item = toValue(items).find(({ index }) => index === current);
+
+    return item !== undefined && shownHeight(item) > 0 ? current : undefined;
+  }
+
+  /** The expenses in sight as a whole, to the pixel that the scroll rounds, in their order. */
+  function indexesInSight(): number[] {
     return toValue(items)
       .filter(({ index }) => toValue(rows)[index]?.kind === "expense")
-      .filter(({ start, end }) => Math.ceil(start) >= top && Math.floor(end) <= Math.ceil(scrollTop) + clientHeight)
+      .filter((item) => shownHeight(item) > item.size - 1)
       .map(({ index }) => index);
+  }
+
+  /** The position of the expense after or before another one, out of the list past its ends. */
+  function neighborOf(index: number, direction: Direction): number {
+    let neighbor = index + direction;
+
+    while (toValue(rows)[neighbor]?.kind === "period") {
+      neighbor += direction;
+    }
+
+    return neighbor;
   }
 
   /** The expense to go to: the next one from that of the focus, or the first one in sight that way. */
   function nextIndex(direction: Direction): number | undefined {
-    const inSight = indexesInSight();
-    const current = indexOf(document.activeElement);
+    const current = currentIndex();
 
-    if (current === undefined || !inSight.includes(current)) {
-      return inSight.at(direction === 1 ? 0 : -1);
-    }
-
-    let next = current + direction;
-
-    while (toValue(rows)[next]?.kind === "period") {
-      next += direction;
-    }
-
-    return next;
+    return current === undefined ? indexesInSight().at(direction === 1 ? 0 : -1) : neighborOf(current, direction);
   }
 
   /** Scrolls the list just enough to show a row. */
@@ -119,9 +140,7 @@ export function useExpenseFocus(options: ExpenseFocusOptions): ExpenseFocus {
   }
 
   function focusRow(index: number): void {
-    toValue(root)
-      ?.querySelector<HTMLElement>(`[data-index="${index}"] a`)
-      ?.focus({ preventScroll: true });
+    toValue(root)?.querySelector<HTMLElement>(`[data-index="${index}"] a`)?.focus({ preventScroll: true });
     reveal(index);
   }
 
@@ -158,5 +177,29 @@ export function useExpenseFocus(options: ExpenseFocusOptions): ExpenseFocus {
   );
   useShortcuts({ previousExpense: () => go(-1) }, { when: ({ target }) => isFree(target) });
 
-  return { focusedRow: () => focusedRow };
+  function focusedExpense(): Expense | undefined {
+    const row = toValue(rows)[currentIndex() ?? -1];
+
+    return row?.kind === "expense" ? row.expense : undefined;
+  }
+
+  function prepareDeletion(expenseId: string): void {
+    const index = toValue(rows).findIndex((row) => expenseRowKey(row) === expenseId);
+    const neighbor = toValue(rows)[neighborOf(index, 1)] ?? toValue(rows)[neighborOf(index, -1)];
+
+    successor =
+      index === -1 || focusedRow !== expenseId || neighbor === undefined ? undefined : expenseRowKey(neighbor);
+  }
+
+  function onDeletionClosed(event: Event): void {
+    const index = toValue(rows).findIndex((row) => expenseRowKey(row) === successor);
+    successor = undefined;
+
+    if (index !== -1) {
+      event.preventDefault();
+      focusRow(index);
+    }
+  }
+
+  return { focusedRow: () => focusedRow, focusedExpense, prepareDeletion, onDeletionClosed };
 }

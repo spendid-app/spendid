@@ -45,4 +45,11 @@ describe("createRowSlots", () => {
 
     expect(new Set(slots).size).toBe(2);
   });
+
+  test("never hands on the element of the row with the focus, which a dialog that closes gives the focus back to", () => {
+    const slotsOf = createRowSlots();
+    const [focused] = slotsOf([{ id: "dinner", kind: "expense" }], "dinner");
+
+    expect(slotsOf([{ id: "taxi", kind: "expense" }], "dinner")).not.toEqual([focused]);
+  });
 });

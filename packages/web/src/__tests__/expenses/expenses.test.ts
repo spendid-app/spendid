@@ -425,6 +425,30 @@ function rowButton(wrapper: VueWrapper, title: string, action: string): Found {
   return row.get(`[data-test="expense-${action}"]`);
 }
 
+/** Presses the down arrow on an element. */
+function pressDown(target: Element): KeyboardEvent {
+  const event = new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true });
+  target.dispatchEvent(event);
+
+  return event;
+}
+
+describe("arrows of the keyboard", () => {
+  test("go to an expense from the page, and stay to the panel of the group once it has the focus", async () => {
+    const expenses = Array.from({ length: 10 }, (_, index) => expenseOf(index + 1));
+    const { wrapper } = await openTrip(WIDTHS.large, EXPENSES_PATH, expenses);
+    const tab = wrapper.get<HTMLElement>("[data-panel-collapsed] a").element;
+
+    tab.focus();
+    expect(pressDown(tab).defaultPrevented).toBe(false);
+    expect(document.activeElement).toBe(tab);
+
+    tab.blur();
+    pressDown(document.body);
+    expect(document.activeElement?.closest('[data-test="expense"]')).not.toBeNull();
+  });
+});
+
 describe("buttons of an expense of the table", () => {
   const taxi = expenseOf(1, { title: "Taxi" });
 

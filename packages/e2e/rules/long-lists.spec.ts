@@ -1,4 +1,4 @@
-import type { Page } from "playwright/test";
+import type { Locator, Page } from "playwright/test";
 import { dialog, expenseRow, field, fillExpense, shareRow, visitGroup } from "../support/screens";
 import { expect, participantId, prepareGroup, test } from "../support/test";
 import type { Person, PreparedGroup } from "../support/test";
@@ -37,7 +37,7 @@ async function prepareManyExpenses(alice: Person): Promise<PreparedGroup> {
   return group;
 }
 
-/** Turns the wheel over the list until an expense is drawn. */
+/** Turns the wheel over the list until an expense is drawn: a step longer than the list may go past it. */
 async function scrollTo(page: Page, title: string, step: number): Promise<void> {
   await page.getByTestId("expense").first().hover();
   await expect(async () => {
@@ -102,7 +102,7 @@ test("a row that takes the focus on the way up is never under what stays at the 
 
   await visitGroup(page, group.id);
   await expect(expenseRow(page, "Expense 300")).toBeVisible();
-  await scrollTo(page, "Expense 200", 1000);
+  await scrollTo(page, "Expense 200", 500);
   await expenseRow(page, "Expense 200").getByRole("link").focus();
 
   for (let press = 0; press < 40; press += 1) {
@@ -113,6 +113,79 @@ test("a row that takes the focus on the way up is never under what stays at the 
       })
       .toBe(true);
   }
+});
+
+/** The expense that has the focus. */
+function focusedExpense(page: Page): Locator {
+  return page.getByTestId("expense").filter({ has: page.locator(":focus") });
+}
+
+/** Position in the whole table of the first expense drawn. */
+async function firstDrawnRow(page: Page): Promise<number> {
+  return Number(await page.getByTestId("expense").first().getAttribute("aria-rowindex"));
+}
+
+/** Holds a key down, which the browser then repeats. */
+async function holdKey(page: Page, key: string, times: number): Promise<void> {
+  for (let press = 0; press < times; press += 1) {
+    await page.keyboard.down(key);
+  }
+
+  await page.keyboard.up(key);
+}
+
+/** Checks that the whole row with the focus is in sight, and that nothing covers it. */
+async function expectFocusInSight(page: Page): Promise<void> {
+  await expect(focusedExpense(page)).toBeInViewport({ ratio: 1 });
+  await expect.poll(async () => await page.evaluate(isFocusedOnTop)).toBe(true);
+}
+
+test("the arrows go past the rows drawn, always in sight, and Delete acts on the row that has the focus", async ({
+  alice,
+}) => {
+  const { page } = alice;
+  const group = await prepareManyExpenses(alice);
+
+  await visitGroup(page, group.id);
+  await expect(expenseRow(page, "Expense 300")).toBeVisible();
+
+  const drawnCount = await page.getByTestId("expense").count();
+
+  await holdKey(page, "ArrowDown", drawnCount * 2);
+  await expect(expenseRow(page, "Expense 300")).toHaveCount(0);
+  await expectFocusInSight(page);
+  await holdKey(page, "ArrowUp", drawnCount);
+  await expectFocusInSight(page);
+
+  const title = await focusedExpense(page).getByRole("link").innerText();
+
+  await page.keyboard.press("Delete");
+  await expect(dialog(page)).toContainText(title);
+});
+
+test("Delete spares an expense scrolled out of sight, and the keys go on scrolling and moving from there", async ({
+  alice,
+}) => {
+  const { page } = alice;
+  const group = await prepareManyExpenses(alice);
+
+  await visitGroup(page, group.id);
+  await expect(expenseRow(page, "Expense 300")).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await expectFocusInSight(page);
+  await page.getByTestId("expense").first().hover();
+  // Far enough to hide the row, and not to take it away.
+  await page.mouse.wheel(0, 300);
+  await expect(focusedExpense(page)).not.toBeInViewport();
+  await page.keyboard.press("Delete");
+  // An open dialog would keep these keys from the list.
+  await expect(async () => {
+    await page.keyboard.press("PageDown");
+    expect(await firstDrawnRow(page)).toBeGreaterThan(100);
+  }).toPass();
+  await expect(focusedExpense(page)).toHaveCount(0);
+  await page.keyboard.press("ArrowDown");
+  await expectFocusInSight(page);
 });
 
 test("the heading at the top of the list is drawn over the rows only once they scroll under it", async ({ alice }) => {

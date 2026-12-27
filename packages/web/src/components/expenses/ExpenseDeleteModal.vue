@@ -6,7 +6,12 @@
 
   /** The expense whose deletion the question asks to confirm, the question being closed without one. */
   const { expense } = defineProps<{ expense: Expense | undefined }>();
-  const emit = defineEmits<{ confirm: [expenseId: string]; close: [] }>();
+  const emit = defineEmits<{
+    confirm: [expenseId: string];
+    close: [];
+    /** The question is gone and gives the focus back, which preventing the event leaves to the parent. */
+    closeAutoFocus: [event: Event];
+  }>();
 
   const { t } = useI18n();
 
@@ -29,5 +34,6 @@
     color="error"
     @confirm="confirm"
     @close="emit('close')"
+    @close-auto-focus="emit('closeAutoFocus', $event)"
   />
 </template>

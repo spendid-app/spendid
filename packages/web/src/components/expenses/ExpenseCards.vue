@@ -36,7 +36,7 @@
   const { t, locale } = useI18n();
   const { payersOf, categoryOf, kindOf, amountText } = useGroupTexts(() => view);
   const list = useTemplateRef("list");
-  const { drawn, heightBefore, heightAfter, measure, periodText, stuckPeriod } = useExpenseRows({
+  const { drawn, heightBefore, heightAfter, measure, periodText, stuckPeriod, focus } = useExpenseRows({
     root: list,
     list,
     stuckHeading: useTemplateRef("stuck"),
@@ -51,8 +51,12 @@
   const { remove: removeExpense } = useExpenseWrites(view.group.id);
   /** The expense whose deletion waits for a confirmation. */
   const deleting = shallowRef<Expense>();
-  const { menuOf } = useExpenseActions(view.group.id, (expense) => {
-    deleting.value = expense;
+  const { menuOf } = useExpenseActions({
+    groupId: view.group.id,
+    askToDelete: (expense) => {
+      deleting.value = expense;
+    },
+    focusedExpense: focus.focusedExpense,
   });
 
   /** Items of the menu that a right click or a long press opens, for the card it was made on. */
@@ -97,6 +101,7 @@
     "after:pointer-events-none after:absolute after:inset-x-2 after:bottom-0 after:h-px after:bg-(--ui-border)/60";
 
   async function confirmDeletion(expenseId: string): Promise<void> {
+    focus.prepareDeletion(expenseId);
     await removeExpense(expenseId);
   }
 </script>
@@ -176,5 +181,10 @@
       </ul>
     </div>
   </UContextMenu>
-  <ExpenseDeleteModal :expense="deleting" @confirm="confirmDeletion" @close="deleting = undefined" />
+  <ExpenseDeleteModal
+    :expense="deleting"
+    @confirm="confirmDeletion"
+    @close="deleting = undefined"
+    @close-auto-focus="focus.onDeletionClosed"
+  />
 </template>

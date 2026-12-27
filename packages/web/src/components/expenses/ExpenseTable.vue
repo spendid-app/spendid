@@ -52,7 +52,7 @@
   const list = useTemplateRef("list");
   /** Where the heading of the period stays: under the bar of the filters and the header of the table. */
   const STUCK_TOP = EXPENSE_FILTER_BAR_HEIGHT + EXPENSE_TABLE_HEADER_HEIGHT;
-  const { drawn, heightBefore, heightAfter, measure, periodText, stuckPeriod } = useExpenseRows({
+  const { drawn, heightBefore, heightAfter, measure, periodText, stuckPeriod, focus } = useExpenseRows({
     root: useTemplateRef("root"),
     list,
     stuckHeading: useTemplateRef("stuck"),
@@ -72,8 +72,12 @@
     actions,
     run: runAction,
     menuOf,
-  } = useExpenseActions(groupId, (expense) => {
-    deleting.value = expense;
+  } = useExpenseActions({
+    groupId,
+    askToDelete: (expense) => {
+      deleting.value = expense;
+    },
+    focusedExpense: focus.focusedExpense,
   });
 
   /** The icons of the buttons of the rows: an icon component in each row would make the list scroll slower. */
@@ -198,6 +202,7 @@
   }
 
   async function confirmDeletion(expenseId: string): Promise<void> {
+    focus.prepareDeletion(expenseId);
     await removeExpense(expenseId);
   }
 
@@ -513,5 +518,10 @@
   >
     <span aria-hidden="true" class="pointer-events-none fixed" :style="tooltip.place" />
   </UTooltip>
-  <ExpenseDeleteModal :expense="deleting" @confirm="confirmDeletion" @close="deleting = undefined" />
+  <ExpenseDeleteModal
+    :expense="deleting"
+    @confirm="confirmDeletion"
+    @close="deleting = undefined"
+    @close-auto-focus="focus.onDeletionClosed"
+  />
 </template>
