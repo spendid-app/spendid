@@ -12,7 +12,7 @@ The search, above the list, looks for each word you type in the title, the descr
 - **Participant**: the expenses that any of the chosen participants paid or shares.
 - **Period**: this month, last month, this year, or the dates you choose. One of the two dates can stay empty.
 
-Each option gives the number of expenses it would show. The number on the button counts the active filters, and each of them shows under the search, where a click removes it. The bar stays at the top while the list scrolls. The heading of a day then adds up only the expenses shown under it; the balances never change with the filters.
+Each option gives the number of expenses it would show, except **Choose the dates**, which has no dates yet when you choose it. The number on the button counts the active filters, and each of them shows under the search, where a click removes it. The bar stays at the top while the list scrolls. The heading of a day then adds up only the expenses shown under it; the balances never change with the filters.
 
 The search and the filters work offline, on the whole group. They stay in the address of the page, so they are still there after you open an expense, go to another section of the group or reload the page; opening the group again from the overview or the sidebar shows every expense. If you save an expense that they hide, a message says so and offers to show them all.
 
