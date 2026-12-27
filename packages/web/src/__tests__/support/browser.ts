@@ -37,3 +37,10 @@ export function followTraces(): () => string {
 
   return () => JSON.stringify([written, localStorage, sessionStorage]);
 }
+
+/** Gives the browser a finger or a mouse as its main pointer, until `vi.unstubAllGlobals`. */
+export function stubPointer(pointer: "coarse" | "fine"): void {
+  vi.stubGlobal("matchMedia", (query: string) =>
+    Object.assign(new EventTarget(), { matches: query === `(pointer: ${pointer})`, media: query }),
+  );
+}

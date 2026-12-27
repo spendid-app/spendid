@@ -1,5 +1,5 @@
 import { useEventListener, useMediaQuery } from "@vueuse/core";
-import { computed, type ComputedRef } from "vue";
+import { computed, type ComputedRef, type Ref } from "vue";
 
 /** Marks the field that a form focuses by itself, for {@link useUntypedLeaving} to know it. */
 const FIRST_FIELD_ATTRIBUTE = "data-first-field";
@@ -16,10 +16,8 @@ interface FirstFieldOptions {
 }
 
 /** Whether the main pointer is a finger, on a phone or a tablet: focusing a field then opens a virtual keyboard. */
-export function useTouchScreen(): Readonly<ComputedRef<boolean>> {
-  const coarse = useMediaQuery("(pointer: coarse)");
-
-  return computed(() => coarse.value);
+export function useTouchScreen(): Readonly<Ref<boolean>> {
+  return useMediaQuery("(pointer: coarse)");
 }
 
 /**
@@ -35,11 +33,20 @@ export function useFirstField({ onTouch }: FirstFieldOptions): ComputedRef<First
   );
 }
 
+/** Whether a form focused a field by itself, and shows no error on it yet. */
+function isUncheckedFirstField(target: EventTarget | null): target is Element {
+  return (
+    target instanceof Element &&
+    target.hasAttribute(FIRST_FIELD_ATTRIBUTE) &&
+    target.getAttribute("aria-invalid") !== "true"
+  );
+}
+
 /**
  * Keeps a form from checking the field it focused by itself when the user leaves it without typing.
  *
  * Called once, by the application. The user did not choose to enter that field: an error would blame them for nothing.
- * Sending the form still checks it.
+ * Sending the form still checks it, and leaving it then checks it again: what it holds may have been filled since.
  */
 export function useUntypedLeaving(): void {
   const typed = new WeakSet<EventTarget>();
@@ -61,7 +68,7 @@ export function useUntypedLeaving(): void {
     (event) => {
       const { target } = event;
 
-      if (target instanceof Element && target.hasAttribute(FIRST_FIELD_ATTRIBUTE) && !typed.has(target)) {
+      if (isUncheckedFirstField(target) && !typed.has(target)) {
         event.stopPropagation();
       }
     },

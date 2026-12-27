@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { defineComponent, h, reactive, type Component } from "vue";
 import { z } from "zod";
 import { useFirstField, useUntypedLeaving } from "../../composables/shell/firstField";
+import { stubPointer } from "../support/browser";
 import type { Found } from "../support/screen";
 
 enableAutoUnmount(afterEach);
@@ -20,20 +21,16 @@ afterEach(() => {
 
 const REFUSAL = "The name is empty.";
 
-/** Gives the browser a finger or a mouse as its main pointer. */
-function stubPointer(pointer: "coarse" | "fine"): void {
-  vi.stubGlobal("matchMedia", (query: string) =>
-    Object.assign(new EventTarget(), { matches: query === `(pointer: ${pointer})`, media: query }),
-  );
-}
-
-/** Opens a form of one mandatory field, and waits for it to take the focus if it does. */
-async function openForm(onTouch: boolean): Promise<VueWrapper> {
+/**
+ * Opens a form of one mandatory field, and waits for it to take the focus if it does.
+ *
+ * @param state - What the form holds, which a test may fill as a synchronization does.
+ */
+async function openForm(onTouch: boolean, state = reactive({ name: "" })): Promise<VueWrapper> {
   const wrapper = mount(
     defineComponent({
       name: "FormProbe",
       setup() {
-        const state = reactive({ name: "" });
         const schema = z.object({ name: z.string().min(1, REFUSAL) });
         const firstField = useFirstField({ onTouch });
         useUntypedLeaving();
@@ -99,6 +96,20 @@ describe("the first field of a form", () => {
     await form.get("form").trigger("submit");
     await settle();
     expect(form.text()).toContain(REFUSAL);
+  });
+
+  test("loses its error when it is left once something else filled it", async () => {
+    stubPointer("fine");
+    const state = reactive({ name: "" });
+    const form = await openForm(false, state);
+    await form.get("form").trigger("submit");
+    await settle();
+    expect(form.text()).toContain(REFUSAL);
+
+    state.name = "Ana";
+    await leave(form);
+
+    expect(form.text()).not.toContain(REFUSAL);
   });
 
   test("shows its error when it is left emptied", async () => {
