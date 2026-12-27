@@ -39,3 +39,6 @@ packages/*/build/
 
 # Dependency cache of the VitePress development server
 packages/site/.vitepress/cache/
+
+# Temporary files of Wrangler, which deploys the site
+.wrangler/

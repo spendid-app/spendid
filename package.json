@@ -34,6 +34,7 @@
     "test:e2e:install": "bun run --cwd packages/e2e install:browser",
     "site:dev": "bun run --filter @spendid/site dev",
     "site:build": "bun run --filter @spendid/site build",
+    "site:deploy": "bunx wrangler@4.176.0 deploy --config packages/site/wrangler.jsonc",
     "smoke:sse-proxy": "bun packages/server/spikes/sse-proxy/smoke.ts",
     "db:seed": "bun scripts/seed-accounts.ts",
     "db:test:up": "docker compose --file docker/compose.test.yaml up --detach --wait",

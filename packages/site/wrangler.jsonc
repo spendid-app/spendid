@@ -1,0 +1,15 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "spendid-docs",
+  "compatibility_date": "2026-12-16",
+  // Files only: no script runs on the server.
+  "assets": {
+    "directory": ".vitepress/dist",
+    "not_found_handling": "404-page",
+  },
+  "routes": [{ "pattern": "docs.spendid.maelchiotti.dev", "custom_domain": true }],
+  // The site has one address: neither workers.dev nor a preview serves a copy of it.
+  "workers_dev": false,
+  "preview_urls": false,
+  "send_metrics": false,
+}
