@@ -12,9 +12,12 @@ function numbered(prefix: string, count: number): string[] {
   return Array.from({ length: count }, (_, index) => `${prefix} ${String(index + 1).padStart(3, "0")}`);
 }
 
-/** Day of an expense, ten a day, the first ones the oldest. */
+/** Year of the first expenses: with ten a year, the last ones are old enough to be grouped by year on any day. */
+const FIRST_YEAR = 1990;
+
+/** Day of an expense, ten a year, the first ones the oldest, so that a long list has many headings. */
 function dayOf(index: number): string {
-  return new Date(Date.UTC(2026, 0, 1 + Math.floor(index / 10))).toISOString().slice(0, 10);
+  return `${FIRST_YEAR + Math.floor(index / 10)}-06-15`;
 }
 
 async function prepareManyExpenses(alice: Person): Promise<PreparedGroup> {
@@ -110,6 +113,21 @@ test("a row that takes the focus on the way up is never under what stays at the 
       })
       .toBe(true);
   }
+});
+
+test("the heading at the top of the list is drawn over the rows only once they scroll under it", async ({ alice }) => {
+  const { page } = alice;
+  const group = await prepareManyExpenses(alice);
+  const stuck = page.getByTestId("stuck-period");
+
+  await visitGroup(page, group.id);
+  await expect(expenseRow(page, "Expense 300")).toBeVisible();
+  // Two copies would come apart where the browser lets the list bounce.
+  await expect(stuck).toBeHidden();
+  await scrollTo(page, "Expense 280", 300);
+  await expect(stuck).toBeVisible();
+  await scrollTo(page, "Expense 300", -3000);
+  await expect(stuck).toBeHidden();
 });
 
 test("the balances add up hundreds of expenses", async ({ alice }) => {

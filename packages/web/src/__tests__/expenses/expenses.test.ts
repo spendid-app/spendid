@@ -3,6 +3,7 @@ import { flushPromises, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { createWebHistory } from "vue-router";
+import { TODAY_REFRESH_MS } from "../../config/clock";
 import enUS from "../../locales/en-US.json";
 import { errorResponse, useMockedApi } from "../support/api";
 import { ANA, BEN, BEN_USER, CHLOE, DAN, expenseOf, reimbursementOf, RESTAURANT, tripIn } from "../support/expenses";
@@ -57,9 +58,9 @@ async function openTrip(
   return mounted;
 }
 
-/** The texts of the rows of the list, headings of the days included. */
+/** The texts of the rows of the list, headings of the periods included. */
 function rowTexts(wrapper: VueWrapper): string[] {
-  return wrapper.findAll('[data-test="day"], [data-test="expense"]').map((row) => row.text().replace(/\s+/gu, " "));
+  return wrapper.findAll('[data-test="period"], [data-test="expense"]').map((row) => row.text().replace(/\s+/gu, " "));
 }
 
 /** A part of the open expense, or of the page. */
@@ -75,10 +76,10 @@ function lines(name: string): string[] {
 }
 
 describe("list of the expenses", () => {
-  const dinner = expenseOf(2, { title: "Harbor restaurant", date: "2025-12-03" });
+  const dinner = expenseOf(2, { title: "Harbor restaurant", date: "2026-12-02" });
   const hotel = expenseOf(1, {
     title: "Hotel",
-    date: "2025-12-02",
+    date: "2026-11-30",
     categoryId: null,
     payers: [
       { participantId: ANA.id, amountMinor: 6000 },
@@ -87,19 +88,21 @@ describe("list of the expenses", () => {
   });
 
   test.each(["phone", "normal"] as const)(
-    "shows the expenses under their days, with their payers, their amount and the total of the day (%s)",
+    "shows the expenses under their periods, with their payers, their amount and the total of the period (%s)",
     async (layout) => {
+      vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 3, 12) });
       const { wrapper } = await openTrip(WIDTHS[layout], EXPENSES_PATH, [hotel, dinner, reimbursementOf(3, 3000)]);
-      const [reimbursementDay, reimbursement, dinnerDay, dinnerRow, hotelDay, hotelRow, ...others] = rowTexts(wrapper);
+      const [reimbursementHeading, reimbursement, dinnerHeading, dinnerRow, hotelHeading, hotelRow, ...others] =
+        rowTexts(wrapper);
 
       expect(others).toEqual([]);
-      expect(reimbursementDay).toContain("December 3");
-      expect(reimbursementDay).not.toContain("€");
+      expect(reimbursementHeading).toContain("December 3");
+      expect(reimbursementHeading).not.toContain("€");
       expect(reimbursement).toContain("Ben reimburses Ana");
-      expect(dinnerDay).toContain("€90.00");
+      expect(dinnerHeading).toContain("€90.00");
       expect(dinnerRow).toContain("Harbor restaurant");
       expect(dinnerRow).toContain("€90.00");
-      expect(hotelDay).toContain("€90.00");
+      expect(hotelHeading).toContain("€90.00");
       expect(hotelRow).toContain("Hotel");
       expect(hotelRow).toContain("Ana(me), Ben");
     },
@@ -129,13 +132,31 @@ describe("list of the expenses", () => {
     expect(wrapper.findAll('[data-test="row-payers"]').map((cell) => cell.text())).toEqual(["Ben", "Ben, Ana(me)"]);
   });
 
-  test("says which day is today and which one is yesterday", async () => {
+  test("says which day is today, which one is yesterday and what is to come", async () => {
     /* Noon on the clock of the device, whatever its time zone. */
     vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 1, 12) });
     const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, [
+      expenseOf(3, { date: "2027-01-09" }),
       expenseOf(1, { date: "2026-12-01" }),
       expenseOf(2, { date: "2026-11-30" }),
     ]);
+
+    expect(rowTexts(wrapper)[0]).toMatch(/^Upcoming · /u);
+    expect(rowTexts(wrapper)[2]).toMatch(/^Today · /u);
+    expect(rowTexts(wrapper)[4]).toMatch(/^Yesterday · /u);
+  });
+
+  test("moves the expenses to the periods of the new day when it stays open past midnight", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"], now: new Date(2026, 11, 1, 12) });
+    const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, [
+      expenseOf(2, { date: "2026-12-02" }),
+      expenseOf(1, { date: "2026-12-01" }),
+    ]);
+
+    expect(rowTexts(wrapper)[0]).toMatch(/^Upcoming · /u);
+    vi.setSystemTime(new Date(2026, 11, 2, 0, 1));
+    vi.advanceTimersByTime(TODAY_REFRESH_MS);
+    await flushPromises();
 
     expect(rowTexts(wrapper)[0]).toMatch(/^Today · /u);
     expect(rowTexts(wrapper)[2]).toMatch(/^Yesterday · /u);
@@ -323,7 +344,7 @@ describe("menu of an expense of the table", () => {
 
   test("opens with a right click on the row, and leaves the browser its own menu elsewhere", async () => {
     const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, [taxi]);
-    const heading = wrapper.get('[data-test="day"]').element;
+    const heading = wrapper.get('[data-test="period"]').element;
     const onHeading = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
 
     heading.dispatchEvent(onHeading);

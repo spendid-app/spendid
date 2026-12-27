@@ -1,6 +1,6 @@
 import type { Expense } from "@spendid/client";
 import { flushPromises, type VueWrapper } from "@vue/test-utils";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { createWebHistory } from "vue-router";
 import enUS from "../../locales/en-US.json";
 import { useMockedApi } from "../support/api";
@@ -20,6 +20,9 @@ import { serveMutations, TRIP, tripDatabase } from "../support/trip";
 
 const server = useMockedApi();
 useCleanBrowser();
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 const GROUP_PATH = `/groups/${TRIP.id}`;
 const EXPENSES_PATH = `${GROUP_PATH}/expenses`;
@@ -36,6 +39,8 @@ const paidBack = reimbursementOf(3, 3000);
 
 /** Opens a page of the group with three expenses, once its first synchronization is over. */
 async function openTrip(path: string, width: number = WIDTHS.normal, expenses?: Expense[]): Promise<MountedShell> {
+  /* Noon on the clock of the device: the periods of the list are counted from today. */
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 3, 12) });
   setWindowWidth(width);
   const database = await tripDatabase(server, { expenses: expenses ?? [dinner, fuel, paidBack] });
   window.history.pushState(null, "", "/");
@@ -89,17 +94,17 @@ function sectionLink(wrapper: VueWrapper, section: "expenses" | "balance"): Retu
 }
 
 describe("search and filters of the expenses", () => {
-  test("narrow the list and its days, and stay in the address", async () => {
+  test("narrow the list and its periods, and stay in the address", async () => {
     const lunch = expenseOf(4, { title: "Lunch", date: dinner.date, amountMinor: 2000 });
     const { wrapper, router } = await openTrip(EXPENSES_PATH, WIDTHS.normal, [dinner, lunch, fuel]);
-    const daysSpent = (): string[] =>
-      wrapper.findAll('[data-test="day"] [data-test="day-spent"]').map((spent) => spent.text());
+    const periodsSpent = (): string[] =>
+      wrapper.findAll('[data-test="period"] [data-test="period-spent"]').map((spent) => spent.text());
 
-    expect(daysSpent()).toEqual(["€110.00", "€90.00"]);
+    expect(periodsSpent()).toEqual(["€110.00", "€90.00"]);
     await searchOf(wrapper).setValue("dinner");
 
     await untilTitlesAre(wrapper, ["Dinner"]);
-    expect(daysSpent()).toEqual(["€90.00"]);
+    expect(periodsSpent()).toEqual(["€90.00"]);
     await vi.waitFor(() => {
       expect(router.currentRoute.value.query).toEqual({ q: "dinner" });
     });
@@ -168,12 +173,12 @@ function sortButton(wrapper: VueWrapper, column: string): ReturnType<VueWrapper[
 }
 
 describe("order of the expenses", () => {
-  test("follows the column chosen, without the days unless it is the date, and stays in the address", async () => {
+  test("follows the column chosen, without the periods unless it is the date, and stays in the address", async () => {
     const { wrapper, router } = await openTrip(EXPENSES_PATH);
 
     await sortButton(wrapper, enUS.expenses.columns.title).trigger("click");
     await untilTitlesAre(wrapper, [paidBack.title, "Dinner", "Fuel"]);
-    expect(wrapper.findAll('[data-test="day"]')).toHaveLength(0);
+    expect(wrapper.findAll('[data-test="period"]')).toHaveLength(0);
     expect(wrapper.get("main thead th").attributes("aria-sort")).toBe("ascending");
     await vi.waitFor(() => {
       expect(router.currentRoute.value.query).toEqual({ sort: "title:asc" });
@@ -184,14 +189,14 @@ describe("order of the expenses", () => {
     await vi.waitFor(() => {
       expect(titles(wrapper)[0]).toBe("Fuel");
     });
-    expect(wrapper.findAll('[data-test="day"]')).toHaveLength(2);
+    expect(wrapper.findAll('[data-test="period"]')).toHaveLength(2);
   });
 
   test("stays by date on a phone, which has no header to change it", async () => {
     const { wrapper } = await openTrip(`${EXPENSES_PATH}?sort=title:desc`, WIDTHS.phone);
 
     expect(titles(wrapper).at(-1)).toContain("Fuel");
-    expect(wrapper.findAll('[data-test="day"]')).toHaveLength(2);
+    expect(wrapper.findAll('[data-test="period"]')).toHaveLength(2);
   });
 });
 

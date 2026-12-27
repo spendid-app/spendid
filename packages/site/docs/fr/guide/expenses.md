@@ -2,7 +2,7 @@
 
 ## Parcourir les dépenses
 
-Un groupe s'ouvre sur ses dépenses, le jour le plus récent en premier. Chacune affiche son titre, son montant, qui l'a payée et sa date ; selon la largeur, la liste affiche aussi pour qui elle a été payée, sa catégorie et comment elle est répartie. Votre propre participant ressort en gras, ici comme partout ailleurs dans le groupe. L'en-tête de chaque jour donne ce qui a été dépensé ce jour-là, remboursements exclus, et reste en haut pendant que ses dépenses défilent, jusqu'à ce que le jour suivant le pousse. Laissez le pointeur sur une cellule pour lire ce qu'elle coupe, ou ce que la ligne n'affiche pas : ce que doit chaque participant, ce qu'a payé chaque payeur, la description de la dépense.
+Un groupe s'ouvre sur ses dépenses, le jour le plus récent en premier. Chacune affiche son titre, son montant, qui l'a payée et sa date ; selon la largeur, la liste affiche aussi pour qui elle a été payée, sa catégorie et comment elle est répartie. Votre propre participant ressort en gras, ici comme partout ailleurs dans le groupe. Les dépenses sont regroupées par jour pour les 3 derniers jours, par semaine pour cette semaine et la précédente, par mois pour les 12 derniers mois, puis par année ; celles datées d'après aujourd'hui sont sous **Upcoming**. L'en-tête de chaque groupe donne ce qui a été dépensé aux dates qu'il indique, remboursements exclus, et reste en haut pendant que ses dépenses défilent, jusqu'à ce que le suivant le pousse. Laissez le pointeur sur une cellule pour lire ce qu'elle coupe, ou ce que la ligne n'affiche pas : ce que doit chaque participant, ce qu'a payé chaque payeur, la description de la dépense.
 
 ## Rechercher et filtrer les dépenses
 
@@ -12,13 +12,13 @@ La recherche, au-dessus de la liste, cherche chaque mot saisi dans le titre, la 
 - **Participant** : les dépenses que l'un des participants choisis a payées ou partage.
 - **Period** : ce mois-ci, le mois dernier, cette année, ou les dates de votre choix. L'une des deux dates peut rester vide.
 
-Chaque option donne le nombre de dépenses qu'elle afficherait, sauf **Choose the dates**, qui n'a pas encore de dates quand vous la choisissez. Le nombre sur le bouton compte les filtres actifs, et chacun s'affiche sous la recherche, où un clic le retire. La barre reste en haut pendant que la liste défile. L'en-tête d'un jour n'additionne alors que les dépenses affichées en dessous ; les soldes ne changent jamais avec les filtres.
+Chaque option donne le nombre de dépenses qu'elle afficherait, sauf **Choose the dates**, qui n'a pas encore de dates quand vous la choisissez. Le nombre sur le bouton compte les filtres actifs, et chacun s'affiche sous la recherche, où un clic le retire. La barre reste en haut pendant que la liste défile. L'en-tête d'un groupe de dépenses n'additionne alors que les dépenses affichées en dessous ; les soldes ne changent jamais avec les filtres.
 
 La recherche et les filtres fonctionnent hors ligne, sur tout le groupe. Ils restent dans l'adresse de la page : ils sont donc toujours là après avoir ouvert une dépense, être passé à une autre section du groupe ou avoir rechargé la page ; rouvrir le groupe depuis l'aperçu ou la barre latérale affiche toutes les dépenses. Si vous enregistrez une dépense qu'ils masquent, un message le dit et propose de toutes les afficher.
 
 ## Trier les dépenses
 
-Dans le tableau, choisissez l'en-tête du titre, du montant, des payeurs, de la catégorie ou de la date pour trier selon cette colonne. Un deuxième clic inverse l'ordre, et un troisième remet le jour le plus récent en premier. Les en-têtes de jour ne s'affichent que lorsque la date ordonne la liste. L'ordre reste dans l'adresse, comme les filtres. Sur un téléphone, la liste commence toujours par le jour le plus récent.
+Dans le tableau, choisissez l'en-tête du titre, du montant, des payeurs, de la catégorie ou de la date pour trier selon cette colonne. Un deuxième clic inverse l'ordre, et un troisième remet le jour le plus récent en premier. Les en-têtes ne s'affichent que lorsque la date ordonne la liste. L'ordre reste dans l'adresse, comme les filtres. Sur un téléphone, la liste commence toujours par le jour le plus récent.
 
 ## Ouvrir, modifier, dupliquer ou supprimer une dépense
 
