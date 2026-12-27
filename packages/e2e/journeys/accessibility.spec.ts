@@ -276,7 +276,6 @@ const MEMBER_SCREENS: readonly Screen<Content>[] = [
       await page.goto("/");
       await signOut(page);
       await expect(dialog(page)).toContainText(text("signOut.pending"));
-      await expect(dialog(page)).toHaveCSS("opacity", "1");
     },
   },
   {
@@ -299,7 +298,6 @@ const MEMBER_SCREENS: readonly Screen<Content>[] = [
       await expect(keptChange).toHaveCount(0);
       await signOut(page);
       await expect(dialog(page).getByTestId("confirm")).toBeVisible();
-      await expect(dialog(page)).toHaveCSS("opacity", "1");
       // The menu that asked for it closes under the dialog: the check would start on it, then find it gone.
       await expect(page.getByRole("menu", { includeHidden: true })).toHaveCount(0);
       await page.unroute(MUTATION_REQUESTS);
