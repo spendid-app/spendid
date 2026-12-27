@@ -60,6 +60,9 @@ export const MUTATION_REQUESTS = "**/v1/groups/*/mutations";
 /** Request that ends the session. */
 export const SIGN_OUT_REQUEST = "**/auth/sign-out";
 
+/** Request that reads the description of the server, its version included. */
+export const SERVER_INFO_REQUEST = "**/v1/server";
+
 /** Requests that read an invitation or accept it. */
 export const INVITATION_REQUESTS = "**/v1/invitations/**";
 
