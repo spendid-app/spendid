@@ -24,6 +24,7 @@
   import type { SettlementPrefill } from "../../router/names";
   import type { LocalGroupView } from "../../sync/projection";
   import ModalActions from "../ModalActions.vue";
+  import ParticipantName from "../ParticipantName.vue";
   import { reimbursementAmountOf } from "../../domain/balance/settlement";
   import {
     previewShares,
@@ -42,6 +43,7 @@
   } from "../../domain/expenses/expenseFormState";
   import { expenseFormSchema } from "../../domain/expenses/schemas";
   import DateInput from "./DateInput.vue";
+  import ParticipantSelect from "./ParticipantSelect.vue";
 
   interface ExpenseFormProps {
     view: LocalGroupView;
@@ -186,9 +188,6 @@
   const methodChoices = computed((): Choice<SplitMethod>[] =>
     SPLIT_METHODS.map((method) => ({ value: method, label: t(`expenseForm.methods.${method}`) })),
   );
-  const participantChoices = computed((): Choice<string>[] =>
-    participants.value.map(({ id, name }) => ({ value: id, label: participantLabel(id, name) })),
-  );
   const categoryChoices = computed((): CategoryChoice[] => [
     { value: NO_CATEGORY, label: t("expense.uncategorized"), categoryIcon: null },
     ...view.categories.map(({ id, name, icon }) => ({ value: id, label: name, categoryIcon: icon })),
@@ -255,10 +254,6 @@
 
   const payersIssue = computed(() => splitIssue(SPLIT_ISSUE_PATHS.payers));
   const sharesIssue = computed(() => splitIssue(SPLIT_ISSUE_PATHS.concerned) ?? splitIssue(SPLIT_ISSUE_PATHS.shares));
-
-  function participantLabel(id: string, name: string): string {
-    return id === view.group.participantId ? t("expenseForm.meOption", { name }) : name;
-  }
 
   /** What the split gives a participant, once the form can compute it. */
   function shareText(participantId: string): string | undefined {
@@ -392,21 +387,19 @@
 
     <div v-if="reimbursement" class="grid items-start gap-4 @lg:grid-cols-2">
       <UFormField name="payerId" :label="t('expenseForm.fields.from')">
-        <USelect
+        <ParticipantSelect
           v-model="state.payerId"
-          :items="participantChoices"
-          :placeholder="t('expenseForm.placeholders.participant')"
-          class="w-full"
+          :participants="participants"
+          :me="view.group.participantId"
           data-test="payer"
         />
       </UFormField>
 
       <UFormField name="recipientId" :label="t('expenseForm.fields.to')">
-        <USelect
+        <ParticipantSelect
           v-model="state.recipientId"
-          :items="participantChoices"
-          :placeholder="t('expenseForm.placeholders.participant')"
-          class="w-full"
+          :participants="participants"
+          :me="view.group.participantId"
           data-test="recipient"
         />
       </UFormField>
@@ -431,12 +424,9 @@
       <template v-if="state.severalPayers">
         <ul>
           <li v-for="{ id, name } in participants" :key="id" :class="ROW_CLASS" data-test="payer-row">
-            <UCheckbox
-              :model-value="payers.has(id)"
-              :label="participantLabel(id, name)"
-              class="min-w-0 flex-1"
-              @update:model-value="setPayer(id, $event)"
-            />
+            <UCheckbox :model-value="payers.has(id)" class="min-w-0 flex-1" @update:model-value="setPayer(id, $event)">
+              <template #label><ParticipantName :name="name" :me="id === view.group.participantId" /></template>
+            </UCheckbox>
             <UFormField v-if="payers.has(id)" :name="`payerAmounts.${id}`">
               <UInput
                 v-model="state.payerAmounts[id]"
@@ -455,12 +445,11 @@
         </ul>
       </template>
       <UFormField v-else name="payerId">
-        <USelect
+        <ParticipantSelect
           v-model="state.payerId"
-          :items="participantChoices"
-          :placeholder="t('expenseForm.placeholders.participant')"
+          :participants="participants"
+          :me="view.group.participantId"
           aria-labelledby="payers-title"
-          class="w-full"
           data-test="payer"
         />
       </UFormField>
@@ -488,10 +477,11 @@
         <li v-for="{ id, name } in participants" :key="id" :class="ROW_CLASS" data-test="share-row">
           <UCheckbox
             :model-value="concerned.has(id)"
-            :label="participantLabel(id, name)"
             class="min-w-0 flex-1"
             @update:model-value="setConcerned(id, $event)"
-          />
+          >
+            <template #label><ParticipantName :name="name" :me="id === view.group.participantId" /></template>
+          </UCheckbox>
           <template v-if="concerned.has(id)">
             <span class="text-end text-sm whitespace-nowrap text-muted tabular-nums" data-test="share">{{
               shareText(id)

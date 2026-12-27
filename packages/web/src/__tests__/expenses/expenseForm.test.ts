@@ -140,7 +140,7 @@ describe("adding an expense", () => {
     await field("title").setValue("Groceries");
     await field("amount").setValue("100");
 
-    expect(shareRows()).toEqual(["Ana (me) €33.34", "Ben €33.33", "Chloé €33.33"]);
+    expect(shareRows()).toEqual(["Ana(me) €33.34", "Ben €33.33", "Chloé €33.33"]);
 
     await save();
 
