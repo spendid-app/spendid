@@ -12,8 +12,8 @@
 </script>
 
 <template>
-  <Translation v-if="spent !== undefined" keypath="expenses.daySpent">
-    <template #day>{{ period }}</template>
+  <Translation v-if="spent !== undefined" keypath="expenses.periodSpent">
+    <template #period>{{ period }}</template>
     <template #spent>
       <span class="tabular-nums" data-test="period-spent">{{ spent }}</span>
     </template>

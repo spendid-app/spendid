@@ -664,7 +664,7 @@
     "yesterday": "Yesterday · {date}",
     "upcoming": "Upcoming",
     "payersAndCategory": "{payers} · {category}",
-    "daySpent": "{day} · {spent}",
+    "periodSpent": "{period} · {spent}",
     "tooltipLine": "{name}: {value}",
     "actions": "Actions on “{title}”",
     "actionsColumn": "Actions",
