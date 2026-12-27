@@ -4,6 +4,7 @@
   import UInput from "@nuxt/ui/components/Input.vue";
   import { computed, reactive, useId, watch } from "vue";
   import { useI18n } from "vue-i18n";
+  import { useFirstField } from "../../composables/shell/firstField";
   import { appIcons } from "../../config/icons";
   import ConfirmModal from "../ConfirmModal.vue";
   import { deletionSchema, type DeletionForm } from "../../domain/settings/schemas";
@@ -17,6 +18,7 @@
   const emit = defineEmits<{ delete: []; close: [] }>();
 
   const { t } = useI18n();
+  const firstField = useFirstField({ onTouch: true });
   const formId = useId();
   const schema = computed(() => deletionSchema(t, groupTitle));
   const state = reactive<DeletionForm>({ title: "" });
@@ -53,8 +55,8 @@
       <UFormField name="title" :label="t('groupForm.fields.title')">
         <UInput
           v-model="state.title"
+          v-bind="firstField"
           :placeholder="groupTitle"
-          autofocus
           autocomplete="off"
           class="w-full"
           data-test="typed-title"

@@ -6,6 +6,7 @@
   import { computed, reactive, useId, watch } from "vue";
   import { useI18n } from "vue-i18n";
   import { useMemberProfiles } from "../../composables/groups/memberProfiles";
+  import { useFirstField } from "../../composables/shell/firstField";
   import { appIcons } from "../../config/icons";
   import type { LocalGroupView } from "../../sync/projection";
   import ConfirmModal from "../ConfirmModal.vue";
@@ -28,6 +29,7 @@
 
   const { t, locale } = useI18n();
   const formId = useId();
+  const firstField = useFirstField({ onTouch: true });
   const schema = computed(() => transferSchema(t));
   const state = reactive<Partial<TransferValues>>({ userId: undefined });
 
@@ -75,11 +77,11 @@
       <UFormField name="userId" :label="t('settings.newOwner')">
         <USelectMenu
           v-model="state.userId"
+          v-bind="firstField"
           :items="members"
           value-key="value"
           :placeholder="t('settings.newOwnerPlaceholder')"
           :search-input="false"
-          autofocus
           class="w-full"
           data-test="new-owner"
         />
