@@ -3,12 +3,14 @@
   import USeparator from "@nuxt/ui/components/Separator.vue";
   import { useI18n } from "vue-i18n";
   import { appIcons } from "../../config/icons";
-  import { DOCUMENTATION_URL, REPOSITORY_URL } from "../../config/links";
+  import { documentationUrl, REPOSITORY_URL } from "../../config/links";
   import { usePreferenceMenus } from "../../composables/shell/preferenceMenus";
+  import { usePreferencesStore } from "../../stores/preferences";
   import TooltipButton from "../TooltipButton.vue";
   import InstanceVersion from "./InstanceVersion.vue";
 
   const { t } = useI18n();
+  const preferences = usePreferencesStore();
   const { themeItems, languageItems } = usePreferenceMenus();
 </script>
 
@@ -34,7 +36,7 @@
         color="neutral"
         variant="ghost"
         :icon="appIcons.documentation"
-        :to="DOCUMENTATION_URL"
+        :to="documentationUrl(preferences.locale)"
         target="_blank"
         :tooltip="t('auth.documentation')"
       />

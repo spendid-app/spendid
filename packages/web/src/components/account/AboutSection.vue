@@ -2,10 +2,12 @@
   import UButton from "@nuxt/ui/components/Button.vue";
   import { useI18n } from "vue-i18n";
   import { appIcons } from "../../config/icons";
-  import { DOCUMENTATION_URL, LICENSE_ID, REPOSITORY_URL } from "../../config/links";
+  import { documentationUrl, LICENSE_ID, REPOSITORY_URL } from "../../config/links";
+  import { usePreferencesStore } from "../../stores/preferences";
   import ServerDetails from "./ServerDetails.vue";
 
   const { t } = useI18n();
+  const preferences = usePreferencesStore();
 </script>
 
 <template>
@@ -26,7 +28,7 @@
           color="neutral"
           variant="outline"
           :icon="appIcons.documentation"
-          :to="DOCUMENTATION_URL"
+          :to="documentationUrl(preferences.locale)"
           target="_blank"
           :label="t('auth.documentation')"
         />

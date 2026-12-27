@@ -72,3 +72,28 @@ jobs:
     uses: ./.github/workflows/image.yml
     with:
       publish: true
+
+  # Cloudflare builds and deploys the documentation site at each push to the branch.
+  docs:
+    name: The documentation site follows the greatest version
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      PUBLISHED_BRANCH: published-docs
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Every Git tag, to compare the versions.
+          fetch-depth: 0
+      - name: Move the published branch to the commit of the tag
+        run: |
+          greatest="$(git tag --list "v*" --sort=-version:refname | grep --extended-regexp --max-count=1 '^v[0-9]+\.[0-9]+\.[0-9]+$')"
+          if [ "$greatest" != "$GITHUB_REF_NAME" ]; then
+            echo "::notice::The site did not move: $greatest is greater than $GITHUB_REF_NAME."
+            exit 0
+          fi
+          published="$(git ls-remote origin "refs/heads/$PUBLISHED_BRANCH" | cut --fields=1)"
+          git push --force-with-lease="$PUBLISHED_BRANCH:$published" origin "HEAD:refs/heads/$PUBLISHED_BRANCH"

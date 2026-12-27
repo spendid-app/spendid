@@ -5,6 +5,9 @@ Free, open source and self-hostable app to share expenses in a group: who paid w
 > **Status: beta.** The server and the web app cover the groups, the expenses, the balances and the
 > reimbursements. Other features are still missing: back up your data.
 
+The user guide and the installation guide are on **[docs.spendid.maelchiotti.dev](https://docs.spendid.maelchiotti.dev)**,
+in English and in [French](https://docs.spendid.maelchiotti.dev/fr/).
+
 ## What it is
 
 spendid follows the workflow of apps like Tricount: you create a group, add expenses, see the balances and settle up.
