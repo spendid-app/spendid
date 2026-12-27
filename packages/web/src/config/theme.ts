@@ -23,7 +23,7 @@ export type UiTone = number | string;
 /** Tones of a theme: the main tone of each semantic color, and those of the secondary texts. */
 export interface UiThemeTones {
   accents: Readonly<Record<Exclude<UiColorName, "neutral">, UiTone>>;
-  /** `muted` is the text of the hints, `dimmed` the lighter one of the placeholders and the day headings. */
+  /** `muted` is the text of the hints, `dimmed` the lighter one of the placeholders and the headings of the periods. */
   texts: Readonly<Record<"muted" | "dimmed", UiTone>>;
 }
 

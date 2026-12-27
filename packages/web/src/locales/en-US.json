@@ -662,6 +662,7 @@
     },
     "today": "Today · {date}",
     "yesterday": "Yesterday · {date}",
+    "upcoming": "Upcoming",
     "payersAndCategory": "{payers} · {category}",
     "daySpent": "{day} · {spent}",
     "tooltipLine": "{name}: {value}",

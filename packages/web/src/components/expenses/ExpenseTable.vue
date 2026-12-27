@@ -33,7 +33,7 @@
   import type { LocalGroupView } from "../../sync/projection";
   import ParticipantNames from "../ParticipantNames.vue";
   import SortableHeader from "../SortableHeader.vue";
-  import DayHeadingText from "./DayHeadingText.vue";
+  import PeriodHeadingText from "./PeriodHeadingText.vue";
   import ExpenseDeleteModal from "./ExpenseDeleteModal.vue";
 
   interface ExpenseTableProps {
@@ -48,9 +48,9 @@
   const { t, locale } = useI18n();
   const { payersOf, beneficiariesOf, splitOf, categoryOf, kindOf, amountText } = useGroupTexts(() => view);
   const list = useTemplateRef("list");
-  /** Where the heading of the day stays: under the bar of the filters and the header of the table. */
+  /** Where the heading of the period stays: under the bar of the filters and the header of the table. */
   const STUCK_TOP = EXPENSE_FILTER_BAR_HEIGHT + EXPENSE_TABLE_HEADER_HEIGHT;
-  const { drawn, heightBefore, heightAfter, measure, dayText, stuckDay } = useExpenseRows({
+  const { drawn, heightBefore, heightAfter, measure, periodText, stuckPeriod } = useExpenseRows({
     list,
     stuckHeading: useTemplateRef("stuck"),
     stickAt: STUCK_TOP,
@@ -225,11 +225,11 @@
   const DESTRUCTIVE_BUTTON = "text-error hover:bg-error/10";
   const STUCK_STYLE = { top: `${STUCK_TOP}px` };
   /**
-   * How far from the top the focus brings a row, clear of the bar, the header and the heading of the day.
+   * How far from the top the focus brings a row, clear of the bar, the header and the heading of the period.
    *
    * On what takes the focus, not as a padding of the scroll area: the search, in the bar, would then scroll the list.
    */
-  const FOCUS_STYLE = { "--focus-top": `${STUCK_TOP + EXPENSE_ROW_HEIGHTS.table.day + FOCUSED_ROW_GAP}px` };
+  const FOCUS_STYLE = { "--focus-top": `${STUCK_TOP + EXPENSE_ROW_HEIGHTS.table.period + FOCUSED_ROW_GAP}px` };
   /** The header of the table stays under the bar of the filters. */
   const HEADER_STYLE = { top: `${EXPENSE_FILTER_BAR_HEIGHT}px` };
 
@@ -264,7 +264,7 @@
   /**
    * The columns that the list shows as its width allows.
    *
-   * They come in this order: the category, who the expense is for, then how it is split. A hidden column keeps its cells at no width rather than none: the day headings span every column,
+   * They come in this order: the category, who the expense is for, then how it is split. A hidden column keeps its cells at no width rather than none: the headings of the periods span every column,
    * which would otherwise make up the missing ones.
    */
   const OPTIONAL_COLUMNS = {
@@ -288,17 +288,17 @@
       @focusin="onFocusIn"
       @focusout="hideTooltip"
     >
-      <!-- The heading of the day at the top, over the rows; the heading of each day in the table says it to a screen reader. -->
+      <!-- The heading of the period at the top, over the rows; the heading of each period in the table says it to a screen reader. -->
       <div class="sticky z-5 h-0" :style="STUCK_STYLE" aria-hidden="true">
         <p
-          v-show="stuckDay !== undefined"
+          v-show="stuckPeriod !== undefined"
           ref="stuck"
           class="truncate bg-default px-4 pt-3 pb-1 text-xs font-medium text-dimmed sm:px-6"
         >
-          <DayHeadingText
-            v-if="stuckDay !== undefined"
-            :day="dayText(stuckDay.date)"
-            :spent="stuckDay.spentMinor === '0' ? undefined : amountText(stuckDay.spentMinor)"
+          <PeriodHeadingText
+            v-if="stuckPeriod !== undefined"
+            :period="periodText(stuckPeriod)"
+            :spent="stuckPeriod.spentMinor === '0' ? undefined : amountText(stuckPeriod.spentMinor)"
           />
         </p>
       </div>
@@ -381,14 +381,20 @@
             <td :colspan="COLUMN_COUNT" class="p-0" :style="{ height: `${heightBefore}px` }" />
           </tr>
           <template v-for="{ index, key, row } in drawn" :key="key">
-            <tr v-if="row.kind === 'day'" :ref="measure" :data-index="index" :aria-rowindex="index + 2" data-test="day">
+            <tr
+              v-if="row.kind === 'period'"
+              :ref="measure"
+              :data-index="index"
+              :aria-rowindex="index + 2"
+              data-test="period"
+            >
               <th
                 :colspan="COLUMN_COUNT"
                 scope="colgroup"
                 class="truncate px-4 pt-3 pb-1 text-start text-xs font-medium text-dimmed sm:px-6"
               >
-                <DayHeadingText
-                  :day="dayText(row.date)"
+                <PeriodHeadingText
+                  :period="periodText(row)"
                   :spent="row.spentMinor === '0' ? undefined : amountText(row.spentMinor)"
                 />
               </th>

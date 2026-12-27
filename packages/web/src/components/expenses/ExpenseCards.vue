@@ -16,7 +16,7 @@
   import { expenseLocation } from "../../router/names";
   import type { LocalGroupView } from "../../sync/projection";
   import ParticipantNames from "../ParticipantNames.vue";
-  import DayHeadingText from "./DayHeadingText.vue";
+  import PeriodHeadingText from "./PeriodHeadingText.vue";
   import ExpenseDeleteModal from "./ExpenseDeleteModal.vue";
 
   interface ExpenseCardsProps {
@@ -29,7 +29,7 @@
   const { t, locale } = useI18n();
   const { payersOf, categoryOf, kindOf, amountText } = useGroupTexts(() => view);
   const list = useTemplateRef("list");
-  const { drawn, heightBefore, heightAfter, measure, dayText, stuckDay } = useExpenseRows({
+  const { drawn, heightBefore, heightAfter, measure, periodText, stuckPeriod } = useExpenseRows({
     list,
     stuckHeading: useTemplateRef("stuck"),
     stickAt: EXPENSE_FILTER_BAR_HEIGHT,
@@ -76,11 +76,11 @@
     }
   }
 
-  /** The heading of the day at the top stays under the bar of the filters. */
+  /** The heading of the period at the top stays under the bar of the filters. */
   const STUCK_STYLE = { top: `${EXPENSE_FILTER_BAR_HEIGHT}px` };
 
-  /** How far from the top the focus brings a card, clear of the bar and the heading of the day. */
-  const FOCUS_TOP = `${EXPENSE_FILTER_BAR_HEIGHT + EXPENSE_ROW_HEIGHTS.cards.day + FOCUSED_ROW_GAP}px`;
+  /** How far from the top the focus brings a card, clear of the bar and the heading of the period. */
+  const FOCUS_TOP = `${EXPENSE_FILTER_BAR_HEIGHT + EXPENSE_ROW_HEIGHTS.cards.period + FOCUSED_ROW_GAP}px`;
 
   /** The line under a card but the last one. */
   const CARD_LINE =
@@ -101,17 +101,17 @@
       @keydown.capture="onKey"
       @click.capture="onRowClick"
     >
-      <!-- The heading of the day at the top, over the rows; the heading of each day in the list says it to a screen reader. -->
+      <!-- The heading of the period at the top, over the rows; the heading of each period in the list says it to a screen reader. -->
       <div class="sticky z-5 h-0" :style="STUCK_STYLE" aria-hidden="true">
         <p
-          v-show="stuckDay !== undefined"
+          v-show="stuckPeriod !== undefined"
           ref="stuck"
           class="truncate bg-default px-4 pt-3 pb-1 text-xs font-medium text-dimmed"
         >
-          <DayHeadingText
-            v-if="stuckDay !== undefined"
-            :day="dayText(stuckDay.date)"
-            :spent="stuckDay.spentMinor === '0' ? undefined : amountText(stuckDay.spentMinor)"
+          <PeriodHeadingText
+            v-if="stuckPeriod !== undefined"
+            :period="periodText(stuckPeriod)"
+            :spent="stuckPeriod.spentMinor === '0' ? undefined : amountText(stuckPeriod.spentMinor)"
           />
         </p>
       </div>
@@ -125,9 +125,9 @@
           :aria-setsize="rows.length"
           :data-test="row.kind"
         >
-          <h2 v-if="row.kind === 'day'" class="truncate px-4 pt-3 pb-1 text-xs font-medium text-dimmed">
-            <DayHeadingText
-              :day="dayText(row.date)"
+          <h2 v-if="row.kind === 'period'" class="truncate px-4 pt-3 pb-1 text-xs font-medium text-dimmed">
+            <PeriodHeadingText
+              :period="periodText(row)"
               :spent="row.spentMinor === '0' ? undefined : amountText(row.spentMinor)"
             />
           </h2>

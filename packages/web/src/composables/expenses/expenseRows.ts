@@ -1,8 +1,9 @@
 import { computed, toValue, watch, type ComputedRef, type MaybeRefOrGetter } from "vue";
 import { useI18n } from "vue-i18n";
 import { EXPENSE_ROWS_OVERSCAN } from "../../config/expenses";
-import { calendarDateOf, formatDayHeading } from "../../lib/dates";
-import type { DayRow, ExpenseListRow } from "../../domain/expenses/expenseList";
+import { calendarDateOf, formatPeriodHeading } from "../../lib/dates";
+import type { ExpenseListRow, PeriodRow } from "../../domain/expenses/expenseList";
+import type { ExpensePeriod } from "../../domain/expenses/expensePeriods";
 import { createRowSlots } from "../../lib/rowSlots";
 import { useScrollRows } from "../shell/scrollRows";
 
@@ -25,19 +26,19 @@ interface ExpenseRows {
   /** Height of the rows left out below, in CSS pixels. */
   heightAfter: ComputedRef<number>;
   measure: (element: unknown) => void;
-  /** Heading of a day, which says when it is today or yesterday. */
-  dayText: (date: string) => string;
-  /** The day of the rows at the top, whose heading stays there, `undefined` until the rows are drawn. */
-  stuckDay: ComputedRef<DayRow | undefined>;
+  /** Heading of a period, which says when it is today, yesterday or to come. */
+  periodText: (period: ExpensePeriod) => string;
+  /** The period of the rows at the top, whose heading stays there, `undefined` until the rows are drawn. */
+  stuckPeriod: ComputedRef<PeriodRow | undefined>;
 }
 
 interface ExpenseRowsOptions {
   list: MaybeRefOrGetter<HTMLElement | null>;
   rows: MaybeRefOrGetter<readonly ExpenseListRow[]>;
   heights: RowHeights;
-  /** The heading of the day at the top, drawn over the rows, which the heading of the next day pushes up. */
+  /** The heading of the period at the top, drawn over the rows, which the heading of the next one pushes up. */
   stuckHeading: MaybeRefOrGetter<HTMLElement | null>;
-  /** Distance from the top of the scroll area to where the heading of the day stays, in CSS pixels. */
+  /** Distance from the top of the scroll area to where the heading of the period stays, in CSS pixels. */
   stickAt: number;
 }
 
@@ -46,7 +47,7 @@ function keyOf(row: ExpenseListRow | undefined): string {
     return "";
   }
 
-  return row.kind === "day" ? row.date : row.expense.id;
+  return row.kind === "period" ? row.first : row.expense.id;
 }
 
 function dayBefore(instant: Date): Date {
@@ -66,16 +67,16 @@ export function useExpenseRows(options: ExpenseRowsOptions): ExpenseRows {
     overscan: EXPENSE_ROWS_OVERSCAN,
   });
 
-  /** Position of the heading of the day of each row. */
-  const dayIndexes = computed(() => {
-    let day = -1;
+  /** Position of the heading of the period of each row. */
+  const periodIndexes = computed(() => {
+    let period = -1;
 
     return toValue(rows).map((row, index) => {
-      if (row.kind === "day") {
-        day = index;
+      if (row.kind === "period") {
+        period = index;
       }
 
-      return day;
+      return period;
     });
   });
 
@@ -92,12 +93,12 @@ export function useExpenseRows(options: ExpenseRowsOptions): ExpenseRows {
   });
 
   /**
-   * The day of the first row under the line where headings stay, and how far the heading of the next day pushes it up.
+   * The period of the first row under the line where headings stay, and how far the heading of the next one pushes it up.
    *
    * One heading over the rows, rather than headings that each stay: those would pile up and show through one another.
    * It is worked out from where the rows are known to be, without reading the page, which would lay it out again.
    */
-  const stuck = computed((): { day: DayRow | undefined; push: number } => {
+  const stuck = computed((): { period: PeriodRow | undefined; push: number } => {
     const line = scrollOffset.value + stickAt;
     let top: number | undefined;
     let nextStart: number | undefined;
@@ -105,17 +106,17 @@ export function useExpenseRows(options: ExpenseRowsOptions): ExpenseRows {
     for (const { index, start, end } of items.value) {
       if (top === undefined) {
         top = end > line ? index : undefined;
-      } else if (toValue(rows)[index]?.kind === "day") {
+      } else if (toValue(rows)[index]?.kind === "period") {
         nextStart = start;
         break;
       }
     }
 
-    const day = top === undefined ? undefined : toValue(rows)[dayIndexes.value[top] ?? -1];
+    const period = top === undefined ? undefined : toValue(rows)[periodIndexes.value[top] ?? -1];
 
     return {
-      day: day?.kind === "day" ? day : undefined,
-      push: nextStart === undefined ? 0 : Math.min(0, nextStart - line - heights.day),
+      period: period?.kind === "period" ? period : undefined,
+      push: nextStart === undefined ? 0 : Math.min(0, nextStart - line - heights.period),
     };
   });
 
@@ -132,16 +133,20 @@ export function useExpenseRows(options: ExpenseRowsOptions): ExpenseRows {
     { flush: "post" },
   );
 
-  function dayText(date: string): string {
+  function periodText({ first, last }: ExpensePeriod): string {
+    if (last === null) {
+      return t("expenses.upcoming");
+    }
+
     const now = new Date();
     const today = calendarDateOf(now);
-    const heading = formatDayHeading(date, today, locale.value);
+    const heading = formatPeriodHeading(first, last, today, locale.value);
 
-    if (date === today) {
+    if (first === today) {
       return t("expenses.today", { date: heading });
     }
 
-    return date === calendarDateOf(dayBefore(now)) ? t("expenses.yesterday", { date: heading }) : heading;
+    return first === calendarDateOf(dayBefore(now)) ? t("expenses.yesterday", { date: heading }) : heading;
   }
 
   return {
@@ -149,7 +154,7 @@ export function useExpenseRows(options: ExpenseRowsOptions): ExpenseRows {
     heightBefore,
     heightAfter,
     measure,
-    dayText,
-    stuckDay: computed(() => stuck.value.day),
+    periodText,
+    stuckPeriod: computed(() => stuck.value.period),
   };
 }

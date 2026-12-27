@@ -7,9 +7,11 @@
   import { EXPENSE_FILTER_BAR_HEIGHT } from "../../config/expenses";
   import { appIcons } from "../../config/icons";
   import { expenseFilterCount, isFilteringExpenses, NO_EXPENSE_FILTERS } from "../../domain/expenses/expenseFilters";
-  import { rowsByDay, rowsWithoutDays } from "../../domain/expenses/expenseList";
+  import { rowsByPeriod, rowsWithoutPeriods } from "../../domain/expenses/expenseList";
+  import { createPeriodFinder } from "../../domain/expenses/expensePeriods";
   import { expenseListQueryOf } from "../../domain/expenses/expenseQuery";
   import { DEFAULT_EXPENSE_SORT, sortExpenses } from "../../domain/expenses/expenseSort";
+  import { calendarDateOf } from "../../lib/dates";
   import type { LocalGroupView } from "../../sync/projection";
   import FilterBar from "../filters/FilterBar.vue";
   import FilterPanel from "../filters/FilterPanel.vue";
@@ -30,12 +32,14 @@
   /** The order in force: that of the table, whose headers the cards of a phone do not have to change it. */
   const order = computed(() => (layout.value === "phone" ? undefined : sort.value) ?? DEFAULT_EXPENSE_SORT);
 
-  /** The days add up only the expenses shown under them. An order that mixes the days has no heading. */
+  /** The periods add up only the expenses shown under them. An order that mixes the dates has no heading. */
   const rows = computed(() => {
     const { participants, categories } = view;
     const sorted = sortExpenses(found.value, order.value, { participants, categories, locale: locale.value });
 
-    return order.value.id === "date" ? rowsByDay(sorted) : rowsWithoutDays(sorted);
+    return order.value.id === "date"
+      ? rowsByPeriod(sorted, createPeriodFinder(calendarDateOf(new Date()), locale.value))
+      : rowsWithoutPeriods(sorted);
   });
 
   /* The bar stays in sight down the list, whose rows are then others: they show from the first one. */
