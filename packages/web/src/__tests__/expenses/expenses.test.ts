@@ -411,14 +411,14 @@ describe("menu of an expense card of a phone", () => {
 });
 
 /** A button of the row of an expense, which the row shows where it is wide enough. */
-function rowButton(wrapper: VueWrapper, title: string, action: string): Found {
+function rowButton(wrapper: VueWrapper, title: string, action: string): Found<HTMLElement> {
   const row = wrapper.findAll('[data-test="expense"]').find((line) => line.text().includes(title));
 
   if (row === undefined) {
     throw new Error(`No row shows "${title}".`);
   }
 
-  return row.get(`[data-test="expense-${action}"]`);
+  return row.get<HTMLElement>(`[data-test="expense-${action}"]`);
 }
 
 /** Presses the down arrow on an element. */
@@ -430,8 +430,9 @@ function pressDown(target: Element): KeyboardEvent {
 }
 
 describe("arrows of the keyboard", () => {
+  const expenses = Array.from({ length: 10 }, (_, index) => expenseOf(index + 1));
+
   test("go to an expense from the page, and stay to the panel of the group once it has the focus", async () => {
-    const expenses = Array.from({ length: 10 }, (_, index) => expenseOf(index + 1));
     const { wrapper } = await openTrip(WIDTHS.large, EXPENSES_PATH, expenses);
     const tab = wrapper.get<HTMLElement>("[data-panel-collapsed] a").element;
 
@@ -441,6 +442,16 @@ describe("arrows of the keyboard", () => {
 
     tab.blur();
     pressDown(document.body);
+    expect(document.activeElement?.closest('[data-test="expense"]')).not.toBeNull();
+  });
+
+  test("go from the search to an expense it found", async () => {
+    const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, expenses);
+    const search = wrapper.get<HTMLElement>('input[type="search"]').element;
+
+    search.focus();
+    pressDown(search);
+
     expect(document.activeElement?.closest('[data-test="expense"]')).not.toBeNull();
   });
 });
@@ -490,6 +501,20 @@ describe("deleting an expense", () => {
     });
     expect(router.currentRoute.value.path).toBe(EXPENSES_PATH);
     expect(rowTexts(wrapper).some((text) => text.includes("Taxi"))).toBe(false);
+  });
+
+  test("gives the focus of the deleted row to the expense beside it", async () => {
+    const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, [taxi, museum]);
+    serveMutations(server);
+    const remove = rowButton(wrapper, "Taxi", "delete");
+
+    remove.element.focus();
+    await remove.trigger("click");
+    (await confirmButton()).click();
+
+    await vi.waitFor(() => {
+      expect(document.activeElement?.closest('[data-test="expense"]')?.textContent).toContain("Museum");
+    });
   });
 
   test("sends the deletion once confirmed, and returns to the list without the expense", async () => {

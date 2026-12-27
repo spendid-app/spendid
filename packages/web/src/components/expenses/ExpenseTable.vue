@@ -8,7 +8,7 @@
   import { useI18n } from "vue-i18n";
   import { RouterLink } from "vue-router";
   import { useExpenseActions } from "../../composables/expenses/expenseActions";
-  import { useExpenseWrites } from "../../composables/expenses/expenseWrites";
+  import { useExpenseDeletion } from "../../composables/expenses/expenseDeletion";
   import { useExpenseRows } from "../../composables/expenses/expenseRows";
   import { EXPENSE_COLUMNS, useExpenseTooltips } from "../../composables/expenses/expenseTooltips";
   import { useGroupTexts } from "../../composables/groups/groupTexts";
@@ -59,18 +59,19 @@
 
   /** The group the list was opened in, which a deletion under way still writes into once the list is left. */
   const groupId = view.group.id;
-  const { remove: removeExpense } = useExpenseWrites(groupId);
-  /** The expense whose deletion waits for a confirmation. */
-  const deleting = shallowRef<Expense>();
+  const {
+    deleting,
+    ask: askToDelete,
+    remove: removeExpense,
+    onClosed: onDeletionClosed,
+  } = useExpenseDeletion(groupId, () => focus);
   const {
     actions,
     run: runAction,
     menuOf,
   } = useExpenseActions({
     groupId,
-    askToDelete: (expense) => {
-      deleting.value = expense;
-    },
+    askToDelete,
     focusedExpense: focus.focusedExpense,
   });
 
@@ -202,11 +203,6 @@
     if (!open) {
       hideTooltip();
     }
-  }
-
-  async function confirmDeletion(expenseId: string): Promise<void> {
-    focus.prepareDeletion(expenseId);
-    await removeExpense(expenseId);
   }
 
   const COLUMN_COUNT = EXPENSE_COLUMNS.length;
@@ -526,8 +522,8 @@
   </UTooltip>
   <ExpenseDeleteModal
     :expense="deleting"
-    @confirm="confirmDeletion"
+    @confirm="removeExpense"
     @close="deleting = undefined"
-    @close-auto-focus="focus.onDeletionClosed"
+    @close-auto-focus="onDeletionClosed"
   />
 </template>

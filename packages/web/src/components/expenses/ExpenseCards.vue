@@ -1,12 +1,11 @@
 <script setup lang="ts">
   import type { ContextMenuItem } from "@nuxt/ui";
   import UContextMenu from "@nuxt/ui/components/ContextMenu.vue";
-  import type { Expense } from "@spendid/client";
   import { shallowRef, useTemplateRef } from "vue";
   import { Translation, useI18n } from "vue-i18n";
   import { RouterLink } from "vue-router";
   import { useExpenseActions } from "../../composables/expenses/expenseActions";
-  import { useExpenseWrites } from "../../composables/expenses/expenseWrites";
+  import { useExpenseDeletion } from "../../composables/expenses/expenseDeletion";
   import { useExpenseRows } from "../../composables/expenses/expenseRows";
   import { useGroupTexts } from "../../composables/groups/groupTexts";
   import { useLongPressMenu } from "../../composables/shell/longPressMenu";
@@ -42,14 +41,16 @@
   });
 
   /** The group the list was opened in, which a deletion under way still writes into once the list is left. */
-  const { remove: removeExpense } = useExpenseWrites(view.group.id);
-  /** The expense whose deletion waits for a confirmation. */
-  const deleting = shallowRef<Expense>();
+  const groupId = view.group.id;
+  const {
+    deleting,
+    ask: askToDelete,
+    remove: removeExpense,
+    onClosed: onDeletionClosed,
+  } = useExpenseDeletion(groupId, () => focus);
   const { menuOf } = useExpenseActions({
-    groupId: view.group.id,
-    askToDelete: (expense) => {
-      deleting.value = expense;
-    },
+    groupId,
+    askToDelete,
     focusedExpense: focus.focusedExpense,
   });
 
@@ -90,11 +91,6 @@
   /** The line under a card but the last one. */
   const CARD_LINE =
     "after:pointer-events-none after:absolute after:inset-x-2 after:bottom-0 after:h-px after:bg-(--ui-border)/60";
-
-  async function confirmDeletion(expenseId: string): Promise<void> {
-    focus.prepareDeletion(expenseId);
-    await removeExpense(expenseId);
-  }
 </script>
 
 <template>
@@ -174,8 +170,8 @@
   </UContextMenu>
   <ExpenseDeleteModal
     :expense="deleting"
-    @confirm="confirmDeletion"
+    @confirm="removeExpense"
     @close="deleting = undefined"
-    @close-auto-focus="focus.onDeletionClosed"
+    @close-auto-focus="onDeletionClosed"
   />
 </template>

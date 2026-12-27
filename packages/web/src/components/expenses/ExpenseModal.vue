@@ -6,7 +6,8 @@
   import { computed, shallowRef, watch } from "vue";
   import { useI18n } from "vue-i18n";
   import type { LocationQuery, RouteLocationNormalizedLoaded } from "vue-router";
-  import { useExpenseWrites } from "../../composables/expenses/expenseWrites";
+  import { useExpenseDeletion } from "../../composables/expenses/expenseDeletion";
+  import { useListFocus } from "../../composables/expenses/expenseFocus";
   import { useHiddenExpenseToast } from "../../composables/expenses/hiddenExpense";
   import { useGroupSyncing } from "../../composables/groups/localGroup";
   import { useSectionLocation } from "../../composables/groups/sectionLocation";
@@ -40,7 +41,7 @@
   const { t } = useI18n();
   /** The group the modal was opened in, which a deletion under way still writes into once the modal is closed. */
   const groupId = view.group.id;
-  const { remove: removeExpense } = useExpenseWrites(groupId);
+  const { remove: removeExpense, onClosed } = useExpenseDeletion(groupId, useListFocus());
   const closeSavedForm = useHiddenExpenseToast(() => view);
   const sectionLocation = useSectionLocation(groupId);
   const syncing = useGroupSyncing(groupId);
@@ -139,8 +140,9 @@
 
   /** Deletes the expense, and closes the modal at once: the copy no longer holds it before the server answers. */
   async function deleteExpense(expenseId: string): Promise<void> {
+    const removed = removeExpense(expenseId);
     emit("close");
-    await removeExpense(expenseId);
+    await removed;
   }
 </script>
 
@@ -149,6 +151,7 @@
     :open="open"
     :title="title"
     :fullscreen="fullscreen"
+    :content="{ onCloseAutoFocus: onClosed }"
     :ui="{ content: fullscreen ? '' : 'sm:max-w-3xl', body: 'scroll-pb-20' }"
     @update:open="emit('close')"
   >

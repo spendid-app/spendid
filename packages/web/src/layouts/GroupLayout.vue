@@ -14,6 +14,7 @@
   import AppError from "../components/states/AppError.vue";
   import AppLoading from "../components/states/AppLoading.vue";
   import OverviewButton from "../components/states/OverviewButton.vue";
+  import { provideListFocus } from "../composables/expenses/expenseFocus";
   import { useGroupPanelVisibility } from "../composables/groups/groupPanelVisibility";
   import { useSectionLocation } from "../composables/groups/sectionLocation";
   import { useLayout } from "../composables/shell/layout";
@@ -147,6 +148,7 @@
   });
 
   const groupPanel = useTemplateRef("groupPanel");
+  provideListFocus();
   provideScrollArea("group", { area: useTemplateRef("scrolled"), content: useTemplateRef("scrolledContent") });
   const { collapsed: panelCollapsed, setCollapsed: setPanelCollapsed } = useGroupPanelVisibility(page);
 

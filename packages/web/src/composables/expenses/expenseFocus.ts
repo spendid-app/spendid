@@ -1,7 +1,19 @@
 import type { VirtualItem } from "@tanstack/vue-virtual";
 import type { Expense } from "@spendid/client";
 import { useEventListener } from "@vueuse/core";
-import { computed, toValue, watch, type ComputedRef, type MaybeRefOrGetter } from "vue";
+import {
+  computed,
+  inject,
+  onScopeDispose,
+  provide,
+  shallowRef,
+  toValue,
+  watch,
+  type ComputedRef,
+  type InjectionKey,
+  type MaybeRefOrGetter,
+  type ShallowRef,
+} from "vue";
 import { FOCUSED_ROW_GAP } from "../../config/expenses";
 import { expenseRowKey, type ExpenseListRow } from "../../domain/expenses/expenseList";
 import { useScrollArea } from "../shell/scrollArea";
@@ -19,16 +31,35 @@ interface ExpenseFocusOptions {
 
 /** The expense that has the focus in a list that draws only a part of its rows. */
 export interface ExpenseFocus {
+  /** The expense in sight whose row holds the focus right now, on its link or on one of its buttons. */
+  focusedExpense: () => Expense | undefined;
+  /** The expense after the one that has the focus, or that had it when a dialog took it, or else the one before. */
+  successorOf: (expenseId: string) => string | undefined;
+  /** Gives the focus to an expense, and tells whether the list has it. */
+  focusExpense: (expenseId: string) => boolean;
+}
+
+/** What the drawing of a list needs to know of the focus. */
+interface ExpenseRowsFocus {
+  focus: ExpenseFocus;
   /** How far from the top of the scroll area the focus brings a row, as a length for `scroll-margin-top`. */
   focusTop: ComputedRef<string>;
   /** Whether a row has or had the focus, by its key. */
   hadFocus: (key: string) => boolean;
-  /** The expense in sight whose row holds the focus right now, on its link or on one of its buttons. */
-  focusedExpense: () => Expense | undefined;
-  /** Chooses the expense that takes the focus of one about to be deleted: the next one, or else the previous one. */
-  prepareDeletion: (expenseId: string) => void;
-  /** Gives the focus to that expense once the question is closed, in place of the row that is gone. */
-  onDeletionClosed: (event: Event) => void;
+}
+
+const LIST_FOCUS: InjectionKey<ShallowRef<ExpenseFocus | undefined>> = Symbol("listFocus");
+
+/** Shares the focus of the list of the expenses below with the dialogs beside it. */
+export function provideListFocus(): void {
+  provide(LIST_FOCUS, shallowRef());
+}
+
+/** Reads the focus of the list of the expenses on the screen, `undefined` while none shows. */
+export function useListFocus(): () => ExpenseFocus | undefined {
+  const shared = inject(LIST_FOCUS, undefined);
+
+  return () => shared?.value;
 }
 
 /** Which way the arrows go through the list. */
@@ -41,15 +72,14 @@ type Direction = 1 | -1;
  * panel of the group, or change a choice. Nothing is done to an expense out of sight, and the arrows start again from
  * those in sight. A row no longer drawn gives its focus to the list, as its element would pass to another expense.
  */
-export function useExpenseFocus(options: ExpenseFocusOptions): ExpenseFocus {
+export function useExpenseFocus(options: ExpenseFocusOptions): ExpenseRowsFocus {
   const { root, rows, items, roomAbove } = options;
   const { area, content } = useScrollArea();
   const focusTop = computed(() => toValue(roomAbove) + FOCUSED_ROW_GAP);
+  /** Key of the row that has the focus, or that had it when a dialog took it. */
   let focusedRow: string | undefined;
   /** Keys of the rows that have or had the focus. */
   const focused = new Set<string>();
-  /** Key of the row that takes the focus of the one being deleted. */
-  let successor: string | undefined;
 
   /** The position of the row that holds an element of the list. */
   function indexOf(element: EventTarget | null): number | undefined {
@@ -206,29 +236,47 @@ export function useExpenseFocus(options: ExpenseFocusOptions): ExpenseFocus {
     return row?.kind === "expense" ? row.expense : undefined;
   }
 
-  function prepareDeletion(expenseId: string): void {
+  /** The position of an expense in the list, `undefined` when the list does not show it. */
+  function indexOfExpense(expenseId: string): number | undefined {
     const index = toValue(rows).findIndex((row) => expenseRowKey(row) === expenseId);
-    const neighbor = toValue(rows)[neighborOf(index, 1)] ?? toValue(rows)[neighborOf(index, -1)];
 
-    successor =
-      index === -1 || focusedRow !== expenseId || neighbor === undefined ? undefined : expenseRowKey(neighbor);
+    return index === -1 ? undefined : index;
   }
 
-  function onDeletionClosed(event: Event): void {
-    const index = toValue(rows).findIndex((row) => expenseRowKey(row) === successor);
-    successor = undefined;
+  function successorOf(expenseId: string): string | undefined {
+    const index = indexOfExpense(expenseId);
 
-    if (index !== -1) {
-      event.preventDefault();
+    if (index === undefined || focusedRow !== expenseId) {
+      return undefined;
+    }
+
+    const successor = toValue(rows)[neighborOf(index, 1)] ?? toValue(rows)[neighborOf(index, -1)];
+
+    return successor === undefined ? undefined : expenseRowKey(successor);
+  }
+
+  function focusExpense(expenseId: string): boolean {
+    const index = indexOfExpense(expenseId);
+
+    if (index !== undefined) {
       focusRow(index);
     }
+
+    return index !== undefined;
   }
 
-  return {
-    focusTop: computed(() => `${focusTop.value}px`),
-    hadFocus: (key) => focused.has(key),
-    focusedExpense,
-    prepareDeletion,
-    onDeletionClosed,
-  };
+  const focus: ExpenseFocus = { focusedExpense, successorOf, focusExpense };
+  const shared = inject(LIST_FOCUS, undefined);
+
+  if (shared !== undefined) {
+    shared.value = focus;
+    onScopeDispose(() => {
+      /* The list that takes the place of this one, as the window gets wider, may have shared its own already. */
+      if (shared.value === focus) {
+        shared.value = undefined;
+      }
+    });
+  }
+
+  return { focus, focusTop: computed(() => `${focusTop.value}px`), hadFocus: (key) => focused.has(key) };
 }

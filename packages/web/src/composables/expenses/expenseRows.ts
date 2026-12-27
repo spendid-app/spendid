@@ -65,7 +65,7 @@ export function useExpenseRows(options: ExpenseRowsOptions): ExpenseRows {
     keyOf: (index) => expenseRowKey(toValue(rows)[index]),
     overscan: EXPENSE_ROWS_OVERSCAN,
   });
-  const focus = useExpenseFocus({
+  const { focus, focusTop, hadFocus } = useExpenseFocus({
     root,
     rows,
     items,
@@ -94,7 +94,7 @@ export function useExpenseRows(options: ExpenseRowsOptions): ExpenseRows {
     });
     const keys = slotsOf(
       shown.map(({ row }) => ({ id: expenseRowKey(row), kind: row.kind })),
-      focus.hadFocus,
+      hadFocus,
     );
 
     return shown.map(({ index, row }, position) => ({ index, key: keys[position] ?? expenseRowKey(row), row }));
@@ -168,6 +168,6 @@ export function useExpenseRows(options: ExpenseRowsOptions): ExpenseRows {
     periodText,
     stuckPeriod: computed(() => stuck.value.period),
     focus,
-    focusTop: focus.focusTop,
+    focusTop,
   };
 }
