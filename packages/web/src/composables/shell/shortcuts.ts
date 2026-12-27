@@ -88,7 +88,8 @@ export function useShortcuts(handlers: ShortcutHandlers, { within, when }: Short
     window,
     "keydown",
     (event) => {
-      if (!preferences.shortcuts || event.repeat || event.isComposing) {
+      /* Chrome tells a field that it fills by itself of a key press without a key. */
+      if (!preferences.shortcuts || typeof event.key !== "string" || event.repeat || event.isComposing) {
         return;
       }
 
