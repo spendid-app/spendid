@@ -57,7 +57,7 @@ jobs:
         run: |
           image="$(docker compose config --images)"
           docker buildx build --file docker/Dockerfile --target "${{ matrix.target }}" --provenance=false \
-            --tag "${image}${{ matrix.suffix }}" --load .
+            --tag "${image}${{ matrix.suffix }}" --load --metadata-file "$RUNNER_TEMP/tested.json" .
           echo "SPENDID_TAG=${image##*:}${{ matrix.suffix }}" >> "$GITHUB_ENV"
       - name: Check the image architecture
         run: test "$(docker image inspect "$(docker compose config --images)" --format '{{.Architecture}}')" = "${{ matrix.arch }}"
@@ -95,7 +95,8 @@ jobs:
       - name: Stop the minimal compose
         if: always()
         run: docker compose down --volumes
-      # The same build, taken from the cache of the builder. Nobody can pull it by name until the last job tags it.
+      # The same build, which the builder takes from its cache: a different image fails the job. Nobody can pull it by
+      # name until the last job tags it.
       - name: Push the tested image, without a tag
         id: push
         if: inputs.publish
@@ -105,8 +106,14 @@ jobs:
           docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GITHUB_TOKEN"
           docker buildx build --file docker/Dockerfile --target "${{ matrix.target }}" --provenance=false \
             --output "type=image,name=$IMAGE,push-by-digest=true,name-canonical=true,push=true" \
-            --metadata-file "$RUNNER_TEMP/image.json" .
-          digest="$(jq --exit-status --raw-output '."containerimage.digest"' "$RUNNER_TEMP/image.json")"
+            --metadata-file "$RUNNER_TEMP/pushed.json" .
+          tested="$(jq --exit-status --raw-output '."containerimage.config.digest"' "$RUNNER_TEMP/tested.json")"
+          pushed="$(jq --exit-status --raw-output '."containerimage.config.digest"' "$RUNNER_TEMP/pushed.json")"
+          if [ "$tested" != "$pushed" ]; then
+            echo "::error::The image pushed ($pushed) is not the image tested ($tested)."
+            exit 1
+          fi
+          digest="$(jq --exit-status --raw-output '."containerimage.digest"' "$RUNNER_TEMP/pushed.json")"
           echo "${{ matrix.variant }}-${{ matrix.arch }}=$digest" >> "$GITHUB_OUTPUT"
 
   installation:
