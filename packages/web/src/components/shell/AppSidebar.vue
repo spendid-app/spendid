@@ -5,7 +5,7 @@
   import USeparator from "@nuxt/ui/components/Separator.vue";
   import UTooltip from "@nuxt/ui/components/Tooltip.vue";
   import type { GroupListItem } from "@spendid/client";
-  import { computed, useId } from "vue";
+  import { computed, shallowRef, useId } from "vue";
   import { useI18n } from "vue-i18n";
   import { RouterLink, useRoute } from "vue-router";
   import { useShortcutHints } from "../../composables/shell/shortcuts";
@@ -51,6 +51,17 @@
   const hintOf = useShortcutHints();
   const overviewHint = computed(() => hintOf("overview"));
 
+  const overviewTooltipOpen = shallowRef(false);
+
+  /** Opens the tooltip of the overview for the keyboard: what carries it is inside the link, which takes the focus. */
+  function showOverviewTooltip({ target }: FocusEvent): void {
+    overviewTooltipOpen.value =
+      !collapsed &&
+      overviewHint.value !== undefined &&
+      target instanceof Element &&
+      target.matches("[data-overview]:focus-visible");
+  }
+
   const width = computed(() => `${collapsed ? SIDEBAR_WIDTH_REM.rail : sidebar.widthRem}rem`);
 
   function groupItem(group: GroupListItem): GroupNavigationItem {
@@ -85,6 +96,7 @@
           slot: "overview",
           tooltip: { kbds: overviewHint.value?.keys ?? [] },
           "aria-keyshortcuts": overviewHint.value?.ariaKeys,
+          "data-overview": "",
         },
       ],
       groups,
@@ -130,10 +142,13 @@
           tooltip
           :ui="MENU_UI"
           :aria-label="t('nav.label')"
+          @focusin="showOverviewTooltip"
+          @focusout="overviewTooltipOpen = false"
         >
           <!-- The menu gives its tooltips to the rail only. This one covers the whole item, as they do. -->
           <template #overview-label>
             <UTooltip
+              v-model:open="overviewTooltipOpen"
               :text="t('nav.overview')"
               :kbds="overviewHint?.keys ?? []"
               :disabled="collapsed || overviewHint === undefined"
