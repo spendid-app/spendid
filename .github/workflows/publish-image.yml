@@ -52,8 +52,14 @@ jobs:
         run: |
           docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GITHUB_TOKEN"
           image="$IMAGE:${GITHUB_REF_NAME#v}"
-          if docker buildx imagetools inspect "$image"; then
+          if answer="$(docker buildx imagetools inspect "$image" 2>&1)"; then
             echo "::error::$image is already published: publish a new version instead."
+            exit 1
+          fi
+          # ghcr.io gives the same answer for a missing tag and for a package that does not exist yet.
+          if [[ "$answer" != *"$image: not found" ]]; then
+            echo "$answer"
+            echo "::error::The registry did not say whether $image is published: run the job again later."
             exit 1
           fi
 
