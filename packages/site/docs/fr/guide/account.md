@@ -19,11 +19,11 @@ Dans l'onglet **Preferences**, le thème est celui de cet appareil ; la langue e
 
 L'onglet **Shortcuts** liste les touches qui font la même chose que les boutons, comme `N` pour ajouter une dépense dans un groupe ; `?` l'ouvre. Un bouton montre aussi sa touche dans son infobulle, et une recherche dans son champ.
 
-Une touche ne fait rien pendant que vous écrivez dans un champ ou qu'un dialogue couvre la page. `Ctrl` + `Entrée`, ou `⌘` + `Entrée` sur un Mac, envoie le formulaire que vous remplissez, depuis n'importe lequel de ses champs.
+Les touches d'une page ne font rien pendant que vous écrivez dans un champ ou qu'un dialogue la couvre. Le détail d'une dépense a les siennes : `E`, `D` et `Suppr`. `Ctrl` + `Entrée`, ou `⌘` + `Entrée` sur un Mac, envoie le formulaire que vous remplissez, depuis n'importe lequel de ses champs.
 
 **Keyboard shortcuts**, dans le même onglet, les désactive tous sur cet appareil. Dans Firefox, `/` ouvre alors de nouveau la recherche rapide du navigateur. Un lecteur d'écran garde la plupart des touches pour lui pendant qu'il parcourt une page : avec NVDA, `NVDA` + `Maj` + `Espace` les donne à spendid.
 
-Un écran tactile ne montre ni l'onglet ni les touches, mais les raccourcis fonctionnent avec un clavier branché dessus.
+Un écran tactile ne montre ni l'onglet ni les touches, mais les raccourcis fonctionnent avec un clavier branché dessus, sauf `?`, qui n'a pas d'onglet à ouvrir.
 
 ## Changer votre mot de passe
 
