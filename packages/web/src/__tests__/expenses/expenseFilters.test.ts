@@ -22,7 +22,7 @@ import { ANA, BEN, CHLOE, expenseOf, reimbursementOf, RESTAURANT } from "../supp
 const TRANSPORT: Category = { ...RESTAURANT, id: "01900000-0000-7000-8000-cccc00000002", name: "Transport" };
 const TODAY = "2026-03-31";
 
-const dinner = expenseOf(1, { title: "Dîner au port", description: "Last evening", date: "2026-03-10" });
+const dinner = expenseOf(1, { title: "Dîner au port", description: "Last evening at Léo’s", date: "2026-03-10" });
 const fuel = expenseOf(2, {
   title: "Fuel",
   date: "2026-02-28",
@@ -60,6 +60,7 @@ describe("search of the expenses", () => {
   test.each([
     ["the title, whatever its accents and its case", "DINER", [dinner]],
     ["the description", "evening", [dinner]],
+    ["a curly apostrophe from a straight one", "leo's", [dinner]],
     ["a payer", "chloe", [fuel]],
     ["the category", "transp", [fuel]],
     ["the reimbursements", "reimbursement", [paidBack]],
@@ -183,6 +184,10 @@ describe("address of the list", () => {
 
     expect(readExpenseListState(query)).toEqual({ filters: NO_EXPENSE_FILTERS, sort: undefined });
     expect(readExpenseListState({ period: "custom", since: "2026-02-31" }).filters.since).toBe("");
+  });
+
+  test("reads a value given twice as one", () => {
+    expect(readExpenseListState({ category: "none,none" }).filters.categories).toEqual([NO_CATEGORY]);
   });
 
   test("keeps only the filters and the order from one section to another", () => {

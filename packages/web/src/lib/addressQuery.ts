@@ -12,9 +12,9 @@ export function valueOf(query: LocationQuery, parameter: string): string {
   return (Array.isArray(value) ? value[0] : value) ?? "";
 }
 
-/** The values of a query parameter that holds a list, as {@link listValue} writes it. */
+/** The values of a query parameter that holds a list, as {@link listValue} writes it, each once. */
 export function valuesOf(query: LocationQuery, parameter: string): string[] {
-  return valueOf(query, parameter).split(LIST_SEPARATOR);
+  return [...new Set(valueOf(query, parameter).split(LIST_SEPARATOR))];
 }
 
 /** Writes a list as the value of a query parameter. */

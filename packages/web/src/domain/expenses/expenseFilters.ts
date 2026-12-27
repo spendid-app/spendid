@@ -191,15 +191,16 @@ export function createExpenseFilter(context: ExpenseFilterContext): ExpenseFilte
       .split(/\s+/u)
       .filter((word) => word !== "");
     const { since, until } = boundsOf(filters, today());
+    const chosen = new Set(filters.participants);
 
     return (expense) => {
-      const { date } = expense;
+      const { date, payers, shares } = expense;
 
       return (
         (since === "" || date >= since) &&
         (until === "" || date <= until) &&
         (filters.categories.length === 0 || filters.categories.includes(categoryKeyOf(expense))) &&
-        (filters.participants.length === 0 || filters.participants.some((id) => participantsOf(expense).has(id))) &&
+        (chosen.size === 0 || [...payers, ...shares].some(({ participantId }) => chosen.has(participantId))) &&
         words.every((word) => textOf(expense).includes(word))
       );
     };

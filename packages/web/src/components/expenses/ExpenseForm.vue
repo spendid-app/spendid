@@ -41,6 +41,7 @@
     offeredParticipants,
     type ExpenseFormTarget,
   } from "../../domain/expenses/expenseFormState";
+  import { NO_CATEGORY } from "../../domain/expenses/expenseFilters";
   import { expenseFormSchema } from "../../domain/expenses/schemas";
   import DateInput from "./DateInput.vue";
   import ParticipantSelect from "./ParticipantSelect.vue";
@@ -78,8 +79,6 @@
   const startsWithAmount = target.kind !== "edit" && !opensEmpty;
   const firstField = useFirstField({ onTouch: opensEmpty });
 
-  /** A value of the category select that stands for no category, as a select item cannot be empty. */
-  const NO_CATEGORY = "none";
   /** A row of a participant, as high with or without its input so that rows do not jump as the split changes. */
   const ROW_CLASS = "flex min-h-10 items-center gap-3";
   /** A heading of a part of the form, with the choice of how to fill it at its end, or below it when narrow. */
