@@ -4,6 +4,7 @@ import {
   dialog,
   editOpenExpense,
   expenseRow,
+  field,
   fillExpense,
   isPhone,
   openExpenseForm,
@@ -12,7 +13,7 @@ import {
   visitGroup,
 } from "../support/screens";
 import { expect, participantId, prepareGroup, test } from "../support/test";
-import { text } from "../support/text";
+import { countText, text } from "../support/text";
 
 async function openExpense(page: Page, title: string): Promise<void> {
   await page.getByRole("link", { name: title }).click();
@@ -135,4 +136,70 @@ test("a reimbursement is added by hand, from the menu of the additions", async (
   await saveExpense(form);
   await expect(expenseRow(page, "Cash")).toContainText("€12.30");
   await expect(expenseRow(page, "Cash")).toContainText(text("expense.reimbursement"));
+});
+
+test("the expenses are searched and filtered, and an expense that the filters hide is not lost", async ({ alice }) => {
+  const { page, api } = alice;
+  const group = await prepareGroup(alice, { title: "Lisbon" }, ["Bob"]);
+  const [alicesId, bobsId] = [participantId(group, "Alice"), participantId(group, "Bob")];
+  const rows = page.getByTestId("expense");
+
+  await api.addExpenses(group, [
+    { title: "Pastéis", amountMinor: 1000, payerId: alicesId, sharedBy: [alicesId], date: "2026-03-14" },
+    { title: "Tram", amountMinor: 300, payerId: bobsId, sharedBy: [bobsId], date: "2026-03-14" },
+    { title: "Museum", amountMinor: 2000, payerId: bobsId, sharedBy: [alicesId, bobsId], date: "2026-02-01" },
+  ]);
+  await visitGroup(page, group.id);
+  await expect(rows).toHaveCount(3);
+
+  await test.step("search without the accents, on the payers too", async () => {
+    await field(page, text("expenses.search")).fill("pasteis alice");
+    await expect(rows).toHaveText([/Pastéis/u]);
+    await field(page, text("expenses.search")).fill("");
+  });
+
+  await test.step("filter on a participant and on dates", async () => {
+    await page.getByRole("button", { name: text("filters.open"), exact: true }).click();
+    await dialog(page).getByRole("checkbox", { name: /^Bob/u }).click();
+    await dialog(page)
+      .getByRole("radio", { name: text("expenses.filters.periods.custom") })
+      .click();
+    await dialog(page).getByTestId("since").locator("[data-segment=year]").click();
+    await page.keyboard.type("2026");
+    await dialog(page).getByTestId("since").locator("[data-segment=month]").click();
+    await page.keyboard.type("03");
+    await dialog(page).getByTestId("since").locator("[data-segment=day]").click();
+    await page.keyboard.type("01");
+    await dialog(page)
+      .getByRole("button", { name: countText("expenses.filters.show", 1), exact: true })
+      .click();
+    await expect(rows).toHaveText([/Tram/u]);
+    await expect(page.getByRole("button", { name: text("filters.openActive", { count: 2 }) })).toBeVisible();
+  });
+
+  await test.step("keep the filters through an expense, a reload and another section", async () => {
+    await openExpense(page, "Tram");
+    await page.goBack();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.reload();
+    await expect(rows).toHaveText([/Tram/u]);
+    await page
+      .getByRole("navigation", { name: text("group.sections") })
+      .getByRole("link", { name: text("group.sectionNames.balance") })
+      .click();
+    await expect(page).toHaveURL(/\/balance\?/u);
+    await page.goBack();
+    await expect(rows).toHaveText([/Tram/u]);
+  });
+
+  await test.step("show an expense that they hide", async () => {
+    const form = await openExpenseForm(page);
+
+    await fillExpense(form, { title: "Old map", amount: "5", date: "2026-01-02" });
+    await saveExpense(form);
+    await expect(rows).toHaveText([/Tram/u]);
+    await page.getByRole("button", { name: text("toasts.expenseHidden.showAll") }).click();
+    await expect(rows).toHaveCount(4);
+    await expect(expenseRow(page, "Old map")).toBeVisible();
+  });
 });

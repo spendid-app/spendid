@@ -1,7 +1,8 @@
 import type { Page } from "playwright/test";
-import { dialog, expenseRow, fillExpense, shareRow, visitGroup } from "../support/screens";
+import { dialog, expenseRow, field, fillExpense, shareRow, visitGroup } from "../support/screens";
 import { expect, participantId, prepareGroup, test } from "../support/test";
 import type { Person, PreparedGroup } from "../support/test";
+import { text } from "../support/text";
 
 const EXPENSE_COUNT = 300;
 
@@ -59,6 +60,20 @@ test("hundreds of expenses scroll from the newest to the oldest, and Back return
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(expenseRow(page, "Expense 001")).toBeInViewport();
   await scrollTo(page, "Expense 300", -3000);
+});
+
+test("the search stays in sight down a long list, and shows what it finds from the top", async ({ alice }) => {
+  const { page } = alice;
+  const group = await prepareManyExpenses(alice);
+  const search = field(page, text("expenses.search"));
+
+  await visitGroup(page, group.id);
+  await expect(expenseRow(page, "Expense 300")).toBeVisible();
+  await scrollTo(page, "Expense 001", 3000);
+  await expect(search).toBeInViewport({ ratio: 1 });
+  await search.fill("expense 2");
+  await expect(expenseRow(page, "Expense 300")).toHaveCount(0);
+  await expect(expenseRow(page, "Expense 299")).toBeInViewport({ ratio: 1 });
 });
 
 test("the balances add up hundreds of expenses", async ({ alice }) => {

@@ -172,6 +172,21 @@ const MEMBER_SCREENS: readonly Screen<Content>[] = [
     },
   },
   {
+    name: "the filters of the expenses",
+    open: async (page, { group }) => {
+      await page.goto(`/groups/${group.id}/expenses?period=custom&since=2020-01-01`);
+      await page.getByRole("button", { name: text("filters.openActive", { count: 1 }) }).click();
+      await expect(dialog(page).getByTestId("custom-period")).toBeVisible();
+    },
+  },
+  {
+    name: "the expenses without any match",
+    open: async (page, { group }) => {
+      await page.goto(`/groups/${group.id}/expenses?q=nothing`);
+      await expect(page.getByTestId("no-match")).toBeVisible();
+    },
+  },
+  {
     name: "the form of an expense with errors",
     open: async (page, { group }) => {
       await page.goto(`/groups/${group.id}/expenses/new`);
