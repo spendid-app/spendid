@@ -24,7 +24,7 @@ export default defineConfig<ServerOptions>({
     navigationTimeout: TIMEOUTS_MS.navigation,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
-    // An animation in progress would mix colors, which the accessibility check reads.
+    // Nothing slides nor grows under a click. The fades remain: the accessibility check waits for their end.
     contextOptions: { reducedMotion: "reduce" },
   },
   projects: [

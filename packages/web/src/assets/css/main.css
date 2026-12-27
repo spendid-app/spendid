@@ -51,6 +51,28 @@ body {
   margin-right: 0 !important;
 }
 
+/* Nuxt UI turns the movements of its dialogs, menus and toasts into fades for someone who asks for less motion, except
+   these two: the archived groups that unfold, and a toast swiped away, to the right at `TOAST_POSITION`. */
+@media (prefers-reduced-motion: reduce) {
+  @keyframes collapsible-down {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes collapsible-up {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes toast-slide-right {
+    to {
+      opacity: 0;
+    }
+  }
+}
+
 /* The top row of the sidebar, of a group and of its panel: one height, so their separators form a single line. */
 @utility pane-header {
   @apply flex h-16 shrink-0 items-center border-b border-default;

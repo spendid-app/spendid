@@ -16,8 +16,22 @@ type AxeResults = Awaited<ReturnType<AxeBuilder["analyze"]>>;
 /** Rule with the elements that break it. */
 type Finding = { readonly rule: string; readonly help: string; readonly elements: readonly string[] };
 
-/** Prepares a check of the page, or of the open menu alone if there is one. */
+/** Counts the animations of the page that are going to end, asked in the page: a loading icon turns forever. */
+function countEndingAnimations(): number {
+  return document
+    .getAnimations()
+    .filter(({ playState, effect }) => playState === "running" && effect?.getComputedTiming().endTime !== Infinity)
+    .length;
+}
+
+/**
+ * Prepares a check of the page, or of the open menu alone if there is one.
+ *
+ * It waits for the animations to end: a dialog that fades in mixes its colors with those of the page behind it.
+ */
 async function buildCheck(page: Page): Promise<AxeBuilder> {
+  await expect.poll(async () => await page.evaluate(countEndingAnimations), "Animations in progress").toBe(0);
+
   const builder = new AxeBuilder({ page });
 
   return (await page.locator(OPEN_MENU).isVisible()) ? builder.include(OPEN_MENU) : builder;

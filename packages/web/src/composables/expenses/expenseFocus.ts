@@ -66,6 +66,17 @@ export function useListFocus(): () => ExpenseFocus | undefined {
 type Direction = 1 | -1;
 
 /**
+ * Puts the list at a position, where it stays.
+ *
+ * A scroll in progress, such as that of the Page Down key, would go on from there and take the row out of sight.
+ * Setting a position only shifts it: another smooth scroll takes its place, and this one has nowhere to go.
+ */
+function scrollTo(list: HTMLElement, top: number): void {
+  list.scrollTo({ top: list.scrollTop, behavior: "smooth" });
+  list.scrollTop = top;
+}
+
+/**
  * Lets the arrows go through the expenses, over the headings, and follows the one that has the focus.
  *
  * The arrows work while the focus is in the list or nowhere, and are left to the browser elsewhere: they scroll the
@@ -185,11 +196,7 @@ export function useExpenseFocus(options: ExpenseFocusOptions): ExpenseRowsFocus 
     const highest = item.start - focusTop.value;
     const lowest = Math.min(highest, item.end + roomBelow() - clientHeight);
 
-    if (scrollTop > highest) {
-      area.value.scrollTop = highest;
-    } else if (scrollTop < lowest) {
-      area.value.scrollTop = lowest;
-    }
+    scrollTo(area.value, Math.min(highest, Math.max(lowest, scrollTop)));
   }
 
   function focusRow(index: number): void {
@@ -206,7 +213,7 @@ export function useExpenseFocus(options: ExpenseFocusOptions): ExpenseRowsFocus 
 
     if (next < 0 && area.value !== null) {
       /* Shows the heading over the first expense. */
-      area.value.scrollTop = 0;
+      scrollTo(area.value, 0);
     } else {
       focusRow(next);
     }

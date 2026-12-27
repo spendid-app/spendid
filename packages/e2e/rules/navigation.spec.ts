@@ -1,5 +1,5 @@
 import type { Page } from "playwright/test";
-import { LAPTOP_WINDOW, UNKNOWN_ID } from "../support/config";
+import { LAPTOP_WINDOW, SERVER_INFO_REQUEST, UNKNOWN_ID } from "../support/config";
 import {
   dialog,
   editOpenExpense,
@@ -57,6 +57,25 @@ test("a laptop shows one section at a time, under tabs", async ({ alice }) => {
 
   await page.goBack();
   await expectSection(page, "participants");
+});
+
+/** How far the content of the window goes past its bottom, in CSS pixels, asked in the page. */
+function windowOverflow(): number {
+  return document.documentElement.scrollHeight - document.documentElement.clientHeight;
+}
+
+test("the banner of an outdated application leaves the whole shell in the window", async ({ alice }) => {
+  const { page } = alice;
+
+  await page.route(SERVER_INFO_REQUEST, async (route) => {
+    const response = await route.fetch();
+
+    await route.fulfill({ response, json: { ...(await response.json()), version: "999.0.0" } });
+  });
+  await page.goto("/");
+  await expect(page.getByRole("alert")).toContainText(text("errors.outdated"));
+  await expect(page.locator("[data-account-menu]")).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(windowOverflow)).toBe(0);
 });
 
 test("a visitor reads that an address does not exist, without having to sign in", async ({ page }) => {
