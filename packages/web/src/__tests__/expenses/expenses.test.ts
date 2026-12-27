@@ -18,7 +18,7 @@ import {
 } from "../support/shell";
 import { changesPage, entryIdOf } from "../support/sync";
 import { comeBackToWindow } from "../support/browser";
-import { menuItems, openMenu, pickInMenu, screen, type Found } from "../support/screen";
+import { itemLabel, menuItems, openMenu, pickInMenu, screen, type Found } from "../support/screen";
 import { toastText, toastTexts, untilToastOf } from "../support/toasts";
 import { serveMutations, TRIP, TRIP_URL, tripDatabase } from "../support/trip";
 
@@ -331,7 +331,7 @@ describe("menu of an expense of the table", () => {
   test("edits or duplicates the expense", async () => {
     const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, [taxi]);
     const links = (await openMenu(rowActions(wrapper, "Taxi"))).map((item) => [
-      item.textContent?.trim(),
+      itemLabel(item),
       item.getAttribute("href"),
     ]);
 
@@ -356,11 +356,7 @@ describe("menu of an expense of the table", () => {
     cell.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 10, clientY: 10 }));
 
     await vi.waitFor(() => {
-      expect(menuItems().map((item) => item.textContent?.trim())).toEqual([
-        enUS.expense.edit,
-        enUS.expense.duplicate,
-        enUS.expense.delete,
-      ]);
+      expect(menuItems().map(itemLabel)).toEqual([enUS.expense.edit, enUS.expense.duplicate, enUS.expense.delete]);
     });
   });
 
@@ -391,7 +387,7 @@ describe("menu of an expense card of a phone", () => {
 
     await wrapper.get('[data-test="expense"] a').trigger("contextmenu");
     await vi.waitFor(() => {
-      expect(menuItems().map((item) => item.textContent?.trim())).toEqual(labels);
+      expect(menuItems().map(itemLabel)).toEqual(labels);
     });
     menuItems()[2]?.click();
 
@@ -405,7 +401,7 @@ describe("menu of an expense card of a phone", () => {
     await card.trigger("pointerdown", { pointerType: "touch" });
     await card.trigger("contextmenu");
     await vi.waitFor(() => {
-      expect(menuItems().map((item) => item.textContent?.trim())).toEqual(labels);
+      expect(menuItems().map(itemLabel)).toEqual(labels);
     });
     await card.trigger("click", { button: 0 });
     await flushPromises();
@@ -415,15 +411,50 @@ describe("menu of an expense card of a phone", () => {
 });
 
 /** A button of the row of an expense, which the row shows where it is wide enough. */
-function rowButton(wrapper: VueWrapper, title: string, action: string): Found {
+function rowButton(wrapper: VueWrapper, title: string, action: string): Found<HTMLElement> {
   const row = wrapper.findAll('[data-test="expense"]').find((line) => line.text().includes(title));
 
   if (row === undefined) {
     throw new Error(`No row shows "${title}".`);
   }
 
-  return row.get(`[data-test="expense-${action}"]`);
+  return row.get<HTMLElement>(`[data-test="expense-${action}"]`);
 }
+
+/** Presses the down arrow on an element. */
+function pressDown(target: Element): KeyboardEvent {
+  const event = new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true });
+  target.dispatchEvent(event);
+
+  return event;
+}
+
+describe("arrows of the keyboard", () => {
+  const expenses = Array.from({ length: 10 }, (_, index) => expenseOf(index + 1));
+
+  test("go to an expense from the page, and stay to the panel of the group once it has the focus", async () => {
+    const { wrapper } = await openTrip(WIDTHS.large, EXPENSES_PATH, expenses);
+    const tab = wrapper.get<HTMLElement>("[data-panel-collapsed] a").element;
+
+    tab.focus();
+    expect(pressDown(tab).defaultPrevented).toBe(false);
+    expect(document.activeElement).toBe(tab);
+
+    tab.blur();
+    pressDown(document.body);
+    expect(document.activeElement?.closest('[data-test="expense"]')).not.toBeNull();
+  });
+
+  test("go from the search to an expense it found", async () => {
+    const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, expenses);
+    const search = wrapper.get<HTMLElement>('input[type="search"]').element;
+
+    search.focus();
+    pressDown(search);
+
+    expect(document.activeElement?.closest('[data-test="expense"]')).not.toBeNull();
+  });
+});
 
 describe("buttons of an expense of the table", () => {
   const taxi = expenseOf(1, { title: "Taxi" });
@@ -470,6 +501,20 @@ describe("deleting an expense", () => {
     });
     expect(router.currentRoute.value.path).toBe(EXPENSES_PATH);
     expect(rowTexts(wrapper).some((text) => text.includes("Taxi"))).toBe(false);
+  });
+
+  test("gives the focus of the deleted row to the expense beside it", async () => {
+    const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, [taxi, museum]);
+    serveMutations(server);
+    const remove = rowButton(wrapper, "Taxi", "delete");
+
+    remove.element.focus();
+    await remove.trigger("click");
+    (await confirmButton()).click();
+
+    await vi.waitFor(() => {
+      expect(document.activeElement?.closest('[data-test="expense"]')?.textContent).toContain("Museum");
+    });
   });
 
   test("sends the deletion once confirmed, and returns to the list without the expense", async () => {

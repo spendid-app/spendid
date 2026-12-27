@@ -17,6 +17,15 @@ interface EntryRow {
 /** A row of the list of expenses. */
 export type ExpenseListRow = PeriodRow | EntryRow;
 
+/** Tells a row of the list from the others, `""` for none. */
+export function expenseRowKey(row: ExpenseListRow | undefined): string {
+  if (row === undefined) {
+    return "";
+  }
+
+  return row.kind === "period" ? row.first : row.expense.id;
+}
+
 /** The expenses of a period. */
 interface PeriodGroup {
   readonly period: ExpensePeriod;

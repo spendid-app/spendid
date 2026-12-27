@@ -26,6 +26,8 @@ Choisissez une dépense pour ouvrir, dans une fenêtre au-dessus de la liste, sa
 
 Sur un grand écran, le bout d'une ligne propose de modifier, dupliquer ou supprimer la dépense : un bouton pour chaque action quand la liste est assez large, et un menu **⋯** sinon. Un clic droit ou un appui long sur une ligne, ou sur une tuile de téléphone, ouvre le même menu.
 
+Au clavier, `↓` et `↑` passent d'une dépense à l'autre, et `↓` dans la recherche va à la première dépense trouvée. Sur la dépense qui a le focus, `Entrée` l'ouvre, `E` la modifie, `D` la duplique et `Suppr` la supprime, après la même confirmation. Ces touches ne font rien à une dépense sortie de l'écran : les flèches repartent alors de celles qui sont affichées.
+
 ## Ajouter ou modifier une dépense
 
 **Add an expense**, dans l'en-tête du groupe, ouvre le formulaire dans une fenêtre au-dessus de la page, et la flèche à côté propose **Add a reimbursement**. Sur un téléphone, le bouton flottant **+** propose les deux ; **Edit** et **Duplicate** l'ouvrent rempli avec une dépense, un duplicata étant daté du jour.

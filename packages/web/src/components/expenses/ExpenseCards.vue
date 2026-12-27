@@ -1,16 +1,15 @@
 <script setup lang="ts">
   import type { ContextMenuItem } from "@nuxt/ui";
   import UContextMenu from "@nuxt/ui/components/ContextMenu.vue";
-  import type { Expense } from "@spendid/client";
   import { shallowRef, useTemplateRef } from "vue";
   import { Translation, useI18n } from "vue-i18n";
   import { RouterLink } from "vue-router";
   import { useExpenseActions } from "../../composables/expenses/expenseActions";
-  import { useExpenseWrites } from "../../composables/expenses/expenseWrites";
+  import { useExpenseDeletion } from "../../composables/expenses/expenseDeletion";
   import { useExpenseRows } from "../../composables/expenses/expenseRows";
   import { useGroupTexts } from "../../composables/groups/groupTexts";
   import { useLongPressMenu } from "../../composables/shell/longPressMenu";
-  import { EXPENSE_FILTER_BAR_HEIGHT, EXPENSE_ROW_HEIGHTS, FOCUSED_ROW_GAP } from "../../config/expenses";
+  import { EXPENSE_FILTER_BAR_HEIGHT, EXPENSE_ROW_HEIGHTS } from "../../config/expenses";
   import { formatCalendarDate } from "../../lib/dates";
   import type { ExpenseListRow } from "../../domain/expenses/expenseList";
   import { expenseLocation } from "../../router/names";
@@ -31,7 +30,8 @@
   const { t, locale } = useI18n();
   const { payersOf, categoryOf, kindOf, amountText } = useGroupTexts(() => view);
   const list = useTemplateRef("list");
-  const { drawn, heightBefore, heightAfter, measure, periodText, stuckPeriod } = useExpenseRows({
+  const { drawn, heightBefore, heightAfter, measure, periodText, stuckPeriod, focus, focusTop } = useExpenseRows({
+    root: list,
     list,
     stuckHeading: useTemplateRef("stuck"),
     stickAt: EXPENSE_FILTER_BAR_HEIGHT,
@@ -41,11 +41,17 @@
   });
 
   /** The group the list was opened in, which a deletion under way still writes into once the list is left. */
-  const { remove: removeExpense } = useExpenseWrites(view.group.id);
-  /** The expense whose deletion waits for a confirmation. */
-  const deleting = shallowRef<Expense>();
-  const { menuOf } = useExpenseActions(view.group.id, (expense) => {
-    deleting.value = expense;
+  const groupId = view.group.id;
+  const {
+    deleting,
+    ask: askToDelete,
+    remove: removeExpense,
+    onClosed: onDeletionClosed,
+  } = useExpenseDeletion(groupId, () => focus);
+  const { menuOf } = useExpenseActions({
+    groupId,
+    askToDelete,
+    focusedExpense: focus.focusedExpense,
   });
 
   /** Items of the menu that a right click or a long press opens, for the card it was made on. */
@@ -82,23 +88,18 @@
   /** The heading of the period at the top stays under the bar of the filters. */
   const STUCK_STYLE = { top: `${EXPENSE_FILTER_BAR_HEIGHT}px` };
 
-  /** How far from the top the focus brings a card, clear of the bar and the heading of the period. */
-  const FOCUS_TOP = `${EXPENSE_FILTER_BAR_HEIGHT + EXPENSE_ROW_HEIGHTS.cards.period + FOCUSED_ROW_GAP}px`;
-
   /** The line under a card but the last one. */
   const CARD_LINE =
     "after:pointer-events-none after:absolute after:inset-x-2 after:bottom-0 after:h-px after:bg-(--ui-border)/60";
-
-  async function confirmDeletion(expenseId: string): Promise<void> {
-    await removeExpense(expenseId);
-  }
 </script>
 
 <template>
   <UContextMenu :items="contextItems" :external-icon="false" @update:open="onMenuToggle">
     <div
       ref="list"
-      :style="{ '--focus-top': FOCUS_TOP, paddingTop: `${heightBefore}px`, paddingBottom: `${heightAfter}px` }"
+      tabindex="-1"
+      class="outline-none"
+      :style="{ '--focus-top': focusTop, paddingTop: `${heightBefore}px`, paddingBottom: `${heightAfter}px` }"
       @contextmenu.capture="prepareMenu"
       @pointerdown.capture="onPointerdown"
       @keydown.capture="onKey"
@@ -167,5 +168,10 @@
       </ul>
     </div>
   </UContextMenu>
-  <ExpenseDeleteModal :expense="deleting" @confirm="confirmDeletion" @close="deleting = undefined" />
+  <ExpenseDeleteModal
+    :expense="deleting"
+    @confirm="removeExpense"
+    @close="deleting = undefined"
+    @close-auto-focus="onDeletionClosed"
+  />
 </template>

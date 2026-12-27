@@ -1,6 +1,10 @@
 import { describe, expect, test } from "vitest";
 import { createRowSlots } from "../../lib/rowSlots";
 
+function isDinner(id: string): boolean {
+  return id === "dinner";
+}
+
 describe("createRowSlots", () => {
   test("keeps the element of a row that stays", () => {
     const slotsOf = createRowSlots();
@@ -44,5 +48,12 @@ describe("createRowSlots", () => {
     ]);
 
     expect(new Set(slots).size).toBe(2);
+  });
+
+  test("never hands on the element of a row that had the focus, which a dialog that closes may give the focus back to", () => {
+    const slotsOf = createRowSlots();
+    const [dinner] = slotsOf([{ id: "dinner", kind: "expense" }], isDinner);
+
+    expect(slotsOf([{ id: "taxi", kind: "expense" }], isDinner)).not.toEqual([dinner]);
   });
 });

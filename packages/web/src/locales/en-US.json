@@ -780,7 +780,7 @@
     "places": {
       "everywhere": "Everywhere",
       "group": "In a group",
-      "expense": "On an open expense"
+      "expense": "On the expenses"
     },
     "actions": {
       "search": "Search",
@@ -789,7 +789,9 @@
       "show": "Show the shortcuts",
       "submitForm": "Send the form",
       "groupSettings": "Settings of the group",
-      "panel": "Collapse or expand the panel"
+      "panel": "Collapse or expand the panel",
+      "nextExpense": "Next expense",
+      "previousExpense": "Previous expense"
     },
     "keys": {
       "delete": "Del"

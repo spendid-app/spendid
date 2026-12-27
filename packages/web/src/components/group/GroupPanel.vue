@@ -142,7 +142,8 @@
           </RouterLink>
         </nav>
       </div>
-      <div v-if="!collapsed" class="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <!-- Takes the focus of a click, so that the arrows then scroll the panel rather than go through the expenses. -->
+      <div v-if="!collapsed" tabindex="-1" class="flex min-h-0 flex-1 flex-col overflow-y-auto outline-none">
         <GroupSectionContent :section="tab" :view="view" />
       </div>
     </aside>

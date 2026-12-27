@@ -4,21 +4,16 @@
   import UDropdownMenu from "@nuxt/ui/components/DropdownMenu.vue";
   import UTooltip from "@nuxt/ui/components/Tooltip.vue";
   import type { Expense } from "@spendid/client";
-  import { shallowRef, useTemplateRef } from "vue";
+  import { computed, shallowRef, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { RouterLink } from "vue-router";
   import { useExpenseActions } from "../../composables/expenses/expenseActions";
-  import { useExpenseWrites } from "../../composables/expenses/expenseWrites";
+  import { useExpenseDeletion } from "../../composables/expenses/expenseDeletion";
   import { useExpenseRows } from "../../composables/expenses/expenseRows";
   import { EXPENSE_COLUMNS, useExpenseTooltips } from "../../composables/expenses/expenseTooltips";
   import { useGroupTexts } from "../../composables/groups/groupTexts";
   import { useSharedTooltip, type TooltipSubject } from "../../composables/shell/sharedTooltip";
-  import {
-    EXPENSE_FILTER_BAR_HEIGHT,
-    EXPENSE_ROW_HEIGHTS,
-    EXPENSE_TABLE_HEADER_HEIGHT,
-    FOCUSED_ROW_GAP,
-  } from "../../config/expenses";
+  import { EXPENSE_FILTER_BAR_HEIGHT, EXPENSE_ROW_HEIGHTS, EXPENSE_TABLE_HEADER_HEIGHT } from "../../config/expenses";
   import { formatCalendarDate } from "../../lib/dates";
   import { iconDrawing } from "../../lib/iconDrawings";
   import type { ExpenseListRow } from "../../domain/expenses/expenseList";
@@ -52,7 +47,8 @@
   const list = useTemplateRef("list");
   /** Where the heading of the period stays: under the bar of the filters and the header of the table. */
   const STUCK_TOP = EXPENSE_FILTER_BAR_HEIGHT + EXPENSE_TABLE_HEADER_HEIGHT;
-  const { drawn, heightBefore, heightAfter, measure, periodText, stuckPeriod } = useExpenseRows({
+  const { drawn, heightBefore, heightAfter, measure, periodText, stuckPeriod, focus, focusTop } = useExpenseRows({
+    root: useTemplateRef("root"),
     list,
     stuckHeading: useTemplateRef("stuck"),
     stickAt: STUCK_TOP,
@@ -63,15 +59,20 @@
 
   /** The group the list was opened in, which a deletion under way still writes into once the list is left. */
   const groupId = view.group.id;
-  const { remove: removeExpense } = useExpenseWrites(groupId);
-  /** The expense whose deletion waits for a confirmation. */
-  const deleting = shallowRef<Expense>();
+  const {
+    deleting,
+    ask: askToDelete,
+    remove: removeExpense,
+    onClosed: onDeletionClosed,
+  } = useExpenseDeletion(groupId, () => focus);
   const {
     actions,
     run: runAction,
     menuOf,
-  } = useExpenseActions(groupId, (expense) => {
-    deleting.value = expense;
+  } = useExpenseActions({
+    groupId,
+    askToDelete,
+    focusedExpense: focus.focusedExpense,
   });
 
   /** The icons of the buttons of the rows: an icon component in each row would make the list scroll slower. */
@@ -153,6 +154,15 @@
 
   const tooltipOf = useExpenseTooltips(() => view);
 
+  /** The key that does the same as a button of a row, only on the row with the focus: it acts on that one. */
+  function keysOfButton(button: HTMLElement): string[] | undefined {
+    const row = button.closest("tr");
+
+    return row?.contains(document.activeElement) === true
+      ? actions.value.find(({ key }) => key === button.dataset["action"])?.hint?.keys
+      : undefined;
+  }
+
   /** What the pointer rests on: a button, which names itself, or a cell, which says what it cuts or leaves out. */
   function tooltipSubjectOf(target: Element, clientX: number | undefined): TooltipSubject | undefined {
     const named = target.closest<HTMLElement>("[data-tooltip]");
@@ -160,7 +170,7 @@
     if (named !== null) {
       const text = named.dataset["tooltip"];
 
-      return text === undefined ? undefined : { anchor: named, text };
+      return text === undefined ? undefined : { anchor: named, text, keys: keysOfButton(named) };
     }
 
     const row = target.closest<HTMLTableRowElement>('tr[data-test="expense"]');
@@ -193,10 +203,6 @@
     if (!open) {
       hideTooltip();
     }
-  }
-
-  async function confirmDeletion(expenseId: string): Promise<void> {
-    await removeExpense(expenseId);
   }
 
   const COLUMN_COUNT = EXPENSE_COLUMNS.length;
@@ -232,7 +238,7 @@
    *
    * On what takes the focus, not as a padding of the scroll area: the search, in the bar, would then scroll the list.
    */
-  const FOCUS_STYLE = { "--focus-top": `${STUCK_TOP + EXPENSE_ROW_HEIGHTS.table.period + FOCUSED_ROW_GAP}px` };
+  const focusStyle = computed(() => ({ "--focus-top": focusTop.value }));
   /** The header of the table stays under the bar of the filters. */
   const HEADER_STYLE = { top: `${EXPENSE_FILTER_BAR_HEIGHT}px` };
 
@@ -281,8 +287,10 @@
   <!-- Fixed columns, sized by the header: the widths would otherwise change with the rows that the scroll draws. -->
   <UContextMenu :items="contextItems" :external-icon="false">
     <div
-      class="@container w-full"
-      :style="FOCUS_STYLE"
+      ref="root"
+      tabindex="-1"
+      class="@container w-full outline-none"
+      :style="focusStyle"
       @contextmenu.capture="prepareMenu"
       @pointerdown.capture="onPointerdown"
       @pointermove="onPointerMove"
@@ -447,7 +455,9 @@
                     :key="action.key"
                     type="button"
                     :aria-label="action.label"
+                    :aria-keyshortcuts="action.hint?.ariaKeys"
                     :data-tooltip="action.label"
+                    :data-action="action.key"
                     :class="[ICON_BUTTON, action.destructive ? DESTRUCTIVE_BUTTON : NEUTRAL_BUTTON]"
                     :data-test="`expense-${action.key}`"
                     @click="runAction(action.key, row.expense)"
@@ -504,10 +514,16 @@
     :open="true"
     :content="{ side: 'top' }"
     :text="tooltip.text"
+    :kbds="tooltip.keys"
     :ui="TOOLTIP_UI"
     @update:open="onTooltipOpenChange"
   >
     <span aria-hidden="true" class="pointer-events-none fixed" :style="tooltip.place" />
   </UTooltip>
-  <ExpenseDeleteModal :expense="deleting" @confirm="confirmDeletion" @close="deleting = undefined" />
+  <ExpenseDeleteModal
+    :expense="deleting"
+    @confirm="removeExpense"
+    @close="deleting = undefined"
+    @close-auto-focus="onDeletionClosed"
+  />
 </template>

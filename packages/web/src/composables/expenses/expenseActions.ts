@@ -3,7 +3,9 @@ import type { Expense } from "@spendid/client";
 import { computed, type ComputedRef } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter, type RouteLocationRaw } from "vue-router";
+import { useShortcutHints, useShortcuts, type ShortcutHint } from "../shell/shortcuts";
 import { appIcons } from "../../config/icons";
+import type { ShortcutName } from "../../config/shortcuts";
 import { expenseDuplicateLocation, expenseEditLocation } from "../../router/names";
 
 /** Something to do with an expense. */
@@ -16,6 +18,8 @@ interface ExpenseAction {
   icon: string;
   /** It destroys something, and shows so. */
   destructive: boolean;
+  /** How its shortcut shows, `undefined` where it does not. */
+  hint: ShortcutHint | undefined;
 }
 
 /** What the menu of an expense offers, in groups that it separates. */
@@ -29,15 +33,48 @@ interface ExpenseActions {
   menuOf: (expense: Expense) => ExpenseMenu;
 }
 
-/** Gives the actions on an expense of the list: edit or duplicate it, or ask to delete it. */
-export function useExpenseActions(groupId: string, askToDelete: (expense: Expense) => void): ExpenseActions {
+interface ExpenseActionsOptions {
+  groupId: string;
+  askToDelete: (expense: Expense) => void;
+  /** The expense that has the focus, on which the shortcuts act. */
+  focusedExpense: () => Expense | undefined;
+}
+
+/** The shortcut of each action. */
+const ACTION_SHORTCUTS = {
+  edit: "editExpense",
+  duplicate: "duplicateExpense",
+  delete: "deleteExpense",
+} as const satisfies Record<ExpenseActionKey, ShortcutName>;
+
+/** Gives the actions on an expense of the list, with their shortcuts: edit or duplicate it, or ask to delete it. */
+export function useExpenseActions({ groupId, askToDelete, focusedExpense }: ExpenseActionsOptions): ExpenseActions {
   const { t } = useI18n();
   const router = useRouter();
+  const hintOf = useShortcutHints();
 
   const actions = computed((): ExpenseAction[] => [
-    { key: "edit", label: t("expense.edit"), icon: appIcons.editExpense, destructive: false },
-    { key: "duplicate", label: t("expense.duplicate"), icon: appIcons.duplicateExpense, destructive: false },
-    { key: "delete", label: t("expense.delete"), icon: appIcons.deleteExpense, destructive: true },
+    {
+      key: "edit",
+      label: t("expense.edit"),
+      icon: appIcons.editExpense,
+      destructive: false,
+      hint: hintOf(ACTION_SHORTCUTS.edit),
+    },
+    {
+      key: "duplicate",
+      label: t("expense.duplicate"),
+      icon: appIcons.duplicateExpense,
+      destructive: false,
+      hint: hintOf(ACTION_SHORTCUTS.duplicate),
+    },
+    {
+      key: "delete",
+      label: t("expense.delete"),
+      icon: appIcons.deleteExpense,
+      destructive: true,
+      hint: hintOf(ACTION_SHORTCUTS.delete),
+    },
   ]);
 
   /** The screen that editing or duplicating an expense opens. */
@@ -55,12 +92,37 @@ export function useExpenseActions(groupId: string, askToDelete: (expense: Expens
     await router.push(screenOf(key, expense));
   }
 
-  function menuItemOf({ key, label, icon, destructive }: ExpenseAction, expense: Expense): DropdownMenuItem {
+  function runOnFocused(key: ExpenseActionKey): void {
+    const expense = focusedExpense();
+
+    if (expense !== undefined) {
+      void run(key, expense);
+    }
+  }
+
+  useShortcuts(
+    {
+      [ACTION_SHORTCUTS.edit]: () => runOnFocused("edit"),
+      [ACTION_SHORTCUTS.duplicate]: () => runOnFocused("duplicate"),
+      [ACTION_SHORTCUTS.delete]: () => runOnFocused("delete"),
+    },
+    { when: () => focusedExpense() !== undefined },
+  );
+
+  function menuItemOf({ key, label, icon, destructive, hint }: ExpenseAction, expense: Expense): DropdownMenuItem {
+    const kbds = hint?.keys ?? [];
+
     if (key === "delete") {
-      return { label, icon, color: destructive ? "error" : undefined, onSelect: (): void => askToDelete(expense) };
+      return {
+        label,
+        icon,
+        kbds,
+        color: destructive ? "error" : undefined,
+        onSelect: (): void => askToDelete(expense),
+      };
     }
 
-    return { label, icon, to: screenOf(key, expense) };
+    return { label, icon, kbds, to: screenOf(key, expense) };
   }
 
   return {

@@ -19,7 +19,7 @@ In the **Preferences** tab, the theme is that of this device; the language is al
 
 The **Shortcuts** tab lists the keys that do the same as the buttons, such as `N` to add an expense in a group; `?` opens it. A button also shows its key in its tooltip, and a search shows it in its field.
 
-The keys of a page do nothing while you type in a field or while a dialog covers it. The detail of an expense has its own: `E`, `D` and `Delete`. `Ctrl` + `Enter`, or `⌘` + `Enter` on a Mac, sends the form you are filling, from any of its fields.
+The keys of a page do nothing while you type in a field or while a dialog covers it. The arrows go through [the expenses of a group](./expenses.md), where `E`, `D` and `Delete` act on the one that has the focus, as they do on an open expense. `Ctrl` + `Enter`, or `⌘` + `Enter` on a Mac, sends the form you are filling, from any of its fields.
 
 **Keyboard shortcuts**, in the same tab, turns all of them off on this device. In Firefox, `/` then opens the quick search of the browser again. A screen reader keeps most keys for itself while it browses a page: with NVDA, `NVDA` + `Shift` + `Space` gives them to spendid.
 
