@@ -9,7 +9,7 @@
   import URadioGroup from "@nuxt/ui/components/RadioGroup.vue";
   import USelect from "@nuxt/ui/components/Select.vue";
   import UTextarea from "@nuxt/ui/components/Textarea.vue";
-  import type { Expense } from "@spendid/client";
+  import type { Expense, ExpenseInput } from "@spendid/client";
   import { getCurrencyExponent } from "@spendid/core";
   import { DESCRIPTION_LENGTH, EXPENSE_TITLE_LENGTH, SPLIT_METHODS, type SplitMethod } from "@spendid/shared";
   import { computed, nextTick, reactive, shallowRef, useTemplateRef, watch } from "vue";
@@ -63,7 +63,7 @@
   }
 
   const { view, target, source } = defineProps<ExpenseFormProps>();
-  const emit = defineEmits<{ saved: [expenseId: string]; cancel: [] }>();
+  const emit = defineEmits<{ saved: [expense: ExpenseInput]; cancel: [] }>();
 
   const { t, locale } = useI18n();
   /** The group the form was opened in, which a save under way still writes into once the form is closed. */
@@ -324,7 +324,7 @@
     saving.value = false;
 
     if (saved) {
-      emit("saved", values.entityId);
+      emit("saved", values.expense);
     }
   }
 </script>

@@ -15,7 +15,8 @@ import {
   WIDTHS,
   type MountedShell,
 } from "../support/shell";
-import { TRIP, tripDatabase } from "../support/trip";
+import { pressToastAction, toastElements, untilToastOf } from "../support/toasts";
+import { serveMutations, TRIP, tripDatabase } from "../support/trip";
 
 const server = useMockedApi();
 useCleanBrowser();
@@ -169,5 +170,43 @@ describe("list that no expense matches", () => {
 
     await suggestions[0]?.trigger("click");
     await untilTitlesAre(wrapper, ["Fuel"]);
+  });
+});
+
+/** Adds an expense from the form over the list. */
+async function add(wrapper: VueWrapper, title: string): Promise<void> {
+  await wrapper.get('[data-test="add-expense"]').trigger("click");
+  const input = await vi.waitFor(() => screen().get('input[name="title"]'));
+  await input.setValue(title);
+  await screen().get('input[name="amount"]').setValue("12");
+  await screen().get("form").trigger("submit");
+  await flushPromises();
+}
+
+describe("expense saved while the list is filtered", () => {
+  test("says that the filters hide it, and shows it with every other one on demand", async () => {
+    const { wrapper, router } = await openTrip(`${EXPENSES_PATH}?q=fuel`);
+    serveMutations(server);
+
+    await add(wrapper, "Museum");
+    const toast = await untilToastOf("info");
+    expect(toast.textContent).toContain(enUS.toasts.expenseHidden.title);
+
+    pressToastAction(toast, enUS.toasts.expenseHidden.showAll);
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.fullPath).toBe(EXPENSES_PATH);
+      expect(titles(wrapper)).toContain("Museum");
+      expect(titles(wrapper)).toHaveLength(4);
+    });
+  });
+
+  test("says nothing when the list shows it", async () => {
+    const { wrapper } = await openTrip(`${EXPENSES_PATH}?q=mus`);
+    serveMutations(server);
+
+    await add(wrapper, "Museum");
+
+    await untilTitlesAre(wrapper, ["Museum"]);
+    expect(toastElements()).toEqual([]);
   });
 });
