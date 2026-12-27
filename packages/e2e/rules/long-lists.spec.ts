@@ -62,6 +62,20 @@ test("hundreds of expenses scroll from the newest to the oldest, and Back return
   await scrollTo(page, "Expense 300", -3000);
 });
 
+/** Whether nothing covers what has the focus, asked in the page. */
+function isFocusedOnTop(): boolean {
+  const focused = document.activeElement;
+
+  if (focused === null) {
+    return false;
+  }
+
+  const { left, top, height } = focused.getBoundingClientRect();
+  const drawn = document.elementFromPoint(left + 2, top + height / 2);
+
+  return drawn !== null && (focused.contains(drawn) || drawn.contains(focused));
+}
+
 test("the search stays in sight down a long list, and shows what it finds from the top", async ({ alice }) => {
   const { page } = alice;
   const group = await prepareManyExpenses(alice);
@@ -71,9 +85,31 @@ test("the search stays in sight down a long list, and shows what it finds from t
   await expect(expenseRow(page, "Expense 300")).toBeVisible();
   await scrollTo(page, "Expense 001", 3000);
   await expect(search).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("/");
+  await expect(search).toBeFocused();
+  await expect(expenseRow(page, "Expense 001")).toBeInViewport();
   await search.fill("expense 2");
   await expect(expenseRow(page, "Expense 300")).toHaveCount(0);
   await expect(expenseRow(page, "Expense 299")).toBeInViewport({ ratio: 1 });
+});
+
+test("a row that takes the focus on the way up is never under what stays at the top", async ({ alice }) => {
+  const { page } = alice;
+  const group = await prepareManyExpenses(alice);
+
+  await visitGroup(page, group.id);
+  await expect(expenseRow(page, "Expense 300")).toBeVisible();
+  await scrollTo(page, "Expense 200", 1000);
+  await expenseRow(page, "Expense 200").getByRole("link").focus();
+
+  for (let press = 0; press < 40; press += 1) {
+    await page.keyboard.press("Shift+Tab");
+    await expect
+      .poll(async () => await page.evaluate(isFocusedOnTop), {
+        message: `What has the focus after ${press + 1} presses.`,
+      })
+      .toBe(true);
+  }
 });
 
 test("the balances add up hundreds of expenses", async ({ alice }) => {

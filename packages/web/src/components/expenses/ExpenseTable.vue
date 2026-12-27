@@ -13,7 +13,12 @@
   import { EXPENSE_COLUMNS, useExpenseTooltips } from "../../composables/expenses/expenseTooltips";
   import { useGroupTexts } from "../../composables/groups/groupTexts";
   import { useSharedTooltip, type TooltipSubject } from "../../composables/shell/sharedTooltip";
-  import { EXPENSE_FILTER_BAR_HEIGHT, EXPENSE_ROW_HEIGHTS, EXPENSE_TABLE_HEADER_HEIGHT } from "../../config/expenses";
+  import {
+    EXPENSE_FILTER_BAR_HEIGHT,
+    EXPENSE_ROW_HEIGHTS,
+    EXPENSE_TABLE_HEADER_HEIGHT,
+    FOCUSED_ROW_GAP,
+  } from "../../config/expenses";
   import { formatCalendarDate } from "../../lib/dates";
   import { iconDrawing } from "../../lib/iconDrawings";
   import type { ExpenseListRow } from "../../domain/expenses/expenseList";
@@ -212,12 +217,19 @@
   /** The line under a row but the last one, lighter than the other lines of the interface. */
   const ROW_LINE = `${LINE} after:bg-(--ui-border)/60`;
   /** A button of a row, which shows only its icon and names itself in a tooltip. */
-  const ICON_BUTTON = "inline-flex rounded-md p-1 focus-visible:outline-2 focus-visible:outline-primary";
+  const ICON_BUTTON =
+    "inline-flex scroll-mt-(--focus-top) rounded-md p-1 focus-visible:outline-2 focus-visible:outline-primary";
   const NEUTRAL_BUTTON =
     "text-muted hover:bg-elevated hover:text-highlighted aria-expanded:bg-elevated aria-expanded:text-highlighted";
   /** A button that destroys something, in the color of errors. */
   const DESTRUCTIVE_BUTTON = "text-error hover:bg-error/10";
   const STUCK_STYLE = { top: `${STUCK_TOP}px` };
+  /**
+   * How far from the top the focus brings a row, clear of the bar, the header and the heading of the day.
+   *
+   * On what takes the focus, not as a padding of the scroll area: the search, in the bar, would then scroll the list.
+   */
+  const FOCUS_STYLE = { "--focus-top": `${STUCK_TOP + EXPENSE_ROW_HEIGHTS.table.day + FOCUSED_ROW_GAP}px` };
   /** The header of the table stays under the bar of the filters. */
   const HEADER_STYLE = { top: `${EXPENSE_FILTER_BAR_HEIGHT}px` };
 
@@ -267,6 +279,7 @@
   <UContextMenu :items="contextItems" :external-icon="false">
     <div
       class="@container w-full"
+      :style="FOCUS_STYLE"
       @contextmenu.capture="prepareMenu"
       @pointerdown.capture="onPointerdown"
       @pointermove="onPointerMove"
@@ -391,7 +404,7 @@
               <td :class="[CELL, index < rows.length - 1 && ROW_LINE]">
                 <RouterLink
                   :to="expenseLocation(view.group.id, row.expense.id)"
-                  class="font-semibold text-highlighted outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary"
+                  class="scroll-mt-(--focus-top) font-semibold text-highlighted outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary"
                 >
                   {{ row.expense.title }}
                 </RouterLink>
