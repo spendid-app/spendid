@@ -11,7 +11,6 @@ on:
         default: false
 
 env:
-  COMPOSE_FILE: docker/compose.minimal.yaml
   SERVER_URL: http://localhost:3000
   IMAGE: ghcr.io/${{ github.repository }}
   # Dependabot does not read it here: raise it by hand.
@@ -38,6 +37,9 @@ jobs:
           - variant: distroless
             target: runtime-distroless
             suffix: "-distroless"
+    # Not for the whole workflow: the commands of the installation pages must find the file that the page creates.
+    env:
+      COMPOSE_FILE: docker/compose.minimal.yaml
     outputs:
       default-amd64: ${{ steps.push.outputs.default-amd64 }}
       default-arm64: ${{ steps.push.outputs.default-arm64 }}
