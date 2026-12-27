@@ -16,24 +16,31 @@ Publishing cannot be undone: the migrations that the version contains are never 
    Verify (playbook `docs/dev/playbooks/check.md`) and have the PR merged.
 
 3. Check that the workflows of that commit are green on `main`: the publication runs the tests of the image and of the installation pages, not the rest of the suite.
-4. On GitHub, open "Releases", then "Draft a new release". Create the tag `vX.Y.Z` on `main`, use the version as the title and generate the notes. Say in them whether the files of `docker/` that an instance copies changed (Compose files, env files, backup script), as the update page of the site tells users to look for it.
-5. Publish the release. This creates the tag, which starts the workflow "Publish image". The release is visible some minutes before the image: do not announce it before step 6. Pushing the tag `vX.Y.Z` with Git starts the workflow too, without a release.
-6. Once the workflow is green, check that both architectures are published, for each variant:
+4. Push the tag on that commit, which starts the workflow "Publish image":
+
+   ```sh
+   git fetch origin
+   git tag vX.Y.Z <commit>
+   git push origin vX.Y.Z
+   ```
+
+5. Once the workflow is green, check that both architectures are published, for each variant:
 
    ```sh
    docker buildx imagetools inspect ghcr.io/spendid-app/spendid:X.Y.Z
    docker buildx imagetools inspect ghcr.io/spendid-app/spendid:X.Y.Z-distroless
    ```
 
-7. For the first version only: if GitHub created the package as private, make it public in its settings; this cannot be undone. Then run `docker logout ghcr.io` and the commands of step 6 again: they must work without an account.
+6. For the first version only: if GitHub created the package as private, make it public in its settings; this cannot be undone. Then run `docker logout ghcr.io` and the commands of step 5 again: they must work without an account.
+7. Publish the release, last, so that it never announces an image that does not exist. On GitHub, open "Releases", then "Draft a new release". Choose the existing tag `vX.Y.Z`, use the version as the title and generate the notes. Say in them whether the files of `docker/` that an instance copies changed (Compose files, env files, backup script), as the update page of the site tells users to look for it.
 
 ## When the workflow fails
 
 The image has no tag until every test passed, so users see nothing of a failed run.
 
-- **The job "The version can be published" fails**: the tag is wrong. While no image is published under it, delete the release and the tag, fix the cause, then start again from step 4.
+- **The job "The version can be published" fails**: its message gives the reason. If the registry did not answer, use "Re-run failed jobs" later. Otherwise the tag is wrong: while no image is published under it, delete the tag, fix the cause, then start again from step 4.
 - **Another job fails for a passing reason** (network, registry): use "Re-run failed jobs". "Re-run all jobs" refuses a version whose image is already tagged.
-- **The code is at fault**: fix it on `main`. While no image is published under the version, delete the release and the tag, then publish the same version again. Otherwise publish the next patch version.
+- **The code is at fault**: fix it on `main`. While no image is published under the version, delete the tag, then publish the same version again. Otherwise publish the next patch version.
 
 ## Done when
 
