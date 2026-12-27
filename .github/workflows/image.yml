@@ -1,7 +1,7 @@
 name: Image
 
-# Builds and tests the server image, then publishes the images it tested when the caller asks for it. It sets no
-# permissions: the token has those of the job that calls it, so only a caller that grants `packages: write` can publish.
+# Builds and tests the server image, then publishes the images it tested when the caller asks for it. The jobs
+# that push have the permissions of the job that calls it, so only a caller that grants `packages: write` can publish.
 on:
   workflow_call:
     inputs:
@@ -47,6 +47,8 @@ jobs:
       distroless-arm64: ${{ steps.push.outputs.distroless-arm64 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Write the .env of the minimal compose, with a secret key
         run: sed "s|^SECRET_KEY=.*|SECRET_KEY=$(openssl rand -hex 32)|" docker/minimal.env > docker/.env
       - name: Create the builder, which can push an image without a tag
@@ -111,8 +113,12 @@ jobs:
     name: Commands of the installation pages
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
@@ -140,6 +146,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Tag both variants, each for the two architectures
         env:
           GITHUB_TOKEN: ${{ github.token }}
