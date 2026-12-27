@@ -8,6 +8,9 @@ export const EXPENSE_ROW_HEIGHTS = {
   cards: { day: 32, expense: 67 },
 } as const;
 
+/** Height of the bar of the search and the filters, in CSS pixels, which stays at the top while the list scrolls. */
+export const EXPENSE_FILTER_BAR_HEIGHT = 56;
+
 /** Height of the header of the table of the expenses, in CSS pixels, under which the heading of a day stays in sight. */
 export const EXPENSE_TABLE_HEADER_HEIGHT = 41;
 

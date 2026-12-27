@@ -1,5 +1,5 @@
 import type { ExpenseType } from "@spendid/shared";
-import type { LocationQuery, RouteLocationNormalizedLoaded, RouteLocationRaw } from "vue-router";
+import type { LocationQuery, LocationQueryRaw, RouteLocationNormalizedLoaded, RouteLocationRaw } from "vue-router";
 
 /** Sections of a group, in the order of its tabs. */
 export const GROUP_SECTIONS = ["expenses", "balance", "stats", "activity", "participants", "settings"] as const;
@@ -110,9 +110,17 @@ export function accountTabQuery(tab: AccountTab): LocationQuery {
   return tab === ACCOUNT_TABS[0] ? {} : { [ACCOUNT_TAB_QUERY]: tab };
 }
 
-/** Location of a section of a group. */
-export function groupSectionLocation(groupId: string, section: GroupSection): RouteLocationRaw {
-  return { name: GROUP_SECTION_ROUTES[section], params: { groupId } };
+/**
+ * Location of a section of a group.
+ *
+ * @param kept - Query to keep from one section to another, such as the filters of the expenses.
+ */
+export function groupSectionLocation(
+  groupId: string,
+  section: GroupSection,
+  kept: LocationQueryRaw = {},
+): RouteLocationRaw {
+  return { name: GROUP_SECTION_ROUTES[section], params: { groupId }, query: kept };
 }
 
 /** Location of the detail of an expense. */

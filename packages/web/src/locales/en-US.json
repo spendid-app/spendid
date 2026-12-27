@@ -670,6 +670,27 @@
       "shares": "By weight",
       "amounts": "By amount",
       "percentages": "By percentage"
+    },
+    "search": "Search the expenses",
+    "searchPlaceholder": "Search an expense",
+    "noMatch": "No expense matches these filters.",
+    "count": "{count} expense | {count} expenses",
+    "filters": {
+      "show": "Show {count} expenses | Show {count} expense | Show {count} expenses",
+      "category": "Category",
+      "participant": "Participant",
+      "period": "Period",
+      "periods": {
+        "all": "Any date",
+        "thisMonth": "This month",
+        "lastMonth": "Last month",
+        "thisYear": "This year",
+        "custom": "Choose the dates"
+      },
+      "since": "From",
+      "until": "To",
+      "sinceDate": "From {date}",
+      "untilDate": "Until {date}"
     }
   },
   "balance": {

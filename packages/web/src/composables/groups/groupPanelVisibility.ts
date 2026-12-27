@@ -30,7 +30,8 @@ export function useGroupPanelVisibility(page: Readonly<Ref<RouteLocationNormaliz
   const collapsed = computed(() => panel.collapsed && (!requested.value || dismissed.value));
 
   watch(
-    () => page.value.fullPath,
+    /* Not its query: a filter of the expenses changes it beside a panel that the user collapsed. */
+    () => page.value.path,
     () => {
       dismissed.value = false;
     },

@@ -1,29 +1,80 @@
 <script setup lang="ts">
-  import { computed } from "vue";
+  import { computed, shallowRef, watch } from "vue";
   import { useI18n } from "vue-i18n";
+  import { useFilteredExpenses } from "../../composables/expenses/expenseFilters";
   import { useLayout } from "../../composables/shell/layout";
+  import { useScrollArea } from "../../composables/shell/scrollArea";
+  import { EXPENSE_FILTER_BAR_HEIGHT } from "../../config/expenses";
   import { appIcons } from "../../config/icons";
+  import { expenseFilterCount, isFilteringExpenses, NO_EXPENSE_FILTERS } from "../../domain/expenses/expenseFilters";
   import { rowsByDay } from "../../domain/expenses/expenseList";
+  import { expenseQueryOf } from "../../domain/expenses/expenseQuery";
   import type { LocalGroupView } from "../../sync/projection";
+  import FilterBar from "../filters/FilterBar.vue";
+  import FilterPanel from "../filters/FilterPanel.vue";
   import AppEmpty from "../states/AppEmpty.vue";
   import ExpenseCards from "./ExpenseCards.vue";
+  import ExpenseFilterChips from "./ExpenseFilterChips.vue";
+  import ExpenseFilterPanel from "./ExpenseFilterPanel.vue";
   import ExpenseTable from "./ExpenseTable.vue";
+  import NoExpenseMatch from "./NoExpenseMatch.vue";
 
   const { view } = defineProps<{ view: LocalGroupView }>();
 
   const { t } = useI18n();
   const layout = useLayout();
+  const { filters, found, expenseFilter } = useFilteredExpenses(() => view);
+  const filtersOpen = shallowRef(false);
 
-  const rows = computed(() => rowsByDay(view.expenses));
+  /** The days add up only the expenses shown under them. */
+  const rows = computed(() => rowsByDay(found.value));
+
+  /* The bar stays in sight down the list, whose rows are then others: they show from the first one. */
+  const { area } = useScrollArea();
+  watch(
+    () => JSON.stringify(expenseQueryOf(filters.value)),
+    () => {
+      if (area.value !== null) {
+        area.value.scrollTop = 0;
+      }
+    },
+  );
+
+  const BAR_STYLE = { height: `${EXPENSE_FILTER_BAR_HEIGHT}px` };
 </script>
 
 <template>
   <AppEmpty
-    v-if="rows.length === 0"
+    v-if="view.expenses.length === 0"
     :icon="appIcons.expenses"
     :title="t('expenses.emptyTitle')"
     :description="t('expenses.emptyDescription')"
   />
-  <ExpenseCards v-else-if="layout === 'phone'" :view="view" :rows="rows" />
-  <ExpenseTable v-else :view="view" :rows="rows" />
+  <template v-else>
+    <div class="sticky top-0 z-15 flex shrink-0 flex-col justify-center bg-default px-4 sm:px-6" :style="BAR_STYLE">
+      <FilterBar
+        :search="filters.search"
+        :search-label="t('expenses.search')"
+        :search-placeholder="t('expenses.searchPlaceholder')"
+        :active-count="expenseFilterCount(filters)"
+        :layout="layout"
+        @update:search="filters = { ...filters, search: $event }"
+        @open-filters="filtersOpen = true"
+      />
+    </div>
+    <ExpenseFilterChips v-model="filters" :view="view" class="px-4 pt-1 pb-2 sm:px-6" />
+    <NoExpenseMatch v-if="rows.length === 0" v-model="filters" :view="view" :expense-filter="expenseFilter" />
+    <ExpenseCards v-else-if="layout === 'phone'" :view="view" :rows="rows" />
+    <ExpenseTable v-else :view="view" :rows="rows" />
+    <FilterPanel
+      v-model:open="filtersOpen"
+      :filtering="isFilteringExpenses(filters)"
+      :show-label="t('expenses.filters.show', found.length)"
+      :show-icon="appIcons.expenses"
+      :layout="layout"
+      @reset="filters = { ...NO_EXPENSE_FILTERS }"
+    >
+      <ExpenseFilterPanel v-model="filters" :view="view" :expense-filter="expenseFilter" />
+    </FilterPanel>
+  </template>
 </template>

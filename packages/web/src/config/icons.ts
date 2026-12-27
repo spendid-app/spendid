@@ -140,6 +140,8 @@ export const appIcons = {
   filterCurrency: "i-tabler-coin",
   filterBalance: "i-tabler-scale",
   filterRole: "i-tabler-user-shield",
+  filterCategory: "i-tabler-tag",
+  filterPeriod: "i-tabler-calendar",
   expandSection: "i-tabler-chevron-down",
   collapseSection: "i-tabler-chevron-up",
   /** Who pays whom, in a transfer of the settlement plan. */

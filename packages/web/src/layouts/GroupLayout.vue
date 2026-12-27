@@ -22,7 +22,8 @@
   import { usePageUnder } from "../composables/shell/routeModal";
   import { provideScrollArea } from "../composables/shell/scrollArea";
   import { appIcons } from "../config/icons";
-  import { groupScreenOf, opensExpense } from "../router/groupScreen";
+  import { keptFilters } from "../domain/expenses/expenseQuery";
+  import { groupScreenOf, listsExpenses, opensExpense } from "../router/groupScreen";
   import {
     groupSectionLocation,
     DIALOG_QUERY,
@@ -94,10 +95,7 @@
       : [t(`group.sectionNames.${screen.value.section}`), loaded.value.group.title],
   );
 
-  /** A large window always shows the expenses, the others only on their own section. */
-  const expensesListed = computed(
-    () => layout.value === "large" || (screen.value.section === "expenses" && screen.value.kind !== "expense"),
-  );
+  const expensesListed = computed(() => listsExpenses(page.value, layout.value));
 
   /**
    * Room under the content of a phone.
@@ -150,7 +148,7 @@
 
   /** A large window shows the participants in its panel, which the button expands; the others, on their page. */
   async function openParticipants(): Promise<void> {
-    await router.push(groupSectionLocation(groupId.value, "participants"));
+    await router.push(groupSectionLocation(groupId.value, "participants", keptFilters(page.value.query)));
 
     if (layout.value === "large") {
       setPanelCollapsed(false);

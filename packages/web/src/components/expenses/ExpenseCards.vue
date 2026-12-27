@@ -10,7 +10,7 @@
   import { useExpenseRows } from "../../composables/expenses/expenseRows";
   import { useGroupTexts } from "../../composables/groups/groupTexts";
   import { useLongPressMenu } from "../../composables/shell/longPressMenu";
-  import { EXPENSE_ROW_HEIGHTS } from "../../config/expenses";
+  import { EXPENSE_FILTER_BAR_HEIGHT, EXPENSE_ROW_HEIGHTS } from "../../config/expenses";
   import { formatCalendarDate } from "../../lib/dates";
   import type { ExpenseListRow } from "../../domain/expenses/expenseList";
   import { expenseLocation } from "../../router/names";
@@ -32,7 +32,7 @@
   const { drawn, heightBefore, heightAfter, measure, dayText, stuckDay } = useExpenseRows({
     list,
     stuckHeading: useTemplateRef("stuck"),
-    stickAt: 0,
+    stickAt: EXPENSE_FILTER_BAR_HEIGHT,
     rows: () => rows,
     heights: EXPENSE_ROW_HEIGHTS.cards,
   });
@@ -76,6 +76,9 @@
     }
   }
 
+  /** The heading of the day at the top stays under the bar of the filters. */
+  const STUCK_STYLE = { top: `${EXPENSE_FILTER_BAR_HEIGHT}px` };
+
   /** The line under a card but the last one. */
   const CARD_LINE =
     "after:pointer-events-none after:absolute after:inset-x-2 after:bottom-0 after:h-px after:bg-(--ui-border)/60";
@@ -96,7 +99,7 @@
       @click.capture="onRowClick"
     >
       <!-- The heading of the day at the top, over the rows; the heading of each day in the list says it to a screen reader. -->
-      <div class="sticky top-0 z-5 h-0" aria-hidden="true">
+      <div class="sticky z-5 h-0" :style="STUCK_STYLE" aria-hidden="true">
         <p
           v-show="stuckDay !== undefined"
           ref="stuck"

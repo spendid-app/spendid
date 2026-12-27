@@ -13,7 +13,7 @@
   import { EXPENSE_COLUMNS, useExpenseTooltips } from "../../composables/expenses/expenseTooltips";
   import { useGroupTexts } from "../../composables/groups/groupTexts";
   import { useSharedTooltip, type TooltipSubject } from "../../composables/shell/sharedTooltip";
-  import { EXPENSE_ROW_HEIGHTS, EXPENSE_TABLE_HEADER_HEIGHT } from "../../config/expenses";
+  import { EXPENSE_FILTER_BAR_HEIGHT, EXPENSE_ROW_HEIGHTS, EXPENSE_TABLE_HEADER_HEIGHT } from "../../config/expenses";
   import { formatCalendarDate } from "../../lib/dates";
   import { iconDrawing } from "../../lib/iconDrawings";
   import type { ExpenseListRow } from "../../domain/expenses/expenseList";
@@ -34,10 +34,12 @@
   const { t, locale } = useI18n();
   const { payersOf, beneficiariesOf, splitOf, categoryOf, kindOf, amountText } = useGroupTexts(() => view);
   const list = useTemplateRef("list");
+  /** Where the heading of the day stays: under the bar of the filters and the header of the table. */
+  const STUCK_TOP = EXPENSE_FILTER_BAR_HEIGHT + EXPENSE_TABLE_HEADER_HEIGHT;
   const { drawn, heightBefore, heightAfter, measure, dayText, stuckDay } = useExpenseRows({
     list,
     stuckHeading: useTemplateRef("stuck"),
-    stickAt: EXPENSE_TABLE_HEADER_HEIGHT,
+    stickAt: STUCK_TOP,
     rows: () => rows,
     heights: EXPENSE_ROW_HEIGHTS.table,
   });
@@ -206,8 +208,9 @@
     "text-muted hover:bg-elevated hover:text-highlighted aria-expanded:bg-elevated aria-expanded:text-highlighted";
   /** A button that destroys something, in the color of errors. */
   const DESTRUCTIVE_BUTTON = "text-error hover:bg-error/10";
-  /** The heading of the day at the top stays under the header of the table. */
-  const STUCK_STYLE = { top: `${EXPENSE_TABLE_HEADER_HEIGHT}px` };
+  const STUCK_STYLE = { top: `${STUCK_TOP}px` };
+  /** The header of the table stays under the bar of the filters. */
+  const HEADER_STYLE = { top: `${EXPENSE_FILTER_BAR_HEIGHT}px` };
 
   /** How a column that only a wide enough list shows hides its cells, and their content. */
   interface OptionalColumn {
@@ -260,7 +263,7 @@
         :aria-label="t('group.sectionNames.expenses')"
         :aria-rowcount="rows.length + 1"
       >
-        <thead class="sticky top-0 z-10 bg-default">
+        <thead class="sticky z-10 bg-default" :style="HEADER_STYLE">
           <tr aria-rowindex="1">
             <th scope="col" class="text-start" :class="[HEADER_CELL, HEADER_LINE]">
               {{ t("expenses.columns.title") }}

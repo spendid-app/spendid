@@ -6,6 +6,7 @@
   import { RouterLink, useRoute } from "vue-router";
   import { appIcons } from "../../config/icons";
   import { GROUP_PANEL_WIDTH_REM } from "../../config/layout";
+  import { keptFilters } from "../../domain/expenses/expenseQuery";
   import { groupScreenOf } from "../../router/groupScreen";
   import { GROUP_PANEL_TABS, groupSectionLocation, type GroupPanelTab } from "../../router/names";
   import { useGroupPanelStore } from "../../stores/groupPanel";
@@ -107,7 +108,7 @@
             v-for="name in GROUP_PANEL_TABS"
             :key="name"
             v-slot="{ href, navigate }"
-            :to="groupSectionLocation(view.group.id, name)"
+            :to="groupSectionLocation(view.group.id, name, keptFilters(route.query))"
             custom
           >
             <UTooltip :text="tabLabel(name)" :content="{ side: 'left' }" :disabled="!collapsed">
