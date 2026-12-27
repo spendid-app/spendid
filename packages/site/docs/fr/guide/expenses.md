@@ -4,6 +4,18 @@
 
 Un groupe s'ouvre sur ses dépenses, le jour le plus récent en premier. Chacune affiche son titre, son montant, qui l'a payée et sa date ; selon la largeur, la liste affiche aussi pour qui elle a été payée, sa catégorie et comment elle est répartie. Votre propre participant ressort en gras, ici comme partout ailleurs dans le groupe. L'en-tête de chaque jour donne ce qui a été dépensé ce jour-là, remboursements exclus, et reste en haut pendant que ses dépenses défilent, jusqu'à ce que le jour suivant le pousse. Laissez le pointeur sur une cellule pour lire ce qu'elle coupe, ou ce que la ligne n'affiche pas : ce que doit chaque participant, ce qu'a payé chaque payeur, la description de la dépense.
 
+## Rechercher et filtrer les dépenses
+
+La recherche, au-dessus de la liste, cherche chaque mot saisi dans le titre, la description, les payeurs et la catégorie, sans tenir compte des accents ni des majuscules. La touche **/** y place le curseur. **Filters** ouvre un panneau avec :
+
+- **Category** : une ou plusieurs catégories, les dépenses sans catégorie ou les remboursements.
+- **Participant** : les dépenses que l'un des participants choisis a payées ou partage.
+- **Period** : ce mois-ci, le mois dernier, cette année, ou les dates de votre choix. L'une des deux dates peut rester vide.
+
+Chaque option donne le nombre de dépenses qu'elle afficherait. Le nombre sur le bouton compte les filtres actifs, et chacun s'affiche sous la recherche, où un clic le retire. La barre reste en haut pendant que la liste défile. L'en-tête d'un jour n'additionne alors que les dépenses affichées en dessous ; les soldes ne changent jamais avec les filtres.
+
+La recherche et les filtres fonctionnent hors ligne, sur tout le groupe. Ils restent dans l'adresse de la page : ils sont donc toujours là après avoir ouvert une dépense, être passé à une autre section du groupe ou avoir rechargé la page ; rouvrir le groupe depuis l'aperçu ou la barre latérale affiche toutes les dépenses. Si vous enregistrez une dépense qu'ils masquent, un message le dit et propose de toutes les afficher.
+
 ## Ouvrir, modifier, dupliquer ou supprimer une dépense
 
 Choisissez une dépense pour ouvrir, dans une fenêtre au-dessus de la liste, sa description, ce que chaque participant a payé et doit, qui l'a ajoutée et qui l'a modifiée en dernier. **Edit** et **Duplicate** ouvrent le formulaire ci-dessous. **Delete** demande une confirmation, puis supprime la dépense pour tous les membres : c'est définitif.
