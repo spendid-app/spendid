@@ -28,7 +28,8 @@ interface FilteredExpenses {
 /**
  * Makes the filter of the expenses of a group, made again when the group or the language changes.
  *
- * What it filters or counts in a computed value follows the current calendar date, `today`.
+ * The current calendar date, `today`, is read each time it filters or counts: a new day does not make the filter again,
+ * nor the folded texts it keeps.
  */
 export function useExpenseFilter(
   view: MaybeRefOrGetter<LocalGroupView>,
