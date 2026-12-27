@@ -33,6 +33,9 @@ export const PERSISTENT_TOAST_DURATION_MS = 0;
 /** Identifier of the toast of a lost session, which several failing requests report and which a sign-in takes away. */
 export const SESSION_LOST_TOAST_ID = "session-lost";
 
+/** Identifier of the toast of an expense that the filters hide, which each one saved replaces. */
+export const HIDDEN_EXPENSE_TOAST_ID = "hidden-expense";
+
 /** Identifier of the toast of changes kept on this device, which each failed synchronization reports. */
 export const CHANGES_KEPT_TOAST_ID = "changes-kept";
 

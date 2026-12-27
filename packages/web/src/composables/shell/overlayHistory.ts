@@ -1,5 +1,17 @@
 import type { RouteLocationRaw, Router } from "vue-router";
 
+/** Closes what a route opened over a page, and waits until the page under it is the route on the screen. */
+export async function afterClosing(router: Router, close: () => void): Promise<void> {
+  await new Promise<void>((resolve) => {
+    const stop = router.afterEach(() => {
+      stop();
+      resolve();
+    });
+
+    close();
+  });
+}
+
 /**
  * Closes what a route opened over a page.
  *

@@ -68,7 +68,7 @@ export function useNoticeToasts(): void {
         description: refusals.length === 1 ? refusalTitle(oldest.notice) : t("toasts.changesRefused.description"),
         action: {
           label: t("toasts.changesRefused.open"),
-          icon: appIcons.openGroup,
+          icon: appIcons.goTo,
           run: () => void pageLoaded(router.push(groupSectionLocation(groupId, "expenses"))),
         },
         persistent: true,

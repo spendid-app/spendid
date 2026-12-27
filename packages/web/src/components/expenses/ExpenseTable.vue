@@ -13,14 +13,26 @@
   import { EXPENSE_COLUMNS, useExpenseTooltips } from "../../composables/expenses/expenseTooltips";
   import { useGroupTexts } from "../../composables/groups/groupTexts";
   import { useSharedTooltip, type TooltipSubject } from "../../composables/shell/sharedTooltip";
-  import { EXPENSE_ROW_HEIGHTS, EXPENSE_TABLE_HEADER_HEIGHT } from "../../config/expenses";
+  import {
+    EXPENSE_FILTER_BAR_HEIGHT,
+    EXPENSE_ROW_HEIGHTS,
+    EXPENSE_TABLE_HEADER_HEIGHT,
+    FOCUSED_ROW_GAP,
+  } from "../../config/expenses";
   import { formatCalendarDate } from "../../lib/dates";
   import { iconDrawing } from "../../lib/iconDrawings";
   import type { ExpenseListRow } from "../../domain/expenses/expenseList";
+  import {
+    DEFAULT_EXPENSE_SORT,
+    nextExpenseSort,
+    type ExpenseSort,
+    type ExpenseSortColumn,
+  } from "../../domain/expenses/expenseSort";
   import { appIcons } from "../../config/icons";
   import { expenseLocation } from "../../router/names";
   import type { LocalGroupView } from "../../sync/projection";
   import ParticipantNames from "../ParticipantNames.vue";
+  import SortableHeader from "../SortableHeader.vue";
   import DayHeadingText from "./DayHeadingText.vue";
   import ExpenseDeleteModal from "./ExpenseDeleteModal.vue";
 
@@ -30,14 +42,18 @@
   }
 
   const { view, rows } = defineProps<ExpenseTableProps>();
+  /** The order that the user chose, `undefined` for the default one. */
+  const sort = defineModel<ExpenseSort | undefined>("sort", { required: true });
 
   const { t, locale } = useI18n();
   const { payersOf, beneficiariesOf, splitOf, categoryOf, kindOf, amountText } = useGroupTexts(() => view);
   const list = useTemplateRef("list");
+  /** Where the heading of the day stays: under the bar of the filters and the header of the table. */
+  const STUCK_TOP = EXPENSE_FILTER_BAR_HEIGHT + EXPENSE_TABLE_HEADER_HEIGHT;
   const { drawn, heightBefore, heightAfter, measure, dayText, stuckDay } = useExpenseRows({
     list,
     stuckHeading: useTemplateRef("stuck"),
-    stickAt: EXPENSE_TABLE_HEADER_HEIGHT,
+    stickAt: STUCK_TOP,
     rows: () => rows,
     heights: EXPENSE_ROW_HEIGHTS.table,
   });
@@ -201,13 +217,43 @@
   /** The line under a row but the last one, lighter than the other lines of the interface. */
   const ROW_LINE = `${LINE} after:bg-(--ui-border)/60`;
   /** A button of a row, which shows only its icon and names itself in a tooltip. */
-  const ICON_BUTTON = "inline-flex rounded-md p-1 focus-visible:outline-2 focus-visible:outline-primary";
+  const ICON_BUTTON =
+    "inline-flex scroll-mt-(--focus-top) rounded-md p-1 focus-visible:outline-2 focus-visible:outline-primary";
   const NEUTRAL_BUTTON =
     "text-muted hover:bg-elevated hover:text-highlighted aria-expanded:bg-elevated aria-expanded:text-highlighted";
   /** A button that destroys something, in the color of errors. */
   const DESTRUCTIVE_BUTTON = "text-error hover:bg-error/10";
-  /** The heading of the day at the top stays under the header of the table. */
-  const STUCK_STYLE = { top: `${EXPENSE_TABLE_HEADER_HEIGHT}px` };
+  const STUCK_STYLE = { top: `${STUCK_TOP}px` };
+  /**
+   * How far from the top the focus brings a row, clear of the bar, the header and the heading of the day.
+   *
+   * On what takes the focus, not as a padding of the scroll area: the search, in the bar, would then scroll the list.
+   */
+  const FOCUS_STYLE = { "--focus-top": `${STUCK_TOP + EXPENSE_ROW_HEIGHTS.table.day + FOCUSED_ROW_GAP}px` };
+  /** The header of the table stays under the bar of the filters. */
+  const HEADER_STYLE = { top: `${EXPENSE_FILTER_BAR_HEIGHT}px` };
+
+  /** Which way a column orders the rows, `false` when it does not. */
+  function directionOf(column: ExpenseSortColumn): false | "asc" | "desc" {
+    const { id, desc } = sort.value ?? DEFAULT_EXPENSE_SORT;
+
+    if (id !== column) {
+      return false;
+    }
+
+    return desc ? "desc" : "asc";
+  }
+
+  /** The order of a column, as a screen reader says it. */
+  function ariaSortOf(column: ExpenseSortColumn): "ascending" | "descending" | "none" {
+    const direction = directionOf(column);
+
+    if (direction === false) {
+      return "none";
+    }
+
+    return direction === "asc" ? "ascending" : "descending";
+  }
 
   /** How a column that only a wide enough list shows hides its cells, and their content. */
   interface OptionalColumn {
@@ -233,6 +279,7 @@
   <UContextMenu :items="contextItems" :external-icon="false">
     <div
       class="@container w-full"
+      :style="FOCUS_STYLE"
       @contextmenu.capture="prepareMenu"
       @pointerdown.capture="onPointerdown"
       @pointermove="onPointerMove"
@@ -260,23 +307,70 @@
         :aria-label="t('group.sectionNames.expenses')"
         :aria-rowcount="rows.length + 1"
       >
-        <thead class="sticky top-0 z-10 bg-default">
+        <thead class="sticky z-10 bg-default" :style="HEADER_STYLE">
           <tr aria-rowindex="1">
-            <th scope="col" class="text-start" :class="[HEADER_CELL, HEADER_LINE]">
-              {{ t("expenses.columns.title") }}
+            <th scope="col" class="text-start" :class="[HEADER_CELL, HEADER_LINE]" :aria-sort="ariaSortOf('title')">
+              <SortableHeader
+                class="-my-1.5 align-top"
+                :label="t('expenses.columns.title')"
+                sortable
+                :direction="directionOf('title')"
+                :aligned-to-end="false"
+                @toggle="sort = nextExpenseSort(sort, 'title')"
+              />
             </th>
-            <th scope="col" class="w-28 text-end" :class="HEADER_CELL">{{ t("expenses.columns.amount") }}</th>
-            <th scope="col" class="w-[15%] text-start" :class="HEADER_CELL">{{ t("expenses.columns.paidBy") }}</th>
+            <th scope="col" class="w-28 text-end" :class="HEADER_CELL" :aria-sort="ariaSortOf('amount')">
+              <SortableHeader
+                class="-my-1.5 align-top"
+                :label="t('expenses.columns.amount')"
+                sortable
+                :direction="directionOf('amount')"
+                :aligned-to-end="true"
+                @toggle="sort = nextExpenseSort(sort, 'amount')"
+              />
+            </th>
+            <th scope="col" class="w-[15%] text-start" :class="HEADER_CELL" :aria-sort="ariaSortOf('payers')">
+              <SortableHeader
+                class="-my-1.5 align-top"
+                :label="t('expenses.columns.paidBy')"
+                sortable
+                :direction="directionOf('payers')"
+                :aligned-to-end="false"
+                @toggle="sort = nextExpenseSort(sort, 'payers')"
+              />
+            </th>
             <th scope="col" class="w-[15%] text-start" :class="[HEADER_CELL, OPTIONAL_COLUMNS.beneficiaries.cell]">
               <span :class="OPTIONAL_COLUMNS.beneficiaries.content">{{ t("expenses.columns.paidFor") }}</span>
             </th>
-            <th scope="col" class="w-36 text-start" :class="[HEADER_CELL, OPTIONAL_COLUMNS.category.cell]">
-              <span :class="OPTIONAL_COLUMNS.category.content">{{ t("expenses.columns.category") }}</span>
+            <th
+              scope="col"
+              class="w-36 text-start"
+              :class="[HEADER_CELL, OPTIONAL_COLUMNS.category.cell]"
+              :aria-sort="ariaSortOf('category')"
+            >
+              <SortableHeader
+                class="-my-1.5 align-top"
+                :class="OPTIONAL_COLUMNS.category.content"
+                :label="t('expenses.columns.category')"
+                sortable
+                :direction="directionOf('category')"
+                :aligned-to-end="false"
+                @toggle="sort = nextExpenseSort(sort, 'category')"
+              />
             </th>
             <th scope="col" class="w-32 text-start" :class="[HEADER_CELL, OPTIONAL_COLUMNS.split.cell]">
               <span :class="OPTIONAL_COLUMNS.split.content">{{ t("expenses.columns.split") }}</span>
             </th>
-            <th scope="col" class="w-30 text-start" :class="HEADER_CELL">{{ t("expenses.columns.date") }}</th>
+            <th scope="col" class="w-30 text-start" :class="HEADER_CELL" :aria-sort="ariaSortOf('date')">
+              <SortableHeader
+                class="-my-1.5 align-top"
+                :label="t('expenses.columns.date')"
+                sortable
+                :direction="directionOf('date')"
+                :aligned-to-end="false"
+                @toggle="sort = nextExpenseSort(sort, 'date')"
+              />
+            </th>
             <th scope="col" class="w-12 @6xl:w-28" :class="ACTIONS_CELL">
               <span class="sr-only">{{ t("expenses.actionsColumn") }}</span>
             </th>
@@ -310,7 +404,7 @@
               <td :class="[CELL, index < rows.length - 1 && ROW_LINE]">
                 <RouterLink
                   :to="expenseLocation(view.group.id, row.expense.id)"
-                  class="font-semibold text-highlighted outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary"
+                  class="scroll-mt-(--focus-top) font-semibold text-highlighted outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary"
                 >
                   {{ row.expense.title }}
                 </RouterLink>

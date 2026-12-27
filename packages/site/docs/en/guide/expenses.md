@@ -4,6 +4,22 @@
 
 A group opens on its expenses, the most recent day first. Each one shows its title, its amount, who paid it and its date; as the width allows, the list also shows who it was paid for, its category and how it is split. Your own participant stands out in bold, here and everywhere else in the group. The heading of each day gives what was spent that day, reimbursements excluded, and stays at the top while its expenses scroll, until the next day pushes it away. Rest the pointer on a cell to read what it cuts, or what the row leaves out: what each participant owes, what each payer paid, the description of the expense.
 
+## Search and filter the expenses
+
+The search, above the list, looks for each word you type in the title, the description, the payers and the category, whatever the accents and the capitals. The **/** key moves to it. **Filters** opens a panel with:
+
+- **Category**: one or more categories, the expenses without one or the reimbursements.
+- **Participant**: the expenses that any of the chosen participants paid or shares.
+- **Period**: this month, last month, this year, or the dates you choose. One of the two dates can stay empty.
+
+Each option gives the number of expenses it would show, except **Choose the dates**, which has no dates yet when you choose it. The number on the button counts the active filters, and each of them shows under the search, where a click removes it. The bar stays at the top while the list scrolls. The heading of a day then adds up only the expenses shown under it; the balances never change with the filters.
+
+The search and the filters work offline, on the whole group. They stay in the address of the page, so they are still there after you open an expense, go to another section of the group or reload the page; opening the group again from the overview or the sidebar shows every expense. If you save an expense that they hide, a message says so and offers to show them all.
+
+## Sort the expenses
+
+In the table, choose the header of the title, the amount, the payers, the category or the date to sort by it. A second click reverses the order, and a third one brings the newest day back first. The headings of the days show only while the date orders the list. The order stays in the address, as the filters do. On a phone, the list always starts with the newest day.
+
 ## Open, edit, duplicate or delete an expense
 
 Choose an expense to open, in a window over the list, its description, what each participant paid and owes, who added it and who last edited it. **Edit** and **Duplicate** open the form below. **Delete** asks for a confirmation, then removes the expense for every member: it cannot be undone.

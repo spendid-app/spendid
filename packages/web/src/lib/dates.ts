@@ -19,6 +19,11 @@ export function formatCalendarDate(date: string, locale: string): string {
   return calendarDateFormatter(locale).format(new Date(date));
 }
 
+/** Formats the days between two calendar dates, both included, in the shortest way the locale has. */
+export function formatCalendarRange(first: string, last: string, locale: string): string {
+  return calendarDateFormatter(locale).formatRange(new Date(first), new Date(last));
+}
+
 /** Gives the formatters of the heading of a day: without the year, for the current one, and with it. */
 const dayHeadingFormatters = memoize((locale: string) => {
   const options = { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" } as const;

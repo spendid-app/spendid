@@ -1,4 +1,5 @@
 import type { RouteLocationResolvedGeneric } from "vue-router";
+import type { Layout } from "../composables/shell/layout";
 import { duplicatedExpenseOf, settlementPrefillOf, ROUTE_NAMES, type GroupSection } from "./names";
 
 /** The parts of a route, current or only resolved, that decide what a group shows. */
@@ -61,4 +62,16 @@ export function expenseScreenKey(route: Pick<RouteLocationResolvedGeneric, "path
 /** Whether a route opens an expense, its detail or its form, which shows as a modal over a page of the group. */
 export function opensExpense(route: Pick<RouteLocationResolvedGeneric, "name">): boolean {
   return EXPENSE_MODES.has(route.name);
+}
+
+/** Whether a page of a group lists its expenses: a large window always does, the others only on their own section. */
+export function listsExpenses(
+  route: ScreenRoute & Pick<RouteLocationResolvedGeneric, "params">,
+  layout: Layout,
+): boolean {
+  if (route.params["groupId"] === undefined || opensExpense(route)) {
+    return false;
+  }
+
+  return layout === "large" || groupScreenOf(route).section === "expenses";
 }

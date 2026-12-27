@@ -1,4 +1,5 @@
 import type { GroupListItem } from "@spendid/client";
+import { foldText } from "../../lib/searchText";
 
 /** What the account is owed and owes in one currency, over all its groups, in minor units as decimal strings. */
 export interface CurrencyTotals {
@@ -58,14 +59,6 @@ export function totalsByCurrency(groups: readonly GroupListItem[]): CurrencyTota
     owedCount,
     oweCount,
   }));
-}
-
-/** Folds a text for a search: lower case, accents left out, so that "lea" finds "Léa". */
-function searchForm(text: string, locale: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLocaleLowerCase(locale);
 }
 
 /** Values of the balance filter, in the order it offers them. */
@@ -130,11 +123,11 @@ function matchesBalance({ summary }: GroupListItem, balance: BalanceFilter): boo
  * @param locale - Locale of the display, for the case of the letters of the search.
  */
 export function filterGroups(groups: readonly GroupListItem[], filters: GroupFilters, locale: string): GroupListItem[] {
-  const needle = searchForm(filters.search.trim(), locale);
+  const needle = foldText(filters.search.trim(), locale);
 
   return groups.filter(
     (group) =>
-      searchForm(group.title, locale).includes(needle) &&
+      foldText(group.title, locale).includes(needle) &&
       (filters.currencies.length === 0 || filters.currencies.includes(group.currencyCode)) &&
       (filters.role === "all" || group.role === filters.role) &&
       matchesBalance(group, filters.balance),

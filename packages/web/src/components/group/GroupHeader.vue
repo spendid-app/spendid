@@ -8,11 +8,11 @@
   import type { Group, Participant } from "@spendid/client";
   import { computed } from "vue";
   import { useI18n } from "vue-i18n";
+  import { useSectionLocation } from "../../composables/groups/sectionLocation";
   import type { Layout } from "../../composables/shell/layout";
   import { HEADER_INITIALS_MAX } from "../../config/groups";
   import { appIcons } from "../../config/icons";
   import {
-    groupSectionLocation,
     newExpenseLocation,
     PHONE_TAB_SECTIONS,
     ROUTE_NAMES,
@@ -33,6 +33,7 @@
   const emit = defineEmits<{ openParticipants: []; openInvite: [] }>();
 
   const { t } = useI18n();
+  const sectionLocation = useSectionLocation(() => group.id);
 
   const phone = computed(() => layout === "phone");
   /** On a phone, a section that no tab shows is a page of its own: the title names it, and Back leaves it. */
@@ -40,14 +41,14 @@
   const title = computed(() => (inMenu.value ? t(`group.sectionNames.${section}`) : group.title));
   const back = computed(() =>
     inMenu.value
-      ? { to: groupSectionLocation(group.id, "expenses"), label: t("group.backToExpenses") }
+      ? { to: sectionLocation("expenses"), label: t("group.backToExpenses") }
       : { to: { name: ROUTE_NAMES.home }, label: t("group.back") },
   );
   const menuSections = computed((): DropdownMenuItem[] =>
     GROUP_SECTIONS.filter((other) => !PHONE_TAB_SECTIONS.includes(other)).map((other) => ({
       label: t(`group.sectionNames.${other}`),
       icon: appIcons[other],
-      to: groupSectionLocation(group.id, other),
+      to: sectionLocation(other),
     })),
   );
   const participantsLabel = computed(() => t("group.participants", participants.length));

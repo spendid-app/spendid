@@ -10,7 +10,7 @@
   import { useExpenseRows } from "../../composables/expenses/expenseRows";
   import { useGroupTexts } from "../../composables/groups/groupTexts";
   import { useLongPressMenu } from "../../composables/shell/longPressMenu";
-  import { EXPENSE_ROW_HEIGHTS } from "../../config/expenses";
+  import { EXPENSE_FILTER_BAR_HEIGHT, EXPENSE_ROW_HEIGHTS, FOCUSED_ROW_GAP } from "../../config/expenses";
   import { formatCalendarDate } from "../../lib/dates";
   import type { ExpenseListRow } from "../../domain/expenses/expenseList";
   import { expenseLocation } from "../../router/names";
@@ -32,7 +32,7 @@
   const { drawn, heightBefore, heightAfter, measure, dayText, stuckDay } = useExpenseRows({
     list,
     stuckHeading: useTemplateRef("stuck"),
-    stickAt: 0,
+    stickAt: EXPENSE_FILTER_BAR_HEIGHT,
     rows: () => rows,
     heights: EXPENSE_ROW_HEIGHTS.cards,
   });
@@ -76,6 +76,12 @@
     }
   }
 
+  /** The heading of the day at the top stays under the bar of the filters. */
+  const STUCK_STYLE = { top: `${EXPENSE_FILTER_BAR_HEIGHT}px` };
+
+  /** How far from the top the focus brings a card, clear of the bar and the heading of the day. */
+  const FOCUS_TOP = `${EXPENSE_FILTER_BAR_HEIGHT + EXPENSE_ROW_HEIGHTS.cards.day + FOCUSED_ROW_GAP}px`;
+
   /** The line under a card but the last one. */
   const CARD_LINE =
     "after:pointer-events-none after:absolute after:inset-x-2 after:bottom-0 after:h-px after:bg-(--ui-border)/60";
@@ -89,14 +95,14 @@
   <UContextMenu :items="contextItems" :external-icon="false" @update:open="onMenuToggle">
     <div
       ref="list"
-      :style="{ paddingTop: `${heightBefore}px`, paddingBottom: `${heightAfter}px` }"
+      :style="{ '--focus-top': FOCUS_TOP, paddingTop: `${heightBefore}px`, paddingBottom: `${heightAfter}px` }"
       @contextmenu.capture="prepareMenu"
       @pointerdown.capture="onPointerdown"
       @keydown.capture="onKey"
       @click.capture="onRowClick"
     >
       <!-- The heading of the day at the top, over the rows; the heading of each day in the list says it to a screen reader. -->
-      <div class="sticky top-0 z-5 h-0" aria-hidden="true">
+      <div class="sticky z-5 h-0" :style="STUCK_STYLE" aria-hidden="true">
         <p
           v-show="stuckDay !== undefined"
           ref="stuck"
@@ -128,7 +134,7 @@
           <RouterLink
             v-else
             :to="expenseLocation(view.group.id, row.expense.id)"
-            class="relative mx-2 flex flex-col gap-0.5 rounded-lg border-b border-transparent px-2 py-2.5 select-none [-webkit-touch-callout:none] active:bg-elevated focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+            class="relative mx-2 flex scroll-mt-(--focus-top) flex-col gap-0.5 rounded-lg border-b border-transparent px-2 py-2.5 select-none [-webkit-touch-callout:none] active:bg-elevated focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
             :class="index < rows.length - 1 && CARD_LINE"
           >
             <span class="flex items-baseline justify-between gap-3">

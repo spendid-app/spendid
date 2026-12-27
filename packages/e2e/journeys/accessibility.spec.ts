@@ -167,8 +167,23 @@ const MEMBER_SCREENS: readonly Screen<Content>[] = [
     name: "the filters of the overview",
     open: async (page) => {
       await page.goto("/");
-      await page.getByRole("button", { name: text("home.filters.open"), exact: true }).click();
+      await page.getByRole("button", { name: text("filters.open"), exact: true }).click();
       await expect(page.getByRole("radio", { name: text("home.filters.balances.owe") })).toBeVisible();
+    },
+  },
+  {
+    name: "the filters of the expenses",
+    open: async (page, { group }) => {
+      await page.goto(`/groups/${group.id}/expenses?period=custom&since=2020-01-01`);
+      await page.getByRole("button", { name: text("filters.openActive", { count: 1 }) }).click();
+      await expect(dialog(page).getByTestId("custom-period")).toBeVisible();
+    },
+  },
+  {
+    name: "the expenses without any match",
+    open: async (page, { group }) => {
+      await page.goto(`/groups/${group.id}/expenses?q=nothing`);
+      await expect(page.getByTestId("no-match")).toBeVisible();
     },
   },
   {

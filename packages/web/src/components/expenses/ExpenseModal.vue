@@ -2,16 +2,19 @@
   import UButton from "@nuxt/ui/components/Button.vue";
   import UIcon from "@nuxt/ui/components/Icon.vue";
   import UModal from "@nuxt/ui/components/Modal.vue";
+  import type { ExpenseInput } from "@spendid/client";
   import { computed, shallowRef, watch } from "vue";
   import { useI18n } from "vue-i18n";
   import type { LocationQuery, RouteLocationNormalizedLoaded } from "vue-router";
   import { useExpenseWrites } from "../../composables/expenses/expenseWrites";
+  import { useHiddenExpenseToast } from "../../composables/expenses/hiddenExpense";
   import { useGroupSyncing } from "../../composables/groups/localGroup";
+  import { useSectionLocation } from "../../composables/groups/sectionLocation";
   import { usePageTitle } from "../../composables/shell/pageTitle";
   import { appIcons } from "../../config/icons";
   import { isReimbursement } from "../../domain/expenses/expenseList";
   import { expenseScreenKey, groupScreenOf, opensExpense } from "../../router/groupScreen";
-  import { duplicatedExpenseOf, groupSectionLocation, newExpenseTypeOf, settlementPrefillOf } from "../../router/names";
+  import { duplicatedExpenseOf, newExpenseTypeOf, settlementPrefillOf } from "../../router/names";
   import type { LocalGroupView } from "../../sync/projection";
   import AppEmpty from "../states/AppEmpty.vue";
   import AppLoading from "../states/AppLoading.vue";
@@ -38,6 +41,8 @@
   /** The group the modal was opened in, which a deletion under way still writes into once the modal is closed. */
   const groupId = view.group.id;
   const { remove: removeExpense } = useExpenseWrites(groupId);
+  const closeSavedForm = useHiddenExpenseToast(() => view);
+  const sectionLocation = useSectionLocation(groupId);
   const syncing = useGroupSyncing(groupId);
 
   const open = computed(() => opensExpense(route));
@@ -126,6 +131,12 @@
   /** The icon of an expense or of a reimbursement, beside the title. */
   const titleIcon = computed(() => (reimbursement.value ? appIcons.addReimbursement : appIcons.expenses));
 
+  async function closeSaved(saved: ExpenseInput): Promise<void> {
+    await closeSavedForm(saved, () => {
+      emit("close");
+    });
+  }
+
   /** Deletes the expense, and closes the modal at once: the copy no longer holds it before the server answers. */
   async function deleteExpense(expenseId: string): Promise<void> {
     emit("close");
@@ -157,7 +168,7 @@
       >
         <template #actions>
           <UButton
-            :to="groupSectionLocation(groupId, 'participants')"
+            :to="sectionLocation('participants')"
             :icon="appIcons.participants"
             :label="t('expense.toParticipants')"
           />
@@ -169,7 +180,7 @@
         :view="view"
         :target="target"
         :source="expense"
-        @saved="emit('close')"
+        @saved="closeSaved"
         @cancel="emit('close')"
       />
       <!-- An expense that the copy lacks may be on its way. -->

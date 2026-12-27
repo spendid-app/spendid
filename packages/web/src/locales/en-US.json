@@ -37,12 +37,7 @@
     "archived": "Archived groups ({count})",
     "archivedGroups": "Archived groups",
     "noMatch": "No group matches these filters.",
-    "without": "Without {filter}",
-    "quoted": "“{text}”",
     "filters": {
-      "open": "Filters",
-      "openActive": "Filters, {count} active",
-      "title": "Filters",
       "show": "Show {count} groups | Show {count} group | Show {count} groups",
       "currency": "Currency",
       "balance": "Balance",
@@ -57,10 +52,7 @@
       "roles": {
         "owner": "Owner",
         "member": "Member"
-      },
-      "reset": "Reset the filters",
-      "clear": "Clear",
-      "remove": "Remove the filter {filter}"
+      }
     },
     "owed": "I am owed",
     "owe": "I owe",
@@ -107,13 +99,23 @@
       "unlinked": "{participant} was unlinked from its account on {date}",
       "unlinkedBy": "{actor} unlinked {member} from {participant} on {date}"
     },
-    "sort": {
-      "by": "Sort by {column}",
-      "ascending": "sorted ascending",
-      "descending": "sorted descending"
-    },
     "noBalance": "—",
     "noBalanceHint": "No balance: you are not a participant."
+  },
+  "sort": {
+    "by": "Sort by {column}",
+    "ascending": "sorted ascending",
+    "descending": "sorted descending"
+  },
+  "filters": {
+    "open": "Filters",
+    "openActive": "Filters, {count} active",
+    "title": "Filters",
+    "reset": "Reset the filters",
+    "clear": "Clear",
+    "remove": "Remove the filter {filter}",
+    "without": "Without {filter}",
+    "quoted": "“{text}”"
   },
   "group": {
     "back": "Back to the groups",
@@ -429,6 +431,10 @@
     "changesLost": {
       "title": "Change lost | Changes lost",
       "description": "{count} change to “{group}” was never sent: this group is no longer available. | {count} changes to “{group}” were never sent: this group is no longer available."
+    },
+    "expenseHidden": {
+      "title": "The expense is saved, but the filters hide it",
+      "showAll": "Show all the expenses"
     }
   },
   "expense": {
@@ -497,7 +503,6 @@
       "participant": "Choose a participant"
     },
     "openCalendar": "Choose in a calendar",
-    "meOption": "{name} (me)",
     "payerModes": {
       "one": "One",
       "several": "Several"
@@ -668,6 +673,27 @@
       "shares": "By weight",
       "amounts": "By amount",
       "percentages": "By percentage"
+    },
+    "search": "Search the expenses",
+    "searchPlaceholder": "Search an expense",
+    "noMatch": "No expense matches these filters.",
+    "count": "{count} expense | {count} expenses",
+    "filters": {
+      "show": "Show {count} expenses | Show {count} expense | Show {count} expenses",
+      "category": "Category",
+      "participant": "Participant",
+      "period": "Period",
+      "periods": {
+        "all": "Any date",
+        "thisMonth": "This month",
+        "lastMonth": "Last month",
+        "thisYear": "This year",
+        "custom": "Choose the dates"
+      },
+      "since": "From",
+      "until": "To",
+      "sinceDate": "From {date}",
+      "untilDate": "Until {date}"
     }
   },
   "balance": {
