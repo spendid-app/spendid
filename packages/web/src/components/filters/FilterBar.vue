@@ -15,11 +15,13 @@
     searchPlaceholder: string;
     /** Number of filters of the panel in force, which the badge of the button shows. */
     activeCount: number;
+    /** What a screen reader hears when the filters leave nothing, empty while they leave something. */
+    announcement: string;
     layout: Layout;
   }
 
   /** The search of a list and the button that opens its filters, then what the page adds after them. */
-  const { searchLabel, searchPlaceholder, activeCount, layout } = defineProps<FilterBarProps>();
+  const { searchLabel, searchPlaceholder, activeCount, announcement, layout } = defineProps<FilterBarProps>();
   const search = defineModel<string>("search", { required: true });
   const emit = defineEmits<{ openFilters: [] }>();
 
@@ -67,5 +69,7 @@
       </template>
     </UChip>
     <slot />
+    <!-- Here rather than on the state without a match, which would come with its text: a screen reader may not tell it. -->
+    <p role="status" class="sr-only" data-test="filter-announcement">{{ announcement }}</p>
   </div>
 </template>

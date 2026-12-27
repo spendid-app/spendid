@@ -2,7 +2,7 @@
   import type { GroupListItem } from "@spendid/client";
   import { computed } from "vue";
   import { useI18n } from "vue-i18n";
-  import type { ActiveFilter, FilterSuggestion } from "../../domain/filters/filters";
+  import { suggestionsOf, type ActiveFilter } from "../../domain/filters/filters";
   import { filterGroups, NO_FILTERS, type GroupFilters } from "../../domain/home/groupList";
   import NoFilterMatch from "../filters/NoFilterMatch.vue";
 
@@ -55,12 +55,12 @@
     return found;
   }
 
-  const suggestions = computed<FilterSuggestion<GroupFilters>[]>(() =>
-    droppable(filters.value).flatMap((filter) => {
-      const count = filterGroups(groups, filter.without, locale.value).length;
-
-      return count === 0 ? [] : [{ ...filter, found: t("home.groupCount", count) }];
-    }),
+  const suggestions = computed(() =>
+    suggestionsOf(
+      droppable(filters.value),
+      (without) => filterGroups(groups, without, locale.value).length,
+      (count) => t("home.groupCount", count),
+    ),
   );
 </script>
 

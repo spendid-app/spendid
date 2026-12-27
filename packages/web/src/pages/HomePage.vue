@@ -81,6 +81,7 @@
         :search-label="t('home.search')"
         :search-placeholder="t('home.searchPlaceholder')"
         :active-count="panelFilterCount(filters)"
+        :announcement="found.length === 0 ? t('home.noMatch') : ''"
         :layout="layout"
         @update:search="filters = { ...filters, search: $event }"
         @open-filters="filtersOpen = true"

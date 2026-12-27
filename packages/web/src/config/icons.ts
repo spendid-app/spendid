@@ -83,7 +83,7 @@ export const appIcons = {
   emojiSymbols: "i-tabler-heart",
   emojiFlags: "i-tabler-flag",
   more: "i-tabler-dots",
-  openGroup: "i-tabler-arrow-right",
+  goTo: "i-tabler-arrow-right",
   close: "i-tabler-x",
   empty: "i-tabler-mood-empty",
   error: "i-tabler-alert-circle",

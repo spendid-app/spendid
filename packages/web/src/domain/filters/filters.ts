@@ -26,3 +26,22 @@ export interface FilterSuggestion<Filters> extends ActiveFilter<Filters> {
   /** How many rows come back, in words. */
   found: string;
 }
+
+/**
+ * Keeps the filters in force whose removal brings rows back, with how many.
+ *
+ * @param active - The filters in force.
+ * @param countWith - Counts the rows that some filters keep.
+ * @param foundText - Says a number of rows in words.
+ */
+export function suggestionsOf<Filters>(
+  active: readonly ActiveFilter<Filters>[],
+  countWith: (filters: Filters) => number,
+  foundText: (count: number) => string,
+): FilterSuggestion<Filters>[] {
+  return active.flatMap((filter) => {
+    const count = countWith(filter.without);
+
+    return count === 0 ? [] : [{ ...filter, found: foundText(count) }];
+  });
+}

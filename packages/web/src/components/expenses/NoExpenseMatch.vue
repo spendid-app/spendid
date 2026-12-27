@@ -8,7 +8,7 @@
     type ExpenseFilter,
     type ExpenseFilters,
   } from "../../domain/expenses/expenseFilters";
-  import type { ActiveFilter, FilterSuggestion } from "../../domain/filters/filters";
+  import { suggestionsOf, type ActiveFilter } from "../../domain/filters/filters";
   import type { LocalGroupView } from "../../sync/projection";
   import NoFilterMatch from "../filters/NoFilterMatch.vue";
 
@@ -59,13 +59,12 @@
     return found;
   }
 
-  /** Only the filters whose removal brings expenses back. */
-  const suggestions = computed<FilterSuggestion<ExpenseFilters>[]>(() =>
-    droppable(filters.value).flatMap((filter) => {
-      const count = expenseFilter.filter(view.expenses, filter.without).length;
-
-      return count === 0 ? [] : [{ ...filter, found: t("expenses.count", count) }];
-    }),
+  const suggestions = computed(() =>
+    suggestionsOf(
+      droppable(filters.value),
+      (without) => expenseFilter.filter(view.expenses, without).length,
+      (count) => t("expenses.count", count),
+    ),
   );
 </script>
 
