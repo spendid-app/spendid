@@ -5,7 +5,7 @@
   import UFormField from "@nuxt/ui/components/FormField.vue";
   import UInput from "@nuxt/ui/components/Input.vue";
   import { PASSWORD_LENGTH } from "@spendid/shared";
-  import { computed, reactive, shallowRef, watch, useId } from "vue";
+  import { computed, reactive, shallowRef, useId, watch } from "vue";
   import { useI18n } from "vue-i18n";
   import { useRoute } from "vue-router";
   import { signUp, type SignUpOutcome } from "../api/auth";
@@ -98,10 +98,7 @@
 <template>
   <AuthLayout>
     <h1 :id="titleId" class="text-center text-xl font-bold">{{ t("auth.signUpTitle") }}</h1>
-    <!-- Always there, even empty, as the form names it. It draws no box, which would add a gap. -->
-    <div :id="noticeId" class="contents">
-      <InvitedNotice v-if="confirmationSentTo === null" />
-    </div>
+    <InvitedNotice v-if="confirmationSentTo === null" :id="noticeId" />
     <template v-if="signUpMode === 'closed'">
       <p class="text-sm text-muted" data-test="registration-closed">{{ t("auth.registrationClosed") }}</p>
       <UButton block :to="{ name: ROUTE_NAMES.signIn, query: route.query }" :label="t('auth.signIn')" />
@@ -127,7 +124,7 @@
       :schema="schema"
       :state="state"
       :aria-labelledby="titleId"
-      :aria-describedby="noticeId"
+      :aria-describedby="invitationToken === undefined ? undefined : noticeId"
       class="flex flex-col gap-4"
       @submit="submit"
     >

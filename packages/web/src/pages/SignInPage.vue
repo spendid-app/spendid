@@ -50,7 +50,7 @@
 <template>
   <AuthLayout>
     <h1 :id="titleId" class="text-center text-xl font-bold">{{ t("auth.signInTitle") }}</h1>
-    <!-- Always there, even empty, as the form names it. It draws no box, which would add a gap. -->
+    <!-- Describes the form, even empty. It draws no box, which would add a gap. -->
     <div :id="noticeId" class="contents">
       <InvitedNotice />
       <UAlert
