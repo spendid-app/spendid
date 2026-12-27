@@ -3,9 +3,9 @@ export interface FilterOption {
   value: string;
   label: string;
   /** An emoji before the label, which says nothing more. */
-  emoji?: string;
+  emoji?: string | undefined;
   /** Left out of an option that says nothing yet, such as dates still to choose. */
-  count?: number;
+  count?: number | undefined;
 }
 
 /** A filter in force: how to name it, and the filters left without it. */
@@ -13,7 +13,7 @@ export interface ActiveFilter<Filters> {
   key: string;
   label: string;
   /** An emoji before the label, which says nothing more. */
-  emoji?: string;
+  emoji?: string | undefined;
   without: Filters;
 }
 

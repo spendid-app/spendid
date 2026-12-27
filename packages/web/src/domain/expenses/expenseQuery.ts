@@ -1,0 +1,74 @@
+import type { LocationQuery, LocationQueryRaw } from "vue-router";
+import { z } from "zod";
+import { isOneOf, listValue, SEARCH_PARAMETER, valueOf, valuesOf } from "../../lib/addressQuery";
+import {
+  hasPeriod,
+  NO_CATEGORY,
+  NO_EXPENSE_FILTERS,
+  PERIODS,
+  REIMBURSEMENTS,
+  type ExpenseFilters,
+} from "./expenseFilters";
+
+/** Names of the query parameters of the filters of the expenses. */
+const PARAMETERS = {
+  search: SEARCH_PARAMETER,
+  categories: "category",
+  participants: "participant",
+  period: "period",
+  since: "since",
+  until: "until",
+} as const;
+
+/** The query parameters that the filters of the expenses own. */
+export const EXPENSE_FILTER_PARAMETERS: readonly string[] = Object.values(PARAMETERS);
+
+const CALENDAR_DATE = z.iso.date();
+const IDENTIFIER = z.uuid();
+
+function isIdentifier(value: string): boolean {
+  return IDENTIFIER.safeParse(value).success;
+}
+
+function dateOf(query: LocationQuery, parameter: string): string {
+  return CALENDAR_DATE.safeParse(valueOf(query, parameter)).data ?? "";
+}
+
+/** Reads the filters of the expenses from the query of an address, leaving unset what it does not know. */
+export function readExpenseFilters(query: LocationQuery): ExpenseFilters {
+  const period = valueOf(query, PARAMETERS.period);
+  const isCustom = period === "custom";
+
+  return {
+    search: valueOf(query, PARAMETERS.search),
+    categories: valuesOf(query, PARAMETERS.categories).filter(
+      (key) => key === NO_CATEGORY || key === REIMBURSEMENTS || isIdentifier(key),
+    ),
+    participants: valuesOf(query, PARAMETERS.participants).filter(isIdentifier),
+    period: isOneOf(PERIODS, period) ? period : NO_EXPENSE_FILTERS.period,
+    since: isCustom ? dateOf(query, PARAMETERS.since) : "",
+    until: isCustom ? dateOf(query, PARAMETERS.until) : "",
+  };
+}
+
+/** Writes the filters of the expenses as query parameters, without those that are unset. */
+export function expenseQueryOf(filters: ExpenseFilters): Record<string, string> {
+  const { categories, participants, period, since, until } = filters;
+  const values = {
+    [PARAMETERS.search]: filters.search.trim(),
+    [PARAMETERS.categories]: listValue(categories),
+    [PARAMETERS.participants]: listValue(participants),
+    [PARAMETERS.period]: hasPeriod(filters) ? period : "",
+    [PARAMETERS.since]: period === "custom" ? since : "",
+    [PARAMETERS.until]: period === "custom" ? until : "",
+  };
+
+  return Object.fromEntries(Object.entries(values).filter(([, value]) => value !== ""));
+}
+
+/** What a link to another section of the group keeps of a query, so that the filters are still there on the way back. */
+export function keptFilters(query: LocationQuery): LocationQueryRaw {
+  return Object.fromEntries(
+    Object.entries(query).filter(([parameter]) => EXPENSE_FILTER_PARAMETERS.includes(parameter)),
+  );
+}
