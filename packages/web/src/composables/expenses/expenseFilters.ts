@@ -9,7 +9,6 @@ import {
 } from "../../domain/expenses/expenseFilters";
 import { EXPENSE_LIST_PARAMETERS, expenseListQueryOf, readExpenseListState } from "../../domain/expenses/expenseQuery";
 import type { ExpenseSort } from "../../domain/expenses/expenseSort";
-import { calendarDateOf } from "../../lib/dates";
 import { listsExpenses } from "../../router/groupScreen";
 import type { LocalGroupView } from "../../sync/projection";
 import { useAddressState } from "../shell/addressState";
@@ -26,8 +25,16 @@ interface FilteredExpenses {
   expenseFilter: ComputedRef<ExpenseFilter>;
 }
 
-/** Makes the filter of the expenses of a group, made again when the group or the language changes. */
-export function useExpenseFilter(view: MaybeRefOrGetter<LocalGroupView>): ComputedRef<ExpenseFilter> {
+/**
+ * Makes the filter of the expenses of a group, made again when the group or the language changes.
+ *
+ * The current calendar date, `today`, is read each time it filters or counts: a new day does not make the filter again,
+ * nor the folded texts it keeps.
+ */
+export function useExpenseFilter(
+  view: MaybeRefOrGetter<LocalGroupView>,
+  today: MaybeRefOrGetter<string>,
+): ComputedRef<ExpenseFilter> {
   const { t, locale } = useI18n();
 
   return computed(() => {
@@ -38,15 +45,18 @@ export function useExpenseFilter(view: MaybeRefOrGetter<LocalGroupView>): Comput
       categories,
       locale: locale.value,
       reimbursementLabel: t("expense.reimbursement"),
-      today: () => calendarDateOf(new Date()),
+      today: () => toValue(today),
     });
   });
 }
 
 /** Filters the expenses of a group, and keeps the filters and the order in the address of every page that lists them. */
-export function useFilteredExpenses(view: MaybeRefOrGetter<LocalGroupView>): FilteredExpenses {
+export function useFilteredExpenses(
+  view: MaybeRefOrGetter<LocalGroupView>,
+  today: MaybeRefOrGetter<string>,
+): FilteredExpenses {
   const layout = useLayout();
-  const expenseFilter = useExpenseFilter(view);
+  const expenseFilter = useExpenseFilter(view, today);
   const state = useAddressState(
     { parameters: EXPENSE_LIST_PARAMETERS, read: readExpenseListState, write: expenseListQueryOf },
     (route) => listsExpenses(route, layout.value) && route.params["groupId"] === toValue(view).group.id,

@@ -11,6 +11,7 @@ import type { LocalGroupView } from "../../sync/projection";
 import { useLayout } from "../shell/layout";
 import { afterClosing } from "../shell/overlayHistory";
 import { useToasts } from "../shell/toasts";
+import { useToday } from "../shell/today";
 import { useExpenseFilter } from "./expenseFilters";
 
 /** Closes the form of an expense just saved, then tells when the list hides the expense. */
@@ -27,7 +28,7 @@ export function useHiddenExpenseToast(view: MaybeRefOrGetter<LocalGroupView>): C
   const page = useRoute();
   const router = useRouter();
   const layout = useLayout();
-  const expenseFilter = useExpenseFilter(view);
+  const expenseFilter = useExpenseFilter(view, useToday());
   const { showToast } = useToasts();
 
   /** The page on the screen without its filters when it lists the expenses, so that what is typed beside them stays. */
