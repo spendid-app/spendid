@@ -20,11 +20,16 @@
 
         return { key, label, emoji, without: { ...current, categories: categories.filter((other) => other !== key) } };
       }),
-      ...participants.map((id) => ({
-        key: id,
-        label: participantText(id),
-        without: { ...current, participants: participants.filter((other) => other !== id) },
-      })),
+      ...participants.map((id) => {
+        const { label, me } = participantText(id);
+
+        return {
+          key: id,
+          label,
+          me,
+          without: { ...current, participants: participants.filter((other) => other !== id) },
+        };
+      }),
     ];
 
     if (hasPeriod(current)) {

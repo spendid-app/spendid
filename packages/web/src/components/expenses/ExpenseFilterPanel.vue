@@ -54,7 +54,11 @@
   const participantOptions = computed<FilterOption[]>(() =>
     view.participants
       .filter(({ id }) => namedParticipants.value.has(id))
-      .map(({ id }) => ({ value: id, label: participantText(id), count: counts.value.participants.get(id) ?? 0 })),
+      .map(({ id }) => {
+        const { label, me } = participantText(id);
+
+        return { value: id, label, me, count: counts.value.participants.get(id) ?? 0 };
+      }),
   );
 
   /** The custom period has no number: it keeps every expense until a date is chosen. */

@@ -4,6 +4,8 @@ export interface FilterOption {
   label: string;
   /** An emoji before the label, which says nothing more. */
   emoji?: string | undefined;
+  /** Whether it is the participant of the user, whose name then stands out. */
+  me?: boolean;
   /** Left out of an option that says nothing yet, such as dates still to choose. */
   count?: number | undefined;
 }
@@ -14,6 +16,8 @@ export interface ActiveFilter<Filters> {
   label: string;
   /** An emoji before the label, which says nothing more. */
   emoji?: string | undefined;
+  /** Whether it is the participant of the user, whose name then stands out. */
+  me?: boolean;
   without: Filters;
 }
 

@@ -8,12 +8,15 @@ import type { LocalGroupView } from "../../sync/projection";
 /** How a category shows, as an option of the panel or as a chip. */
 type CategoryText = Pick<FilterOption, "label" | "emoji">;
 
+/** How a participant shows, as an option of the panel or as a chip. */
+type ParticipantText = Required<Pick<FilterOption, "label" | "me">>;
+
 /** Names the values of the filters of the expenses. */
 interface ExpenseFilterTexts {
   /** A category, the expenses without one, or the reimbursements. */
   categoryText: (key: string) => CategoryText;
   /** A participant, marked when it is the one of the user. */
-  participantText: (participantId: string) => string;
+  participantText: (participantId: string) => ParticipantText;
   /** The period in force: its name, or the dates of a custom one. */
   periodText: (filters: ExpenseFilters) => string;
 }
@@ -34,11 +37,11 @@ export function useExpenseFilterTexts(view: MaybeRefOrGetter<LocalGroupView>): E
       : { label: category.name, emoji: category.icon };
   }
 
-  function participantText(participantId: string): string {
+  function participantText(participantId: string): ParticipantText {
     const { participants, group } = toValue(view);
-    const name = participants.find(({ id }) => id === participantId)?.name ?? t("expense.unknownParticipant");
+    const label = participants.find(({ id }) => id === participantId)?.name ?? t("expense.unknownParticipant");
 
-    return participantId === group.participantId ? t("expenseForm.meOption", { name }) : name;
+    return { label, me: participantId === group.participantId };
   }
 
   function periodText(filters: ExpenseFilters): string {

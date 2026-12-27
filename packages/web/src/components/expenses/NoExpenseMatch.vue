@@ -47,7 +47,7 @@
     if (current.participants.length > 0) {
       found.push({
         key: "participants",
-        label: current.participants.map((id) => participantText(id)).join(", "),
+        label: current.participants.map((id) => participantText(id).label).join(", "),
         without: { ...current, participants },
       });
     }
