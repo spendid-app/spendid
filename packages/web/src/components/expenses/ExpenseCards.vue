@@ -10,12 +10,7 @@
   import { useExpenseRows } from "../../composables/expenses/expenseRows";
   import { useGroupTexts } from "../../composables/groups/groupTexts";
   import { useLongPressMenu } from "../../composables/shell/longPressMenu";
-  import {
-    EXPENSE_FILTER_BAR_HEIGHT,
-    EXPENSE_ROW_HEIGHTS,
-    FOCUSED_CARD_ROOM_BELOW,
-    FOCUSED_ROW_GAP,
-  } from "../../config/expenses";
+  import { EXPENSE_FILTER_BAR_HEIGHT, EXPENSE_ROW_HEIGHTS } from "../../config/expenses";
   import { formatCalendarDate } from "../../lib/dates";
   import type { ExpenseListRow } from "../../domain/expenses/expenseList";
   import { expenseLocation } from "../../router/names";
@@ -36,7 +31,7 @@
   const { t, locale } = useI18n();
   const { payersOf, categoryOf, kindOf, amountText } = useGroupTexts(() => view);
   const list = useTemplateRef("list");
-  const { drawn, heightBefore, heightAfter, measure, periodText, stuckPeriod, focus } = useExpenseRows({
+  const { drawn, heightBefore, heightAfter, measure, periodText, stuckPeriod, focus, focusTop } = useExpenseRows({
     root: list,
     list,
     stuckHeading: useTemplateRef("stuck"),
@@ -44,7 +39,6 @@
     rows: () => rows,
     today: () => today,
     heights: EXPENSE_ROW_HEIGHTS.cards,
-    roomBelow: FOCUSED_CARD_ROOM_BELOW,
   });
 
   /** The group the list was opened in, which a deletion under way still writes into once the list is left. */
@@ -93,9 +87,6 @@
   /** The heading of the period at the top stays under the bar of the filters. */
   const STUCK_STYLE = { top: `${EXPENSE_FILTER_BAR_HEIGHT}px` };
 
-  /** How far from the top the focus brings a card, clear of the bar and the heading of the period. */
-  const FOCUS_TOP = `${EXPENSE_FILTER_BAR_HEIGHT + EXPENSE_ROW_HEIGHTS.cards.period + FOCUSED_ROW_GAP}px`;
-
   /** The line under a card but the last one. */
   const CARD_LINE =
     "after:pointer-events-none after:absolute after:inset-x-2 after:bottom-0 after:h-px after:bg-(--ui-border)/60";
@@ -112,7 +103,7 @@
       ref="list"
       tabindex="-1"
       class="outline-none"
-      :style="{ '--focus-top': FOCUS_TOP, paddingTop: `${heightBefore}px`, paddingBottom: `${heightAfter}px` }"
+      :style="{ '--focus-top': focusTop, paddingTop: `${heightBefore}px`, paddingBottom: `${heightAfter}px` }"
       @contextmenu.capture="prepareMenu"
       @pointerdown.capture="onPointerdown"
       @keydown.capture="onKey"

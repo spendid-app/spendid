@@ -4,7 +4,7 @@
   import UDropdownMenu from "@nuxt/ui/components/DropdownMenu.vue";
   import UTooltip from "@nuxt/ui/components/Tooltip.vue";
   import type { Expense } from "@spendid/client";
-  import { shallowRef, useTemplateRef } from "vue";
+  import { computed, shallowRef, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { RouterLink } from "vue-router";
   import { useExpenseActions } from "../../composables/expenses/expenseActions";
@@ -13,12 +13,7 @@
   import { EXPENSE_COLUMNS, useExpenseTooltips } from "../../composables/expenses/expenseTooltips";
   import { useGroupTexts } from "../../composables/groups/groupTexts";
   import { useSharedTooltip, type TooltipSubject } from "../../composables/shell/sharedTooltip";
-  import {
-    EXPENSE_FILTER_BAR_HEIGHT,
-    EXPENSE_ROW_HEIGHTS,
-    EXPENSE_TABLE_HEADER_HEIGHT,
-    FOCUSED_ROW_GAP,
-  } from "../../config/expenses";
+  import { EXPENSE_FILTER_BAR_HEIGHT, EXPENSE_ROW_HEIGHTS, EXPENSE_TABLE_HEADER_HEIGHT } from "../../config/expenses";
   import { formatCalendarDate } from "../../lib/dates";
   import { iconDrawing } from "../../lib/iconDrawings";
   import type { ExpenseListRow } from "../../domain/expenses/expenseList";
@@ -52,7 +47,7 @@
   const list = useTemplateRef("list");
   /** Where the heading of the period stays: under the bar of the filters and the header of the table. */
   const STUCK_TOP = EXPENSE_FILTER_BAR_HEIGHT + EXPENSE_TABLE_HEADER_HEIGHT;
-  const { drawn, heightBefore, heightAfter, measure, periodText, stuckPeriod, focus } = useExpenseRows({
+  const { drawn, heightBefore, heightAfter, measure, periodText, stuckPeriod, focus, focusTop } = useExpenseRows({
     root: useTemplateRef("root"),
     list,
     stuckHeading: useTemplateRef("stuck"),
@@ -60,7 +55,6 @@
     rows: () => rows,
     today: () => today,
     heights: EXPENSE_ROW_HEIGHTS.table,
-    roomBelow: FOCUSED_ROW_GAP,
   });
 
   /** The group the list was opened in, which a deletion under way still writes into once the list is left. */
@@ -248,7 +242,7 @@
    *
    * On what takes the focus, not as a padding of the scroll area: the search, in the bar, would then scroll the list.
    */
-  const FOCUS_STYLE = { "--focus-top": `${STUCK_TOP + EXPENSE_ROW_HEIGHTS.table.period + FOCUSED_ROW_GAP}px` };
+  const focusStyle = computed(() => ({ "--focus-top": focusTop.value }));
   /** The header of the table stays under the bar of the filters. */
   const HEADER_STYLE = { top: `${EXPENSE_FILTER_BAR_HEIGHT}px` };
 
@@ -300,7 +294,7 @@
       ref="root"
       tabindex="-1"
       class="@container w-full outline-none"
-      :style="FOCUS_STYLE"
+      :style="focusStyle"
       @contextmenu.capture="prepareMenu"
       @pointerdown.capture="onPointerdown"
       @pointermove="onPointerMove"

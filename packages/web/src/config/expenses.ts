@@ -21,9 +21,6 @@ export const EXPENSE_FILTER_BAR_HEIGHT = 56;
 /** Room between a row that takes the focus and what stays at the top of the list, in CSS pixels. */
 export const FOCUSED_ROW_GAP = 10;
 
-/** Room kept under a card that takes the focus, in CSS pixels: the add button of a phone floats there. */
-export const FOCUSED_CARD_ROOM_BELOW = 88;
-
 /** Height of the header of the table of the expenses, in CSS pixels, under which the heading of a period stays in sight. */
 export const EXPENSE_TABLE_HEADER_HEIGHT = 41;
 

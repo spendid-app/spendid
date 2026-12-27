@@ -1,7 +1,7 @@
 import type { VirtualItem } from "@tanstack/vue-virtual";
 import type { Expense } from "@spendid/client";
 import { useEventListener } from "@vueuse/core";
-import { toValue, watch, type MaybeRefOrGetter } from "vue";
+import { computed, toValue, watch, type ComputedRef, type MaybeRefOrGetter } from "vue";
 import { FOCUSED_ROW_GAP } from "../../config/expenses";
 import { expenseRowKey, type ExpenseListRow } from "../../domain/expenses/expenseList";
 import { useScrollArea } from "../shell/scrollArea";
@@ -15,12 +15,12 @@ interface ExpenseFocusOptions {
   items: MaybeRefOrGetter<readonly VirtualItem[]>;
   /** Height of what stays over the rows at the top of the scroll area, in CSS pixels. */
   roomAbove: MaybeRefOrGetter<number>;
-  /** Room to keep under a row that takes the focus, in CSS pixels. */
-  roomBelow: number;
 }
 
 /** The expense that has the focus in a list that draws only a part of its rows. */
 export interface ExpenseFocus {
+  /** How far from the top of the scroll area the focus brings a row, as a length for `scroll-margin-top`. */
+  focusTop: ComputedRef<string>;
   /** Key of the row that has the focus, or that had it when a dialog took it. */
   focusedRow: () => string | undefined;
   /** The expense in sight whose row holds the focus right now, on its link or on one of its buttons. */
@@ -42,8 +42,9 @@ type Direction = 1 | -1;
  * those in sight. A row no longer drawn gives its focus to the list, as its element would pass to another expense.
  */
 export function useExpenseFocus(options: ExpenseFocusOptions): ExpenseFocus {
-  const { root, rows, items, roomAbove, roomBelow } = options;
-  const { area } = useScrollArea();
+  const { root, rows, items, roomAbove } = options;
+  const { area, content } = useScrollArea();
+  const focusTop = computed(() => toValue(roomAbove) + FOCUSED_ROW_GAP);
   let focusedRow: string | undefined;
   /** Key of the row that takes the focus of the one being deleted. */
   let successor: string | undefined;
@@ -129,6 +130,13 @@ export function useExpenseFocus(options: ExpenseFocusOptions): ExpenseFocus {
     return next !== undefined && next < toValue(rows).length;
   }
 
+  /** Room to keep under a row, in CSS pixels: the end of the content, over which the add button of a phone floats. */
+  function roomBelow(): number {
+    const padding = content.value === null ? 0 : Number.parseFloat(getComputedStyle(content.value).paddingBottom);
+
+    return Math.max(FOCUSED_ROW_GAP, padding || 0);
+  }
+
   /** Scrolls the list just enough to show a row, whose top goes first in a list too low for all of it. */
   function reveal(index: number): void {
     const item = toValue(items).find((each) => each.index === index);
@@ -138,8 +146,8 @@ export function useExpenseFocus(options: ExpenseFocusOptions): ExpenseFocus {
     }
 
     const { scrollTop, clientHeight } = area.value;
-    const highest = item.start - toValue(roomAbove) - FOCUSED_ROW_GAP;
-    const lowest = Math.min(highest, item.end + roomBelow - clientHeight);
+    const highest = item.start - focusTop.value;
+    const lowest = Math.min(highest, item.end + roomBelow() - clientHeight);
 
     if (scrollTop > highest) {
       area.value.scrollTop = highest;
@@ -210,5 +218,11 @@ export function useExpenseFocus(options: ExpenseFocusOptions): ExpenseFocus {
     }
   }
 
-  return { focusedRow: () => focusedRow, focusedExpense, prepareDeletion, onDeletionClosed };
+  return {
+    focusTop: computed(() => `${focusTop.value}px`),
+    focusedRow: () => focusedRow,
+    focusedExpense,
+    prepareDeletion,
+    onDeletionClosed,
+  };
 }

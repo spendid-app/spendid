@@ -34,6 +34,8 @@ interface ExpenseRows {
   stuckPeriod: ComputedRef<PeriodRow | undefined>;
   /** The expense that has the focus, which the arrows change. */
   focus: ExpenseFocus;
+  /** How far from the top the focus brings a row, clear of what stays there, as a length for `scroll-margin-top`. */
+  focusTop: ComputedRef<string>;
 }
 
 interface ExpenseRowsOptions {
@@ -48,13 +50,11 @@ interface ExpenseRowsOptions {
   stuckHeading: MaybeRefOrGetter<HTMLElement | null>;
   /** Distance from the top of the scroll area to where the heading of the period stays, in CSS pixels. */
   stickAt: number;
-  /** Room to keep under a row that takes the focus, in CSS pixels. */
-  roomBelow: number;
 }
 
 /** Draws the part of a list of expenses that the window shows, and lets the keyboard go through it. */
 export function useExpenseRows(options: ExpenseRowsOptions): ExpenseRows {
-  const { root, list, rows, heights, stuckHeading, stickAt, roomBelow } = options;
+  const { root, list, rows, heights, stuckHeading, stickAt } = options;
   const { t, locale } = useI18n();
   const yesterday = computed(() => parseDate(toValue(options.today)).subtract({ days: 1 }).toString());
 
@@ -70,7 +70,6 @@ export function useExpenseRows(options: ExpenseRowsOptions): ExpenseRows {
     rows,
     items,
     roomAbove: () => stickAt + (toValue(rows)[0]?.kind === "period" ? heights.period : 0),
-    roomBelow,
   });
 
   /** Position of the heading of the period of each row. */
@@ -169,5 +168,6 @@ export function useExpenseRows(options: ExpenseRowsOptions): ExpenseRows {
     periodText,
     stuckPeriod: computed(() => stuck.value.period),
     focus,
+    focusTop: focus.focusTop,
   };
 }
