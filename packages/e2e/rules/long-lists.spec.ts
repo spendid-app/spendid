@@ -163,6 +163,28 @@ test("the arrows go past the rows drawn, always in sight, and Delete acts on the
   await expect(dialog(page)).toContainText(title);
 });
 
+test("the arrows never hide the row that has the focus in a window too low for a whole row", async ({ alice }) => {
+  const { page } = alice;
+  const group = await prepareManyExpenses(alice);
+
+  // A window of 1280 by 1024 zoomed four times.
+  await page.setViewportSize({ width: 320, height: 256 });
+  await visitGroup(page, group.id);
+  await expect(expenseRow(page, "Expense 300")).toBeAttached();
+
+  for (let press = 0; press < 3; press += 1) {
+    await page.keyboard.press("ArrowDown");
+    await expect.poll(async () => await page.evaluate(isFocusedOnTop)).toBe(true);
+  }
+
+  const title = await focusedExpense(page)
+    .getByText(/^Expense \d+$/u)
+    .innerText();
+
+  await page.keyboard.press("Delete");
+  await expect(dialog(page)).toContainText(title);
+});
+
 test("Delete spares an expense scrolled out of sight, and the keys go on scrolling and moving from there", async ({
   alice,
 }) => {

@@ -94,12 +94,14 @@ export function useExpenseFocus(options: ExpenseFocusOptions): ExpenseFocus {
     return item !== undefined && shownHeight(item) > 0 ? current : undefined;
   }
 
-  /** The expenses in sight as a whole, to the pixel that the scroll rounds, in their order. */
+  /** The expenses in sight, in their order: whole to the pixel that the scroll rounds, or cut in a list too low. */
   function indexesInSight(): number[] {
-    return toValue(items)
-      .filter(({ index }) => toValue(rows)[index]?.kind === "expense")
-      .filter((item) => shownHeight(item) > item.size - 1)
-      .map(({ index }) => index);
+    const inSight = toValue(items).filter(
+      (item) => toValue(rows)[item.index]?.kind === "expense" && shownHeight(item) > 0,
+    );
+    const whole = inSight.filter((item) => shownHeight(item) > item.size - 1);
+
+    return (whole.length > 0 ? whole : inSight).map(({ index }) => index);
   }
 
   /** The position of the expense after or before another one, out of the list past its ends. */
@@ -120,7 +122,14 @@ export function useExpenseFocus(options: ExpenseFocusOptions): ExpenseFocus {
     return current === undefined ? indexesInSight().at(direction === 1 ? 0 : -1) : neighborOf(current, direction);
   }
 
-  /** Scrolls the list just enough to show a row. */
+  /** Whether an arrow has somewhere to go: another expense, or the top of the list from the first one. */
+  function canGo(direction: Direction): boolean {
+    const next = nextIndex(direction);
+
+    return next !== undefined && next < toValue(rows).length;
+  }
+
+  /** Scrolls the list just enough to show a row, whose top goes first in a list too low for all of it. */
   function reveal(index: number): void {
     const item = toValue(items).find((each) => each.index === index);
 
@@ -130,7 +139,7 @@ export function useExpenseFocus(options: ExpenseFocusOptions): ExpenseFocus {
 
     const { scrollTop, clientHeight } = area.value;
     const highest = item.start - toValue(roomAbove) - FOCUSED_ROW_GAP;
-    const lowest = item.end + roomBelow - clientHeight;
+    const lowest = Math.min(highest, item.end + roomBelow - clientHeight);
 
     if (scrollTop > highest) {
       area.value.scrollTop = highest;
@@ -173,9 +182,9 @@ export function useExpenseFocus(options: ExpenseFocusOptions): ExpenseFocus {
 
   useShortcuts(
     { nextExpense: () => go(1) },
-    { when: ({ target }) => isFree(target) || isSearch(target), inField: isSearch },
+    { when: ({ target }) => (isFree(target) || isSearch(target)) && canGo(1), inField: isSearch },
   );
-  useShortcuts({ previousExpense: () => go(-1) }, { when: ({ target }) => isFree(target) });
+  useShortcuts({ previousExpense: () => go(-1) }, { when: ({ target }) => isFree(target) && canGo(-1) });
 
   function focusedExpense(): Expense | undefined {
     const row = toValue(rows)[currentIndex() ?? -1];
