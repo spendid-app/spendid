@@ -18,6 +18,7 @@
   import { computed, reactive, shallowRef, useTemplateRef, watch } from "vue";
   import { useI18n } from "vue-i18n";
   import { useCurrencyOptions } from "../../composables/groups/currencyOptions";
+  import { useFirstField } from "../../composables/shell/firstField";
   import { useLayout } from "../../composables/shell/layout";
   import { DEFAULT_GROUP_CURRENCY } from "../../config/groups";
   import { appIcons } from "../../config/icons";
@@ -37,6 +38,8 @@
 
   const { t } = useI18n();
   const layout = useLayout();
+  /** The title when the form opens, then the name of each participant that the user adds. */
+  const firstField = useFirstField({ onTouch: true });
   /** Larger buttons where the window leaves room for them. */
   const buttonSize = computed(() => (layout.value === "phone" ? "md" : "lg"));
   const { limits } = useServerInfo();
@@ -136,6 +139,7 @@
             <EmojiPicker v-model="state.icon" :label="t('groupForm.fields.icon')" />
             <UInput
               v-model="state.title"
+              v-bind="firstField"
               :maxlength="GROUP_TITLE_LENGTH.max"
               :placeholder="t('groupForm.placeholders.title')"
               class="min-w-0 flex-1"
@@ -173,7 +177,7 @@
                 <UInput
                   v-model="participant.name"
                   :maxlength="PARTICIPANT_NAME_LENGTH.max"
-                  :autofocus="participant.id === addedId"
+                  v-bind="participant.id === addedId ? firstField : {}"
                   :readonly="isLocked(participant)"
                   :aria-label="t('groupForm.participantName', { number: index + 1 })"
                   :placeholder="t('groupForm.placeholders.participant')"

@@ -79,6 +79,7 @@
           value-key="value"
           :placeholder="t('settings.newOwnerPlaceholder')"
           :search-input="false"
+          autofocus
           class="w-full"
           data-test="new-owner"
         />

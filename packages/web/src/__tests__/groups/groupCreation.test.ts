@@ -104,6 +104,8 @@ async function mountForm(handlers: HttpHandler[], database?: LocalDatabase): Pro
   const { wrapper } = await mountShellAt("/groups/new", undefined, database);
   await vi.waitFor(() => {
     expect(screen().get<HTMLInputElement>('input[name="participants.0.name"]').element.value).toBe("Ana");
+    /* The form takes the focus a moment after it shows: later, it would close what a test opened too soon. */
+    expect(document.activeElement).toBe(screen().get('input[name="title"]').element);
   });
 
   return wrapper;
