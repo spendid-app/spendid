@@ -256,13 +256,14 @@
         data-test="cancel-creation"
         @click="emit('cancel')"
       />
-      <UButton
+      <TooltipButton
         type="submit"
         :icon="appIcons.createOrJoin"
         :size="buttonSize"
         :loading="pending"
         :label="t('groupForm.submit')"
         data-test="create-group"
+        shortcut="submitForm"
       />
     </ModalActions>
   </UForm>

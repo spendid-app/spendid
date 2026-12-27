@@ -45,6 +45,7 @@
   import { expenseFormSchema } from "../../domain/expenses/schemas";
   import DateInput from "./DateInput.vue";
   import ParticipantSelect from "./ParticipantSelect.vue";
+  import TooltipButton from "../TooltipButton.vue";
 
   interface ExpenseFormProps {
     view: LocalGroupView;
@@ -556,13 +557,14 @@
         data-test="cancel"
         @click="emit('cancel')"
       />
-      <UButton
+      <TooltipButton
         type="submit"
         :icon="target.kind === 'edit' ? appIcons.save : appIcons.createOrJoin"
         :size="buttonSize"
         :loading="saving"
         :label="t(target.kind === 'edit' ? 'expenseForm.save' : 'expenseForm.create')"
         data-test="save"
+        shortcut="submitForm"
       />
     </ModalActions>
   </UForm>

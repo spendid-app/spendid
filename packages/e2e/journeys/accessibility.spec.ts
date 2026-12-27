@@ -218,6 +218,13 @@ const MEMBER_SCREENS: readonly Screen<Content>[] = [
   },
   accountTab("profile", "profile"),
   accountTab("preferences", "theme"),
+  {
+    name: "the shortcuts, which a touch screen does not list",
+    open: async (page) => {
+      await page.goto("/account?tab=shortcuts");
+      await expect(page.getByTestId((await isPhone(page)) ? "profile" : "shortcuts")).toBeVisible();
+    },
+  },
   accountTab("account", "change-password"),
   {
     name: "the change of the password",

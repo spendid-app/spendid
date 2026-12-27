@@ -1,9 +1,9 @@
 <script setup lang="ts">
-  import UButton from "@nuxt/ui/components/Button.vue";
   import { computed } from "vue";
   import { useI18n } from "vue-i18n";
   import { appIcons } from "../../config/icons";
   import { ROUTE_NAMES } from "../../router/names";
+  import TooltipButton from "../TooltipButton.vue";
 
   interface GroupActionsProps {
     /** Where the buttons sit, which sets the width from which they spell out "a group". */
@@ -29,12 +29,26 @@
 </script>
 
 <template>
-  <UButton :to="LOCATIONS.join" :icon="appIcons.join" :aria-label="t('home.join')" color="neutral" variant="outline">
+  <TooltipButton
+    :to="LOCATIONS.join"
+    :icon="appIcons.join"
+    :tooltip="t('home.join')"
+    tooltip-disabled
+    shortcut="joinGroup"
+    color="neutral"
+    variant="outline"
+  >
     <span :class="classes.long">{{ t("home.join") }}</span>
     <span :class="classes.short">{{ t("home.joinShort") }}</span>
-  </UButton>
-  <UButton :to="LOCATIONS.create" :icon="appIcons.createOrJoin" :aria-label="t('home.create')">
+  </TooltipButton>
+  <TooltipButton
+    :to="LOCATIONS.create"
+    :icon="appIcons.createOrJoin"
+    :tooltip="t('home.create')"
+    tooltip-disabled
+    shortcut="createGroup"
+  >
     <span :class="classes.long">{{ t("home.create") }}</span>
     <span :class="classes.short">{{ t("home.createShort") }}</span>
-  </UButton>
+  </TooltipButton>
 </template>

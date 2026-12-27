@@ -22,6 +22,7 @@
   import { closeOverlay } from "../composables/shell/overlayHistory";
   import { usePageUnder } from "../composables/shell/routeModal";
   import { provideScrollArea } from "../composables/shell/scrollArea";
+  import { useShortcuts } from "../composables/shell/shortcuts";
   import { appIcons } from "../config/icons";
   import { groupScreenOf, listsExpenses, opensExpense } from "../router/groupScreen";
   import {
@@ -33,6 +34,7 @@
     newExpenseLocation,
     PHONE_TAB_SECTIONS,
     ROUTE_NAMES,
+    type GroupPanelTab,
   } from "../router/names";
 
   const { t } = useI18n();
@@ -148,9 +150,9 @@
   provideScrollArea("group", { area: useTemplateRef("scrolled"), content: useTemplateRef("scrolledContent") });
   const { collapsed: panelCollapsed, setCollapsed: setPanelCollapsed } = useGroupPanelVisibility(page);
 
-  /** A large window shows the participants in its panel, which the button expands; the others, on their page. */
-  async function openParticipants(): Promise<void> {
-    await router.push(sectionLocation("participants"));
+  /** A large window shows the section in its panel, which opening it expands; the others, on its page. */
+  async function openSection(section: GroupPanelTab): Promise<void> {
+    await router.push(sectionLocation(section));
 
     if (layout.value === "large") {
       setPanelCollapsed(false);
@@ -158,11 +160,41 @@
     }
   }
 
+  useShortcuts(
+    {
+      addExpense: () => void router.push(newExpenseLocation(groupId.value)),
+      addReimbursement: () => void router.push(newExpenseLocation(groupId.value, "reimbursement")),
+      invite: () => {
+        inviteOpen.value = true;
+      },
+      balance: () => void openSection("balance"),
+      stats: () => void openSection("stats"),
+      activity: () => void openSection("activity"),
+      participants: () => void openSection("participants"),
+      settings: () => void openSection("settings"),
+    },
+    { when: () => loaded.value !== undefined },
+  );
+  /* The expenses are always on a large window, beside the section of the panel, which stays as it is. */
+  useShortcuts(
+    { expenses: () => void router.push(sectionLocation("expenses")) },
+    { when: () => loaded.value !== undefined && layout.value !== "large" },
+  );
+  useShortcuts(
+    {
+      panel: () => {
+        setPanelCollapsed(!panelCollapsed.value);
+      },
+    },
+    { when: () => loaded.value !== undefined && layout.value === "large" },
+  );
+
   const addChoices = computed((): FloatingActionChoice[] => [
     {
       label: t("group.addReimbursement"),
       icon: appIcons.addReimbursement,
       to: newExpenseLocation(groupId.value, "reimbursement"),
+      shortcut: "addReimbursement",
       test: "add-reimbursement",
     },
     {
@@ -170,6 +202,7 @@
       icon: appIcons.expenses,
       to: newExpenseLocation(groupId.value),
       primary: true,
+      shortcut: "addExpense",
       test: "add-expense-choice",
     },
   ]);
@@ -229,7 +262,7 @@
         :participants="activeParticipants"
         :section="screen.section"
         :layout="layout"
-        @open-participants="openParticipants"
+        @open-participants="openSection('participants')"
         @open-invite="inviteOpen = true"
       />
       <GroupTabs v-if="tabSections !== undefined" :group-id="groupId" :sections="tabSections" />

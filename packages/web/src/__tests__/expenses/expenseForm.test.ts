@@ -2,6 +2,7 @@ import type { Expense, Membership } from "@spendid/client";
 import { flushPromises } from "@vue/test-utils";
 import { describe, expect, test, vi } from "vitest";
 import { createWebHistory } from "vue-router";
+import { SHORTCUTS } from "../../config/shortcuts";
 import enUS from "../../locales/en-US.json";
 import type { LocalDatabase } from "../../sync/database";
 import { useMockedApi } from "../support/api";
@@ -129,8 +130,21 @@ describe("adding an expense", () => {
       expect(router.currentRoute.value.fullPath).toBe(path);
     });
     expect(screen().find('[role="dialog"] form').exists()).toBe(true);
-    /* The page stays under the modal, so the choices close with the click rather than with the route. */
+    /* The page stays under the modal, and so does the button. */
     expect(wrapper.find('[data-test="add-expense"] button[aria-expanded]').attributes("aria-expanded")).toBe("false");
+  });
+
+  test("closes the choices of the floating button when a shortcut opens the form", async () => {
+    const { wrapper, router } = await openTrip(EXPENSES_PATH, [], undefined, WIDTHS.phone);
+    const toggle = wrapper.get('[data-test="add-expense"] button[aria-expanded]');
+    await toggle.trigger("click");
+
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: SHORTCUTS.addExpense.key, bubbles: true }));
+
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.path).toBe(NEW_PATH);
+    });
+    expect(toggle.attributes("aria-expanded")).toBe("false");
   });
 
   test("adds an expense paid by me for every active participant, split evenly, and closes the form", async () => {

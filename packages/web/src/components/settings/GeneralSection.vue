@@ -105,10 +105,10 @@
         type="submit"
         :icon="appIcons.save"
         :label="t('settings.save')"
-        :tooltip="changed ? t('settings.save') : t('settings.nothingToSave')"
-        :tooltip-disabled="changed"
+        :tooltip="changed ? undefined : t('settings.nothingToSave')"
         :aria-disabled="!changed"
         class="self-end"
+        shortcut="submitForm"
         data-test="save-settings"
       />
     </UForm>

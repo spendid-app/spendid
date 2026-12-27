@@ -19,6 +19,7 @@
     data-panel-toggle
     :icon="collapsed ? appIcons.expandPanel : appIcons.collapsePanel"
     :tooltip="collapsed ? t('panel.expand') : t('panel.collapse')"
+    shortcut="panel"
     :aria-expanded="!collapsed"
     :aria-controls="panelId"
     color="neutral"

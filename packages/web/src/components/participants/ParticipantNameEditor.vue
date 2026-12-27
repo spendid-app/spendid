@@ -69,6 +69,7 @@
       :tooltip="mode === 'rename' ? t('participants.save') : t('participants.reactivate')"
       color="primary"
       variant="solid"
+      shortcut="submitForm"
       data-test="save-name"
     />
     <TooltipButton

@@ -5,6 +5,7 @@
   import { useI18n } from "vue-i18n";
   import { RouterLink, useRoute } from "vue-router";
   import { useSectionLocation } from "../../composables/groups/sectionLocation";
+  import { useShortcutHints } from "../../composables/shell/shortcuts";
   import { appIcons } from "../../config/icons";
   import { GROUP_PANEL_WIDTH_REM } from "../../config/layout";
   import { groupScreenOf } from "../../router/groupScreen";
@@ -29,6 +30,7 @@
   const panel = useGroupPanelStore();
   const content = useTemplateRef<HTMLElement>("content");
   const panelId = useId();
+  const hintOf = useShortcutHints();
 
   const screen = computed(() => groupScreenOf(route));
 
@@ -112,11 +114,17 @@
             :to="sectionLocation(name)"
             custom
           >
-            <UTooltip :text="tabLabel(name)" :content="{ side: 'left' }" :disabled="!collapsed">
+            <UTooltip
+              :text="tabLabel(name)"
+              :kbds="hintOf(name)?.keys ?? []"
+              :content="{ side: collapsed ? 'left' : 'bottom' }"
+              :disabled="!collapsed && hintOf(name) === undefined"
+            >
               <a
                 :href="href"
                 :aria-current="name === tab ? 'page' : undefined"
                 :aria-label="tabLabel(name)"
+                :aria-keyshortcuts="hintOf(name)?.ariaKeys"
                 class="flex min-w-0 items-center justify-center gap-1.5 rounded-md text-sm font-medium focus-visible:outline-3 focus-visible:outline-primary/50"
                 :class="[
                   collapsed ? 'size-10' : 'h-9 flex-auto px-1.5',

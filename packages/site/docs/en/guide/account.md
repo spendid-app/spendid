@@ -1,6 +1,6 @@
 # Your account
 
-**Settings**, in the menu of your account, holds what belongs to you rather than to a group, in four tabs: **Profile**, **Preferences**, **Account** and **About**. Its changes need a connection, except the theme, which stays on this device.
+**Settings**, in the menu of your account, holds what belongs to you rather than to a group, in five tabs: **Profile**, **Preferences**, **Shortcuts**, **Account** and **About**. Its changes need a connection, except the theme and the shortcuts, which stay on this device.
 
 ## Photo and name
 
@@ -14,6 +14,16 @@ In the **Profile** tab:
 ## Language and theme
 
 In the **Preferences** tab, the theme is that of this device; the language is also the one of the e-mails that the server sends you. The menu of your account changes both on this device only; **Preferences** then says that your account uses another language, and offers to use that of the device.
+
+## Keyboard shortcuts
+
+The **Shortcuts** tab lists the keys that do the same as the buttons, such as `N` to add an expense in a group; `?` opens it. A button also shows its key in its tooltip, and a search shows it in its field.
+
+The keys of a page do nothing while you type in a field or while a dialog covers it. The detail of an expense has its own: `E`, `D` and `Delete`. `Ctrl` + `Enter`, or `⌘` + `Enter` on a Mac, sends the form you are filling, from any of its fields.
+
+**Keyboard shortcuts**, in the same tab, turns all of them off on this device. In Firefox, `/` then opens the quick search of the browser again. A screen reader keeps most keys for itself while it browses a page: with NVDA, `NVDA` + `Shift` + `Space` gives them to spendid.
+
+A touch screen shows neither the tab nor the keys, but the shortcuts work with a keyboard plugged into it, except `?`, which has no tab to open.
 
 ## Change your password
 

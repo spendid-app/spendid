@@ -1,9 +1,10 @@
 <script setup lang="ts">
-  import UButton from "@nuxt/ui/components/Button.vue";
   import { onClickOutside, onKeyStroke } from "@vueuse/core";
   import { shallowRef, useId, useTemplateRef, watch } from "vue";
-  import { useRoute, type RouteLocationRaw } from "vue-router";
+  import { useRouter, type RouteLocationRaw } from "vue-router";
+  import type { ShortcutName } from "../config/shortcuts";
   import FloatingActionButton from "./FloatingActionButton.vue";
+  import TooltipButton from "./TooltipButton.vue";
 
   /** A choice that the button opens. */
   export interface FloatingActionChoice {
@@ -12,6 +13,8 @@
     to: RouteLocationRaw;
     /** The main choice, drawn in the color of the button; the others are outlined. */
     primary?: boolean;
+    /** The shortcut that does the same as the choice. */
+    shortcut: ShortcutName;
     /** Identifies the choice in tests. */
     test?: string;
   }
@@ -27,7 +30,7 @@
   defineOptions({ inheritAttrs: false });
   const { icon, label, choices } = defineProps<FloatingActionMenuProps>();
 
-  const route = useRoute();
+  const router = useRouter();
   const root = useTemplateRef("root");
   const menuId = useId();
   const open = shallowRef(false);
@@ -38,9 +41,9 @@
   onKeyStroke("Escape", () => {
     open.value = false;
   });
-  /* A choice closes the menu too: under a modal route, the route read here is the page under it, which stays. */
+  /* A choice or its shortcut. Not `useRoute`: under a modal route, it reads the page below, which stays. */
   watch(
-    () => route.fullPath,
+    () => router.currentRoute.value.fullPath,
     () => {
       open.value = false;
     },
@@ -65,19 +68,19 @@
         leave-to-class="translate-y-4 scale-90 opacity-0"
       >
         <div v-if="open" :id="menuId" class="flex origin-bottom-right flex-col items-end gap-2">
-          <UButton
+          <TooltipButton
             v-for="choice in choices"
             :key="choice.label"
             :to="choice.to"
             :icon="choice.icon"
             :label="choice.label"
+            :shortcut="choice.shortcut"
             :color="choice.primary ? 'primary' : 'neutral'"
             :variant="choice.primary ? 'solid' : 'outline'"
             size="lg"
             class="rounded-full shadow-md"
             :class="!choice.primary && 'bg-default'"
             :data-test="choice.test"
-            @click="open = false"
           />
         </div>
       </Transition>

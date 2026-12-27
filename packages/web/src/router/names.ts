@@ -92,7 +92,7 @@ export const GROUP_PANEL_TABS = ["balance", "stats", "activity", "participants",
 export type GroupPanelTab = (typeof GROUP_PANEL_TABS)[number];
 
 /** Tabs of the account settings, in their order. */
-export const ACCOUNT_TABS = ["profile", "preferences", "account", "about"] as const;
+export const ACCOUNT_TABS = ["profile", "preferences", "shortcuts", "account", "about"] as const;
 
 /** A tab of the account settings. */
 export type AccountTab = (typeof ACCOUNT_TABS)[number];

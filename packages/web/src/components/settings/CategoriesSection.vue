@@ -1,5 +1,4 @@
 <script setup lang="ts">
-  import UButton from "@nuxt/ui/components/Button.vue";
   import type { Category } from "@spendid/client";
   import { MAX_CATEGORIES_PER_GROUP } from "@spendid/shared";
   import { computed, shallowRef, useTemplateRef } from "vue";
@@ -82,7 +81,7 @@
           @save="edit(category.id, $event)"
           @keydown.esc.stop.prevent="editedId = undefined"
         >
-          <TooltipButton type="submit" :icon="appIcons.save" :tooltip="t('settings.save')" />
+          <TooltipButton type="submit" :icon="appIcons.save" :tooltip="t('settings.save')" shortcut="submitForm" />
           <TooltipButton
             :icon="appIcons.cancel"
             :tooltip="t('app.cancel')"
@@ -130,7 +129,12 @@
       data-test="add-category"
       @save="add"
     >
-      <UButton type="submit" :icon="appIcons.addCategory" :label="t('settings.addCategory')" />
+      <TooltipButton
+        type="submit"
+        :icon="appIcons.addCategory"
+        :label="t('settings.addCategory')"
+        shortcut="submitForm"
+      />
     </CategoryEditor>
 
     <ConfirmModal

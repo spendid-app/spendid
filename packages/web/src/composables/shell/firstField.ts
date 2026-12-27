@@ -1,5 +1,6 @@
-import { useEventListener, useMediaQuery } from "@vueuse/core";
-import { computed, type ComputedRef, type Ref } from "vue";
+import { useEventListener } from "@vueuse/core";
+import { computed, type ComputedRef } from "vue";
+import { useTouchScreen } from "./touchScreen";
 
 /** Marks the field that a form focuses by itself, for {@link useUntypedLeaving} to know it. */
 const FIRST_FIELD_ATTRIBUTE = "data-first-field";
@@ -13,11 +14,6 @@ interface FirstField {
 interface FirstFieldOptions {
   /** Whether the form focuses its field on a touch screen too, where a virtual keyboard then covers part of it. */
   onTouch: boolean;
-}
-
-/** Whether the main pointer is a finger, on a phone or a tablet: focusing a field then opens a virtual keyboard. */
-export function useTouchScreen(): Readonly<Ref<boolean>> {
-  return useMediaQuery("(pointer: coarse)");
 }
 
 /**

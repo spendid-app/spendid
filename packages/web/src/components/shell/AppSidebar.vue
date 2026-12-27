@@ -3,10 +3,12 @@
   import TooltipButton from "../TooltipButton.vue";
   import UNavigationMenu from "@nuxt/ui/components/NavigationMenu.vue";
   import USeparator from "@nuxt/ui/components/Separator.vue";
+  import UTooltip from "@nuxt/ui/components/Tooltip.vue";
   import type { GroupListItem } from "@spendid/client";
-  import { computed, useId } from "vue";
+  import { computed, shallowRef, useId } from "vue";
   import { useI18n } from "vue-i18n";
   import { RouterLink, useRoute } from "vue-router";
+  import { useShortcutHints } from "../../composables/shell/shortcuts";
   import { appIcons } from "../../config/icons";
   import { SIDEBAR_WIDTH_REM } from "../../config/layout";
   import { formatSignedMinor } from "../../lib/money";
@@ -46,6 +48,19 @@
   const sidebar = useSidebarStore();
   const sidebarId = useId();
   const { groups: allGroups } = useGroupList();
+  const hintOf = useShortcutHints();
+  const overviewHint = computed(() => hintOf("overview"));
+
+  const overviewTooltipOpen = shallowRef(false);
+
+  /** Opens the tooltip of the overview for the keyboard: what carries it is inside the link, which takes the focus. */
+  function showOverviewTooltip({ target }: FocusEvent): void {
+    overviewTooltipOpen.value =
+      !collapsed &&
+      overviewHint.value !== undefined &&
+      target instanceof Element &&
+      target.matches("[data-overview]:focus-visible");
+  }
 
   const width = computed(() => `${collapsed ? SIDEBAR_WIDTH_REM.rail : sidebar.widthRem}rem`);
 
@@ -72,7 +87,18 @@
     const groups = (allGroups.value ?? []).filter((group) => !group.archived).map(groupItem);
     /* A list without a group would still get its line, under the one of the list above. */
     return [
-      [{ label: t("nav.overview"), icon: appIcons.overview, to: { name: ROUTE_NAMES.home }, exact: true }],
+      [
+        {
+          label: t("nav.overview"),
+          icon: appIcons.overview,
+          to: { name: ROUTE_NAMES.home },
+          exact: true,
+          slot: "overview",
+          tooltip: { kbds: overviewHint.value?.keys ?? [] },
+          "aria-keyshortcuts": overviewHint.value?.ariaKeys,
+          "data-overview": "",
+        },
+      ],
       groups,
     ].filter((list) => list.length > 0);
   });
@@ -103,6 +129,7 @@
           color="neutral"
           variant="ghost"
           :ui="{ base: 'size-10 shrink-0 justify-center p-0', leadingIcon: 'size-6' }"
+          shortcut="sidebar"
           @click="sidebar.setCollapsed(!collapsed)"
         />
       </div>
@@ -115,7 +142,20 @@
           tooltip
           :ui="MENU_UI"
           :aria-label="t('nav.label')"
+          @focusin="showOverviewTooltip"
+          @focusout="overviewTooltipOpen = false"
         >
+          <!-- The menu gives its tooltips to the rail only. This one covers the whole item, as they do. -->
+          <template #overview-label>
+            <UTooltip
+              v-model:open="overviewTooltipOpen"
+              :text="t('nav.overview')"
+              :kbds="overviewHint?.keys ?? []"
+              :disabled="collapsed || overviewHint === undefined"
+            >
+              <span class="after:absolute after:inset-0">{{ t("nav.overview") }}</span>
+            </UTooltip>
+          </template>
           <template #group-trailing="{ item }">
             <span class="text-xs whitespace-nowrap text-muted tabular-nums">{{
               (item as GroupNavigationItem).balance ?? t("home.noBalance")
@@ -131,6 +171,7 @@
           :tooltip-disabled="!collapsed"
           block
           :ui="GROUP_ACTION_UI"
+          shortcut="createGroup"
           data-test="sidebar-create-group"
         />
         <TooltipButton
@@ -143,6 +184,7 @@
           variant="outline"
           block
           :ui="GROUP_ACTION_UI"
+          shortcut="joinGroup"
           data-test="sidebar-join-group"
         />
       </div>

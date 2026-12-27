@@ -12,7 +12,7 @@ Sign in / sign up  (mobile: server choice first)
    ├─ Create a group
    ├─ Join by link or QR  → preview → "Who are you?"
    ├─ User settings
-   │  ├─ Profile, language, theme
+   │  ├─ Profile, language, theme, keyboard shortcuts
    │  ├─ Payment methods
    │  ├─ Notifications
    │  ├─ Account: password, export, deletion

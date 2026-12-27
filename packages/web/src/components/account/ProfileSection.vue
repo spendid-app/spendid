@@ -241,10 +241,10 @@
           type="submit"
           :icon="appIcons.save"
           :label="t('settings.save')"
-          :tooltip="changed ? t('settings.save') : t('settings.nothingToSave')"
-          :tooltip-disabled="changed"
+          :tooltip="changed ? undefined : t('settings.nothingToSave')"
           :aria-disabled="!changed"
           :loading="saving"
+          shortcut="submitForm"
           data-test="save-profile"
         />
       </ModalActions>

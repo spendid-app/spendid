@@ -4,6 +4,7 @@ import { flushPromises, type DOMWrapper } from "@vue/test-utils";
 import { http, HttpResponse, type HttpHandler, type JsonBodyType } from "msw";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { AUTH_BASE_PATH } from "../../config/api";
+import { SHORTCUTS } from "../../config/shortcuts";
 import enUS from "../../locales/en-US.json";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../../router/names";
 import { usePreferencesStore } from "../../stores/preferences";
@@ -534,6 +535,43 @@ describe("tabs", () => {
 
     await vi.waitFor(() => {
       expect(screen().get('[role="tab"][data-state="active"]').text()).toBe(name);
+    });
+  });
+});
+
+describe("the shortcuts", () => {
+  test("are listed by their own shortcut, and turned off for the whole application", async () => {
+    setWindowWidth(WIDTHS.large);
+    server.use(...shellHandlers());
+    const { router } = await mountShellAt("/");
+
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: SHORTCUTS.showShortcuts.key, bubbles: true }));
+    await vi.waitFor(() => {
+      expect(screen().findAll('[data-test="shortcut"]')).toHaveLength(Object.keys(SHORTCUTS).length);
+    });
+    await screen().get('[role="switch"]').trigger("click");
+    await router.push("/");
+    await vi.waitFor(() => {
+      expect(screen().find('[role="dialog"]').exists()).toBe(false);
+    });
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: SHORTCUTS.createGroup.key, bubbles: true }));
+    await flushPromises();
+
+    expect(router.currentRoute.value.fullPath).toBe("/");
+  });
+
+  test("have no tab on a touch screen, whose address opens the first one", async () => {
+    setWindowWidth(WIDTHS.phone);
+    const matchMedia = window.matchMedia.bind(window);
+    vi.spyOn(window, "matchMedia").mockImplementation((query) =>
+      Object.assign(matchMedia(query), query === "(pointer: coarse)" ? { matches: true } : {}),
+    );
+    server.use(...shellHandlers());
+
+    await mountShellAt("/account?tab=shortcuts");
+
+    await vi.waitFor(() => {
+      expect(screen().get('[role="tab"][data-state="active"]').text()).toBe(TEXTS.profile);
     });
   });
 });

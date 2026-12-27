@@ -3,7 +3,7 @@
   import { formFieldInjectionKey, inputIdInjectionKey } from "@nuxt/ui/composables/useFormField";
   import { computed, provide, shallowRef, watch } from "vue";
   import { useI18n } from "vue-i18n";
-  import { useTouchScreen } from "../../composables/shell/firstField";
+  import { useTouchScreen } from "../../composables/shell/touchScreen";
   import { appIcons } from "../../config/icons";
   import { usePreferencesStore } from "../../stores/preferences";
   import { loadEmojis, type Emoji } from "../../domain/emoji/catalog";
