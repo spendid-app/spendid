@@ -4,7 +4,7 @@
   import UForm from "@nuxt/ui/components/Form.vue";
   import UFormField from "@nuxt/ui/components/FormField.vue";
   import { PASSWORD_LENGTH } from "@spendid/shared";
-  import { computed, reactive, shallowRef } from "vue";
+  import { computed, reactive, shallowRef, useId } from "vue";
   import { useI18n } from "vue-i18n";
   import { useRoute } from "vue-router";
   import { AuthError, resetPassword } from "../api/auth";
@@ -12,10 +12,13 @@
   import PasswordInput from "../components/auth/PasswordInput.vue";
   import { resetPasswordSchema, type ResetPasswordForm, type ResetPasswordValues } from "../domain/auth/schemas";
   import { useAuthSubmit } from "../composables/auth/authSubmit";
+  import { useFirstField } from "../composables/shell/firstField";
   import AuthLayout from "../layouts/AuthLayout.vue";
   import { LINK_ERROR_QUERY, RESET_TOKEN_QUERY, ROUTE_NAMES } from "../router/names";
 
   const { t } = useI18n();
+  const titleId = useId();
+  const firstField = useFirstField({ onTouch: false });
   const passwordHelp = computed(() =>
     t("auth.fields.passwordHelp", { min: PASSWORD_LENGTH.min, max: PASSWORD_LENGTH.max }),
   );
@@ -49,7 +52,7 @@
 
 <template>
   <AuthLayout>
-    <h1 class="text-center text-xl font-bold">{{ t("auth.resetPasswordTitle") }}</h1>
+    <h1 :id="titleId" class="text-center text-xl font-bold">{{ t("auth.resetPasswordTitle") }}</h1>
     <template v-if="done">
       <UAlert role="status" color="success" variant="subtle" data-test="reset-done" :title="t('auth.resetDone')" />
       <UButton block :to="{ name: ROUTE_NAMES.signIn }" :label="t('auth.signIn')" />
@@ -58,10 +61,18 @@
       <AuthFailureAlert failure="invalidToken" />
       <UButton block :to="{ name: ROUTE_NAMES.forgotPassword }" :label="t('auth.requestNewLink')" />
     </template>
-    <UForm v-else :schema="schema" :state="state" class="flex flex-col gap-4" @submit="submit">
+    <UForm
+      v-else
+      :schema="schema"
+      :state="state"
+      :aria-labelledby="titleId"
+      class="flex flex-col gap-4"
+      @submit="submit"
+    >
       <UFormField name="newPassword" :label="t('auth.fields.newPassword')" :help="passwordHelp" required>
         <PasswordInput
           v-model="state.newPassword"
+          v-bind="firstField"
           autocomplete="new-password"
           :placeholder="t('auth.placeholders.password')"
           class="w-full"
