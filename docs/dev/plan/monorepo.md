@@ -6,8 +6,8 @@ This is the target layout: a folder appears with the first task that needs it, s
 
 ```text
 spendid/
-├─ .claude/                 hooks, skills (check, i18n, ide, new-endpoint, review, tests)
-├─ .github/workflows/       quality, apps, audit, docker, docs, mutation, currencies, sse-proxy, web-push; later release-android
+├─ .claude/                 hooks, skills (check, i18n, ide, new-endpoint, release, review, tests)
+├─ .github/workflows/       quality, apps, audit, docker, image, publish-image, docs, mutation, currencies, sse-proxy, web-push; later release-android
 ├─ bruno/spendid/           request collection, kept up to date with the API
 ├─ docs/dev/                plan (the reference), ADRs (deviations from the plan), playbooks, glossary
 ├─ docker/                  Dockerfile, compose.yaml, compose.minimal.yaml, compose.test.yaml, minimal.env, complete.env, backup.sh, backup.*.yaml

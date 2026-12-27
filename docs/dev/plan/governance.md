@@ -6,7 +6,7 @@ Goal: that any agent (Claude Code, Codex, Gemini CLI, Cursor, Copilot…) or a h
 
 - `AGENTS.md` at the root: single source of instructions for agents. Content: 10-line presentation, commands (install, lint, format, typecheck, test, generate), per-package conventions, review rules, prohibitions, list of documents to read. Short `AGENTS.md` files in the packages that have their own rules (`client`, `client_dart`, `core`, `core_dart`, `mobile`, `server`, `shared`, `site`, `web`), without repeating the root.
 - `CLAUDE.md`, `GEMINI.md`, `.cursor/rules`, `.github/copilot-instructions.md`: a pointer to `AGENTS.md`, no content of their own. A CI test checks that they do not diverge.
-- Repetitive procedures (check, add an endpoint, add an i18n string, write tests, set up an IDE, review a PR) are plain Markdown in `docs/dev/playbooks/*.md`: numbered steps, exact commands, completion criteria. For Claude Code, `.claude/skills/<name>/SKILL.md` only contains a title, a description and "follow `docs/dev/playbooks/<name>.md`".
+- Repetitive procedures (check, add an endpoint, add an i18n string, write tests, set up an IDE, review a PR, publish a version) are plain Markdown in `docs/dev/playbooks/*.md`: numbered steps, exact commands, completion criteria. For Claude Code, `.claude/skills/<name>/SKILL.md` only contains a title, a description and "follow `docs/dev/playbooks/<name>.md`".
 - Verification commands are scripts of the repository (`bun run check` and the other `bun run` scripts of `package.json`): the same script runs locally, in CI and with any agent.
 
 ## Context, decisions and tasks

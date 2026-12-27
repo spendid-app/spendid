@@ -21,7 +21,7 @@ Run from the repository root; the other scripts are in `package.json`.
 - `bun run db:seed <server URL> [count]`: creates the development accounts on a running local server.
 - Dart packages: `fvm flutter pub get` at the root, then `fvm flutter analyze`, `fvm flutter test` (`fvm dart test` without Flutter) and `fvm dart format --set-exit-if-changed .` in each. oxlint and oxfmt do not cover them. `.fvmrc` and `environment.flutter` of `pubspec.yaml` pin the same version.
 
-Playbooks in `docs/dev/playbooks/`: `check`, `new-endpoint`, `tests`, `i18n`, `review`.
+Playbooks in `docs/dev/playbooks/`: `check`, `new-endpoint`, `tests`, `i18n`, `review`, `release`.
 
 ## Conventions
 

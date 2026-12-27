@@ -1,0 +1,74 @@
+name: Publish image
+
+# Every tag that starts with "v" runs it, so that a mistyped version fails instead of being ignored.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-image
+  queue: max
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  version:
+    name: The version can be published
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - name: Compare the Git tag with the version of package.json
+        run: |
+          version="$(jq --exit-status --raw-output .version package.json)"
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::The tag $GITHUB_REF_NAME does not match the version $version of package.json."
+            exit 1
+          fi
+      - name: Check that the Compose files and the documentation name this version
+        run: bun test scripts/image-version.test.ts
+      - name: Check that the commit is on main
+        run: |
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::The tag $GITHUB_REF_NAME is on a commit that main does not contain."
+            exit 1
+          fi
+      # A failed run is resumed with "Re-run failed jobs", which skips this job once it passed.
+      - name: Refuse a version already published
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GITHUB_TOKEN"
+          image="$IMAGE:${GITHUB_REF_NAME#v}"
+          if answer="$(docker buildx imagetools inspect "$image" 2>&1)"; then
+            echo "::error::$image is already published: publish a new version instead."
+            exit 1
+          fi
+          # ghcr.io gives the same answer for a missing tag and for a package that does not exist yet.
+          if [[ "$answer" != *"$image: not found" ]]; then
+            echo "$answer"
+            echo "::error::The registry did not say whether $image is published: run the job again later."
+            exit 1
+          fi
+
+  image:
+    name: Image
+    needs: version
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/image.yml
+    with:
+      publish: true
