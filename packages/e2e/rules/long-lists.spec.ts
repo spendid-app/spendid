@@ -12,9 +12,12 @@ function numbered(prefix: string, count: number): string[] {
   return Array.from({ length: count }, (_, index) => `${prefix} ${String(index + 1).padStart(3, "0")}`);
 }
 
-/** Day of an expense, ten a day, the first ones the oldest. */
+/** Year of the first expenses: with ten a year, the last ones are old enough to be grouped by year on any day. */
+const FIRST_YEAR = 1990;
+
+/** Day of an expense, ten a year, the first ones the oldest, so that a long list has many headings. */
 function dayOf(index: number): string {
-  return new Date(Date.UTC(2026, 0, 1 + Math.floor(index / 10))).toISOString().slice(0, 10);
+  return `${FIRST_YEAR + Math.floor(index / 10)}-06-15`;
 }
 
 async function prepareManyExpenses(alice: Person): Promise<PreparedGroup> {
