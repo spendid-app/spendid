@@ -7,10 +7,10 @@ interface SlottedRow {
 /**
  * Gives the key of the element that draws each row, in the order of the rows.
  *
- * The element of the row `focused` is not handed on once that row leaves: a dialog that closes gives the focus back to
- * the element it took it from, which would then draw another row.
+ * The element of a row that had the focus, as `hadFocus` tells by its key, is not handed on once that row leaves: a
+ * dialog gives the focus back to an element it took it from, even long before, which would then draw another row.
  */
-type RowSlots = (rows: readonly SlottedRow[], focused?: string) => string[];
+type RowSlots = (rows: readonly SlottedRow[], hadFocus?: (id: string) => boolean) => string[];
 
 /**
  * Hands the elements of a long list from the rows that leave the screen to the rows that come in.
@@ -24,12 +24,12 @@ export function createRowSlots(): RowSlots {
   let slots = new Map<string, string>();
   let created = 0;
 
-  return (rows, focused) => {
+  return (rows, hadFocus) => {
     const shown = new Set(rows.map(({ id }) => id));
     const free = new Map<string, string[]>();
 
     for (const [id, slot] of slots) {
-      if (!shown.has(id) && id !== focused) {
+      if (!shown.has(id) && hadFocus?.(id) !== true) {
         const kind = slot.slice(0, slot.indexOf(":"));
         free.set(kind, [...(free.get(kind) ?? []), slot]);
       }

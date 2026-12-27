@@ -94,7 +94,7 @@ export function useExpenseRows(options: ExpenseRowsOptions): ExpenseRows {
     });
     const keys = slotsOf(
       shown.map(({ row }) => ({ id: expenseRowKey(row), kind: row.kind })),
-      focus.focusedRow(),
+      focus.hadFocus,
     );
 
     return shown.map(({ index, row }, position) => ({ index, key: keys[position] ?? expenseRowKey(row), row }));

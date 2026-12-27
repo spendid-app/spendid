@@ -21,8 +21,8 @@ interface ExpenseFocusOptions {
 export interface ExpenseFocus {
   /** How far from the top of the scroll area the focus brings a row, as a length for `scroll-margin-top`. */
   focusTop: ComputedRef<string>;
-  /** Key of the row that has the focus, or that had it when a dialog took it. */
-  focusedRow: () => string | undefined;
+  /** Whether a row has or had the focus, by its key. */
+  hadFocus: (key: string) => boolean;
   /** The expense in sight whose row holds the focus right now, on its link or on one of its buttons. */
   focusedExpense: () => Expense | undefined;
   /** Chooses the expense that takes the focus of one about to be deleted: the next one, or else the previous one. */
@@ -46,6 +46,8 @@ export function useExpenseFocus(options: ExpenseFocusOptions): ExpenseFocus {
   const { area, content } = useScrollArea();
   const focusTop = computed(() => toValue(roomAbove) + FOCUSED_ROW_GAP);
   let focusedRow: string | undefined;
+  /** Keys of the rows that have or had the focus. */
+  const focused = new Set<string>();
   /** Key of the row that takes the focus of the one being deleted. */
   let successor: string | undefined;
 
@@ -62,6 +64,10 @@ export function useExpenseFocus(options: ExpenseFocusOptions): ExpenseFocus {
     ({ target }) => {
       const index = indexOf(target);
       focusedRow = index === undefined ? undefined : expenseRowKey(toValue(rows)[index]);
+
+      if (focusedRow !== undefined) {
+        focused.add(focusedRow);
+      }
     },
   );
 
@@ -220,7 +226,7 @@ export function useExpenseFocus(options: ExpenseFocusOptions): ExpenseFocus {
 
   return {
     focusTop: computed(() => `${focusTop.value}px`),
-    focusedRow: () => focusedRow,
+    hadFocus: (key) => focused.has(key),
     focusedExpense,
     prepareDeletion,
     onDeletionClosed,
