@@ -115,6 +115,21 @@ test("a row that takes the focus on the way up is never under what stays at the 
   }
 });
 
+test("the heading at the top of the list is drawn over the rows only once they scroll under it", async ({ alice }) => {
+  const { page } = alice;
+  const group = await prepareManyExpenses(alice);
+  const stuck = page.getByTestId("stuck-period");
+
+  await visitGroup(page, group.id);
+  await expect(expenseRow(page, "Expense 300")).toBeVisible();
+  // Two copies would come apart where the browser lets the list bounce.
+  await expect(stuck).toBeHidden();
+  await scrollTo(page, "Expense 280", 300);
+  await expect(stuck).toBeVisible();
+  await scrollTo(page, "Expense 300", -3000);
+  await expect(stuck).toBeHidden();
+});
+
 test("the balances add up hundreds of expenses", async ({ alice }) => {
   const group = await prepareManyExpenses(alice);
 

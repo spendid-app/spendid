@@ -29,7 +29,7 @@ interface ExpenseRows {
   measure: (element: unknown) => void;
   /** Heading of a period, which says when it is today, yesterday or to come. */
   periodText: (period: ExpensePeriod) => string;
-  /** The period of the rows at the top, whose heading stays there, `undefined` until the rows are drawn. */
+  /** The period of the rows at the top, whose heading stays there, `undefined` while that heading is in its place. */
   stuckPeriod: ComputedRef<PeriodRow | undefined>;
 }
 
@@ -96,23 +96,27 @@ export function useExpenseRows(options: ExpenseRowsOptions): ExpenseRows {
    * The period of the first row under the line where headings stay, and how far the heading of the next one pushes it up.
    *
    * One heading over the rows, rather than headings that each stay: those would pile up and show through one another.
+   * None shows while the heading of the list is itself at the line or under it: a browser that lets the list bounce at its
+   * top moves the rows alone, and the heading would show twice.
    * It is worked out from where the rows are known to be, without reading the page, which would lay it out again.
    */
   const stuck = computed((): { period: PeriodRow | undefined; push: number } => {
     const line = scrollOffset.value + stickAt;
     let top: number | undefined;
+    let isInPlace = false;
     let nextStart: number | undefined;
 
     for (const { index, start, end } of items.value) {
       if (top === undefined) {
         top = end > line ? index : undefined;
+        isInPlace = top !== undefined && start >= line && toValue(rows)[index]?.kind === "period";
       } else if (toValue(rows)[index]?.kind === "period") {
         nextStart = start;
         break;
       }
     }
 
-    const period = top === undefined ? undefined : toValue(rows)[periodIndexes.value[top] ?? -1];
+    const period = top === undefined || isInPlace ? undefined : toValue(rows)[periodIndexes.value[top] ?? -1];
 
     return {
       period: period?.kind === "period" ? period : undefined,

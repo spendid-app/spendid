@@ -109,6 +109,7 @@
         <p
           v-show="stuckPeriod !== undefined"
           ref="stuck"
+          data-test="stuck-period"
           class="truncate bg-default px-4 pt-3 pb-1 text-xs font-medium text-dimmed"
         >
           <PeriodHeadingText
