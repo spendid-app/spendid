@@ -21,7 +21,7 @@
   },
   "devDependencies": {
     "@hey-api/openapi-ts": "0.99.0",
-    "pinia": "4.1.0",
-    "typescript": "6.0.3"
+    "pinia": "4.1.1",
+    "typescript": "7.1.2"
   }
 }
