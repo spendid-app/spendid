@@ -160,19 +160,6 @@
     }
   }
 
-  /** The expenses are always on a large window, beside the section of the panel, which stays as it is. */
-  async function openExpenses(): Promise<void> {
-    if (layout.value !== "large") {
-      await router.push(sectionLocation("expenses"));
-    }
-  }
-
-  function togglePanel(): void {
-    if (layout.value === "large") {
-      setPanelCollapsed(!panelCollapsed.value);
-    }
-  }
-
   useShortcuts(
     {
       addExpense: () => void router.push(newExpenseLocation(groupId.value)),
@@ -180,15 +167,26 @@
       invite: () => {
         inviteOpen.value = true;
       },
-      expenses: () => void openExpenses(),
       balance: () => void openSection("balance"),
       stats: () => void openSection("stats"),
       activity: () => void openSection("activity"),
       participants: () => void openSection("participants"),
       settings: () => void openSection("settings"),
-      panel: togglePanel,
     },
     { when: () => loaded.value !== undefined },
+  );
+  /* The expenses are always on a large window, beside the section of the panel, which stays as it is. */
+  useShortcuts(
+    { expenses: () => void router.push(sectionLocation("expenses")) },
+    { when: () => loaded.value !== undefined && layout.value !== "large" },
+  );
+  useShortcuts(
+    {
+      panel: () => {
+        setPanelCollapsed(!panelCollapsed.value);
+      },
+    },
+    { when: () => loaded.value !== undefined && layout.value === "large" },
   );
 
   const addChoices = computed((): FloatingActionChoice[] => [

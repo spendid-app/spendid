@@ -17,6 +17,7 @@
   import { provideScrollArea } from "../composables/shell/scrollArea";
   import { useFormSubmission } from "../composables/shell/formSubmission";
   import { useShortcuts } from "../composables/shell/shortcuts";
+  import { useTouchScreen } from "../composables/shell/touchScreen";
   import { accountTabQuery, ROUTE_NAMES } from "../router/names";
   import { useSidebarStore } from "../stores/sidebar";
   import { useSignOutStore } from "../stores/signOut";
@@ -24,6 +25,7 @@
   const { t } = useI18n();
   const router = useRouter();
   const layout = useLayout();
+  const touch = useTouchScreen();
   const { open: openModal, page, close: closeModal } = useRouteModal(layout);
   const sidebar = useSidebarStore();
   const signOut = useSignOutStore();
@@ -42,13 +44,20 @@
     createGroup: () => void router.push({ name: ROUTE_NAMES.createGroup }),
     joinGroup: () => void router.push({ name: ROUTE_NAMES.joinWithLink }),
     accountSettings: () => void router.push({ name: ROUTE_NAMES.account }),
-    showShortcuts: () => void router.push({ name: ROUTE_NAMES.account, query: accountTabQuery("shortcuts") }),
-    sidebar: () => {
-      if (layout.value !== "phone") {
-        sidebar.setCollapsed(!sidebar.collapsedFor(layout.value));
-      }
-    },
   });
+  useShortcuts(
+    {
+      sidebar: () => {
+        sidebar.setCollapsed(!sidebar.collapsedFor(layout.value));
+      },
+    },
+    { when: () => layout.value !== "phone" },
+  );
+  /* The settings have no tab for the shortcuts on a touch screen. */
+  useShortcuts(
+    { showShortcuts: () => void router.push({ name: ROUTE_NAMES.account, query: accountTabQuery("shortcuts") }) },
+    { when: () => !touch.value },
+  );
 
   /* The item of the account menu that opened a modal is gone once it closes: its button takes the focus back. */
   function focusAccountMenu(event: Event): void {
