@@ -5,6 +5,7 @@
   import { useI18n } from "vue-i18n";
   import { describedBy } from "../lib/dialogDescription";
   import { appIcons } from "../config/icons";
+  import TooltipButton from "./TooltipButton.vue";
 
   interface ConfirmModalProps {
     open: boolean;
@@ -77,9 +78,12 @@
           variant="outline"
           @click="emit('close')"
         />
-        <UButton
+        <TooltipButton
           :icon="confirmIcon"
           :label="confirmLabel"
+          :tooltip="confirmLabel"
+          tooltip-disabled
+          :shortcut="form === undefined ? undefined : 'submitForm'"
           :color="color"
           :type="form === undefined ? 'button' : 'submit'"
           :form="form"

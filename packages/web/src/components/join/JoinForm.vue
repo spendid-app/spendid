@@ -21,6 +21,7 @@
     type JoinForm,
     type JoinValues,
   } from "../../domain/join/schemas";
+  import TooltipButton from "../TooltipButton.vue";
 
   /** A choice of who the user is: a participant, under their name, or one of the choices that are not one. */
   interface JoinChoice {
@@ -148,7 +149,16 @@
         :label="t('app.cancel')"
         :to="{ name: ROUTE_NAMES.home }"
       />
-      <UButton type="submit" :icon="appIcons.join" :label="t('join.submit')" :loading="pending" data-test="join" />
+      <TooltipButton
+        type="submit"
+        :icon="appIcons.join"
+        :label="t('join.submit')"
+        :loading="pending"
+        data-test="join"
+        :tooltip="t('join.submit')"
+        tooltip-disabled
+        shortcut="submitForm"
+      />
     </div>
   </UForm>
 </template>

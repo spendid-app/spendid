@@ -245,6 +245,7 @@
           :tooltip-disabled="changed"
           :aria-disabled="!changed"
           :loading="saving"
+          shortcut="submitForm"
           data-test="save-profile"
         />
       </ModalActions>

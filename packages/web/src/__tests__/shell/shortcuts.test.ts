@@ -5,6 +5,7 @@ import { createPinia } from "pinia";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { defineComponent, h, nextTick, useTemplateRef } from "vue";
 import TooltipButton from "../../components/TooltipButton.vue";
+import { useFormSubmission } from "../../composables/shell/formSubmission";
 import { useShortcuts } from "../../composables/shell/shortcuts";
 import { SHORTCUTS } from "../../config/shortcuts";
 import { createAppI18n } from "../../i18n";
@@ -155,5 +156,53 @@ describe("a shortcut", () => {
     await vi.waitFor(() => {
       expect(document.querySelector('[role="tooltip"]')?.textContent.toLowerCase()).toContain(PAGE_KEY);
     });
+  });
+});
+
+/** Opens a page with a form and a link beside it, and counts how many times the form is sent. */
+function openForm(): { form: VueWrapper; onSubmit: ReturnType<typeof vi.fn> } {
+  const onSubmit = vi.fn((event: Event) => {
+    event.preventDefault();
+  });
+  const form = mount(
+    defineComponent({
+      name: "FormProbe",
+      setup() {
+        useFormSubmission();
+
+        return () => [
+          h("form", { onSubmit }, [
+            h("textarea"),
+            h("button", { type: "button", role: "combobox" }),
+            h("span", { "data-segment": "day" }),
+          ]),
+          h("a", { href: "#" }),
+        ];
+      },
+    }),
+    { attachTo: document.body, global: { plugins: [createPinia(), createAppI18n()] } },
+  );
+
+  return { form, onSubmit };
+}
+
+describe("the shortcut that sends a form", () => {
+  const SEND: KeyboardEventInit = { key: "Enter", ctrlKey: true };
+
+  test.each(["textarea", '[role="combobox"]'])("sends it from %s, where Enter does something else", (field) => {
+    const { form, onSubmit } = openForm();
+
+    expect(pressKey(SEND, form.get(field).element)).toBe(false);
+    expect(onSubmit).toHaveBeenCalledOnce();
+  });
+
+  test.each([
+    ["a link, which the browser opens in another tab", "a"],
+    ["a part of a date, whose field sends the form itself", "[data-segment]"],
+  ])("leaves the keys to %s", (_case, element) => {
+    const { form, onSubmit } = openForm();
+
+    expect(pressKey(SEND, form.get(element).element)).toBe(true);
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 });

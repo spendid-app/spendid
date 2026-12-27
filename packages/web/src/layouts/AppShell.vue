@@ -15,6 +15,7 @@
   import { useLayout } from "../composables/shell/layout";
   import { useRouteModal } from "../composables/shell/routeModal";
   import { provideScrollArea } from "../composables/shell/scrollArea";
+  import { useFormSubmission } from "../composables/shell/formSubmission";
   import { useShortcuts } from "../composables/shell/shortcuts";
   import { ROUTE_NAMES } from "../router/names";
   import { useSidebarStore } from "../stores/sidebar";
@@ -35,6 +36,7 @@
   useOutboxSending();
   useNoticeToasts();
 
+  useFormSubmission();
   useShortcuts({
     overview: () => void router.push({ name: ROUTE_NAMES.home }),
     createGroup: () => void router.push({ name: ROUTE_NAMES.createGroup }),

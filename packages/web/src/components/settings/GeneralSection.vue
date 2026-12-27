@@ -109,6 +109,7 @@
         :tooltip-disabled="changed"
         :aria-disabled="!changed"
         class="self-end"
+        shortcut="submitForm"
         data-test="save-settings"
       />
     </UForm>

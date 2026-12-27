@@ -17,6 +17,7 @@
     type JoinLinkForm,
     type JoinLinkValues,
   } from "../../domain/join/invitationLink";
+  import TooltipButton from "../TooltipButton.vue";
 
   interface JoinLinkFormProps {
     /** Identifier of the text that describes the form. */
@@ -68,7 +69,15 @@
         :label="t('app.cancel')"
         @click="emit('cancel')"
       />
-      <UButton type="submit" :icon="appIcons.join" :label="t('joinLink.submit')" data-test="open-invitation" />
+      <TooltipButton
+        type="submit"
+        :icon="appIcons.join"
+        :label="t('joinLink.submit')"
+        data-test="open-invitation"
+        :tooltip="t('joinLink.submit')"
+        tooltip-disabled
+        shortcut="submitForm"
+      />
     </div>
   </UForm>
 </template>
