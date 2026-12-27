@@ -1,0 +1,156 @@
+name: Image
+
+# Builds and tests the server image, then publishes the images it tested when the caller asks for it. It sets no
+# permissions: the token has those of the job that calls it, so only a caller that grants `packages: write` can publish.
+on:
+  workflow_call:
+    inputs:
+      publish:
+        description: Publish the image under the version of package.json, once every test passed.
+        type: boolean
+        default: false
+
+env:
+  COMPOSE_FILE: docker/compose.minimal.yaml
+  SERVER_URL: http://localhost:3000
+  IMAGE: ghcr.io/${{ github.repository }}
+  # Dependabot does not read it here: raise it by hand.
+  BUILDKIT_IMAGE: moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
+
+jobs:
+  image:
+    name: ${{ matrix.variant }} image builds on ${{ matrix.arch }} and the minimal compose serves an empty database
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
+        variant: [default, distroless]
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+          - variant: default
+            target: runtime
+            suffix: ""
+          - variant: distroless
+            target: runtime-distroless
+            suffix: "-distroless"
+    outputs:
+      default-amd64: ${{ steps.push.outputs.default-amd64 }}
+      default-arm64: ${{ steps.push.outputs.default-arm64 }}
+      distroless-amd64: ${{ steps.push.outputs.distroless-amd64 }}
+      distroless-arm64: ${{ steps.push.outputs.distroless-arm64 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Write the .env of the minimal compose, with a secret key
+        run: sed "s|^SECRET_KEY=.*|SECRET_KEY=$(openssl rand -hex 32)|" docker/minimal.env > docker/.env
+      - name: Create the builder, which can push an image without a tag
+        run: docker buildx create --use --driver docker-container --driver-opt "image=$BUILDKIT_IMAGE"
+      - name: Build the image under the tag the compose file expects
+        run: |
+          image="$(docker compose config --images)"
+          docker buildx build --file docker/Dockerfile --target "${{ matrix.target }}" --provenance=false \
+            --tag "${image}${{ matrix.suffix }}" --load .
+          echo "SPENDID_TAG=${image##*:}${{ matrix.suffix }}" >> "$GITHUB_ENV"
+      - name: Check the image architecture
+        run: test "$(docker image inspect "$(docker compose config --images)" --format '{{.Architecture}}')" = "${{ matrix.arch }}"
+      - name: Load core from the image
+        run: |
+          docker run --rm --entrypoint bun "$(docker compose config --images)" \
+            --eval 'const core = await import("@spendid/core"); if (typeof core.computeBalances !== "function") process.exit(1);'
+      - name: Re-encode an image with sharp in the image
+        run: |
+          docker run --rm --entrypoint bun "$(docker compose config --images)" --eval '
+            const sharp = (await import("sharp")).default;
+            const jpeg = await sharp({ create: { width: 8, height: 8, channels: 3, background: "#808080" } }).jpeg().toBuffer();
+            const { format } = await sharp(await sharp(jpeg).webp().toBuffer()).metadata();
+            if (format !== "webp") process.exit(1);'
+      - name: Start the minimal compose
+        run: docker compose up --detach --wait --wait-timeout 60
+      - name: Request /health
+        run: curl --fail --silent --show-error "$SERVER_URL/health"
+      - name: Request the web client at the root and at a client route
+        run: |
+          curl --fail --silent --show-error "$SERVER_URL/" | grep --quiet '<div id="app"'
+          curl --fail --silent --show-error "$SERVER_URL/groups" | grep --quiet '<div id="app"'
+      - name: Sign up on the empty database, then read the profile back from its table
+        run: |
+          token="$(curl --fail --silent --show-error --dump-header - --output /dev/null \
+            --header "Content-Type: application/json" \
+            --data '{"email":"ci@example.org","password":"correct horse battery staple","name":"CI"}' \
+            "$SERVER_URL/auth/sign-up/email" | tr -d '\r' | sed -n 's/^set-auth-token: //Ip')"
+          test -n "$token"
+          curl --fail --silent --show-error --header "Authorization: Bearer $token" "$SERVER_URL/v1/users/me" \
+            | grep --quiet '"displayName":"CI"'
+      - name: Show the server logs
+        if: failure()
+        run: docker compose logs
+      - name: Stop the minimal compose
+        if: always()
+        run: docker compose down --volumes
+      # The same build, taken from the cache of the builder. Nobody can pull it by name until the last job tags it.
+      - name: Push the tested image, without a tag
+        id: push
+        if: inputs.publish
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GITHUB_TOKEN"
+          docker buildx build --file docker/Dockerfile --target "${{ matrix.target }}" --provenance=false \
+            --output "type=image,name=$IMAGE,push-by-digest=true,name-canonical=true,push=true" \
+            --metadata-file "$RUNNER_TEMP/image.json" .
+          digest="$(jq --exit-status --raw-output '."containerimage.digest"' "$RUNNER_TEMP/image.json")"
+          echo "${{ matrix.variant }}-${{ matrix.arch }}=$digest" >> "$GITHUB_OUTPUT"
+
+  installation:
+    name: Commands of the installation pages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - name: Build the image, then install with SQLite and PostgreSQL, with the commands read from the pages
+        run: bun run check:install
+      - name: Sign up on the instance left running, with PostgreSQL
+        run: |
+          token="$(curl --fail --silent --show-error --dump-header - --output /dev/null \
+            --header "Content-Type: application/json" \
+            --data '{"email":"ci@example.org","password":"correct horse battery staple","name":"CI"}' \
+            "$SERVER_URL/auth/sign-up/email" | tr -d '\r' | sed -n 's/^set-auth-token: //Ip')"
+          test -n "$token"
+          curl --fail --silent --show-error --header "Authorization: Bearer $token" "$SERVER_URL/v1/users/me" \
+            | grep --quiet '"displayName":"CI"'
+      - name: Show the server logs
+        if: failure()
+        run: docker compose --project-name spendid logs
+
+  publish:
+    name: Tag the tested images
+    if: inputs.publish
+    needs: [image, installation]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Tag both variants, each for the two architectures
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DEFAULT_AMD64: ${{ needs.image.outputs.default-amd64 }}
+          DEFAULT_ARM64: ${{ needs.image.outputs.default-arm64 }}
+          DISTROLESS_AMD64: ${{ needs.image.outputs.distroless-amd64 }}
+          DISTROLESS_ARM64: ${{ needs.image.outputs.distroless-arm64 }}
+        run: |
+          docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GITHUB_TOKEN"
+          version="$(jq --exit-status --raw-output .version package.json)"
+          minor="${version%.*}"
+          docker buildx imagetools create --tag "$IMAGE:$version-distroless" --tag "$IMAGE:$minor-distroless" \
+            "$IMAGE@$DISTROLESS_AMD64" "$IMAGE@$DISTROLESS_ARM64"
+          docker buildx imagetools create --tag "$IMAGE:$version" --tag "$IMAGE:$minor" \
+            "$IMAGE@$DEFAULT_AMD64" "$IMAGE@$DEFAULT_ARM64"
+          docker buildx imagetools inspect "$IMAGE:$version"
