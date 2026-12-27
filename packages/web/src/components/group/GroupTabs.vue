@@ -5,7 +5,7 @@
   import { useI18n } from "vue-i18n";
   import { useRoute } from "vue-router";
   import { appIcons } from "../../config/icons";
-  import { keptFilters } from "../../domain/expenses/expenseQuery";
+  import { keptListQuery } from "../../domain/expenses/expenseQuery";
   import { groupSectionLocation, type GroupSection } from "../../router/names";
 
   interface GroupTabsProps {
@@ -22,7 +22,7 @@
     sections.map((section) => ({
       label: t(`group.sectionNames.${section}`),
       icon: appIcons[section],
-      to: groupSectionLocation(groupId, section, keptFilters(route.query)),
+      to: groupSectionLocation(groupId, section, keptListQuery(route.query)),
     })),
   );
 </script>

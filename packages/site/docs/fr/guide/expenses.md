@@ -16,6 +16,10 @@ Chaque option donne le nombre de dépenses qu'elle afficherait. Le nombre sur le
 
 La recherche et les filtres fonctionnent hors ligne, sur tout le groupe. Ils restent dans l'adresse de la page : ils sont donc toujours là après avoir ouvert une dépense, être passé à une autre section du groupe ou avoir rechargé la page ; rouvrir le groupe depuis l'aperçu ou la barre latérale affiche toutes les dépenses. Si vous enregistrez une dépense qu'ils masquent, un message le dit et propose de toutes les afficher.
 
+## Trier les dépenses
+
+Dans le tableau, choisissez l'en-tête du titre, du montant, des payeurs, de la catégorie ou de la date pour trier selon cette colonne. Un deuxième clic inverse l'ordre, et un troisième remet le jour le plus récent en premier. Les en-têtes de jour ne s'affichent que lorsque la date ordonne la liste. L'ordre reste dans l'adresse, comme les filtres. Sur un téléphone, la liste commence toujours par le jour le plus récent.
+
 ## Ouvrir, modifier, dupliquer ou supprimer une dépense
 
 Choisissez une dépense pour ouvrir, dans une fenêtre au-dessus de la liste, sa description, ce que chaque participant a payé et doit, qui l'a ajoutée et qui l'a modifiée en dernier. **Edit** et **Duplicate** ouvrent le formulaire ci-dessous. **Delete** demande une confirmation, puis supprime la dépense pour tous les membres : c'est définitif.

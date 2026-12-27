@@ -2,8 +2,8 @@ import { toValue, type MaybeRefOrGetter } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { HIDDEN_EXPENSE_TOAST_ID } from "../../config/toasts";
-import { knownFilters, type FilterableExpense } from "../../domain/expenses/expenseFilters";
-import { readExpenseFilters } from "../../domain/expenses/expenseQuery";
+import { knownFilters, NO_EXPENSE_FILTERS, type FilterableExpense } from "../../domain/expenses/expenseFilters";
+import { expenseListQueryOf, readExpenseListState } from "../../domain/expenses/expenseQuery";
 import { listsExpenses } from "../../router/groupScreen";
 import { groupSectionLocation } from "../../router/names";
 import { pageLoaded } from "../../router/pages";
@@ -27,11 +27,18 @@ export function useHiddenExpenseToast(view: MaybeRefOrGetter<LocalGroupView>): (
 
   return function tellWhenHidden(expense): void {
     const group = toValue(view);
-    const filters = knownFilters(readExpenseFilters(page.query), group);
+    const { filters: asked, sort } = readExpenseListState(page.query);
+    const filters = knownFilters(asked, group);
 
     if (!listsExpenses(page, layout.value) || expenseFilter.value.filter([expense], filters).length > 0) {
       return;
     }
+
+    const everyExpense = groupSectionLocation(
+      group.group.id,
+      "expenses",
+      expenseListQueryOf({ filters: NO_EXPENSE_FILTERS, sort }),
+    );
 
     showToast({
       type: "info",
@@ -39,7 +46,7 @@ export function useHiddenExpenseToast(view: MaybeRefOrGetter<LocalGroupView>): (
       title: t("toasts.expenseHidden.title"),
       action: {
         label: t("toasts.expenseHidden.showAll"),
-        run: () => void pageLoaded(router.push(groupSectionLocation(group.group.id, "expenses"))),
+        run: () => void pageLoaded(router.push(everyExpense)),
       },
     });
   };

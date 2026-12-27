@@ -22,7 +22,7 @@
   import { usePageUnder } from "../composables/shell/routeModal";
   import { provideScrollArea } from "../composables/shell/scrollArea";
   import { appIcons } from "../config/icons";
-  import { keptFilters } from "../domain/expenses/expenseQuery";
+  import { keptListQuery } from "../domain/expenses/expenseQuery";
   import { groupScreenOf, listsExpenses, opensExpense } from "../router/groupScreen";
   import {
     groupSectionLocation,
@@ -148,7 +148,7 @@
 
   /** A large window shows the participants in its panel, which the button expands; the others, on their page. */
   async function openParticipants(): Promise<void> {
-    await router.push(groupSectionLocation(groupId.value, "participants", keptFilters(page.value.query)));
+    await router.push(groupSectionLocation(groupId.value, "participants", keptListQuery(page.value.query)));
 
     if (layout.value === "large") {
       setPanelCollapsed(false);

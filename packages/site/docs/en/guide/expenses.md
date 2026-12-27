@@ -16,6 +16,10 @@ Each option gives the number of expenses it would show. The number on the button
 
 The search and the filters work offline, on the whole group. They stay in the address of the page, so they are still there after you open an expense, go to another section of the group or reload the page; opening the group again from the overview or the sidebar shows every expense. If you save an expense that they hide, a message says so and offers to show them all.
 
+## Sort the expenses
+
+In the table, choose the header of the title, the amount, the payers, the category or the date to sort by it. A second click reverses the order, and a third one brings the newest day back first. The headings of the days show only while the date orders the list. The order stays in the address, as the filters do. On a phone, the list always starts with the newest day.
+
 ## Open, edit, duplicate or delete an expense
 
 Choose an expense to open, in a window over the list, its description, what each participant paid and owes, who added it and who last edited it. **Edit** and **Duplicate** open the form below. **Delete** asks for a confirmation, then removes the expense for every member: it cannot be undone.

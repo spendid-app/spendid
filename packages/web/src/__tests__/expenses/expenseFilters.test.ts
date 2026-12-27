@@ -11,7 +11,12 @@ import {
   REIMBURSEMENTS,
   type ExpenseFilters,
 } from "../../domain/expenses/expenseFilters";
-import { expenseQueryOf, keptFilters, readExpenseFilters } from "../../domain/expenses/expenseQuery";
+import {
+  expenseListQueryOf,
+  keptListQuery,
+  readExpenseListState,
+  type ExpenseListState,
+} from "../../domain/expenses/expenseQuery";
 import { ANA, BEN, CHLOE, expenseOf, reimbursementOf, RESTAURANT } from "../support/expenses";
 
 const TRANSPORT: Category = { ...RESTAURANT, id: "01900000-0000-7000-8000-cccc00000002", name: "Transport" };
@@ -144,7 +149,7 @@ describe("numbers of the options", () => {
   });
 });
 
-describe("address of the filters", () => {
+describe("address of the list", () => {
   const every = filtersOf({
     search: "port",
     categories: [RESTAURANT.id, NO_CATEGORY, REIMBURSEMENTS],
@@ -154,22 +159,33 @@ describe("address of the filters", () => {
     until: "2026-03-10",
   });
 
-  test("gives back the filters it was written from", () => {
-    expect(readExpenseFilters(expenseQueryOf(every))).toEqual(every);
+  test("gives back the filters and the order it was written from", () => {
+    const state: ExpenseListState = { filters: every, sort: { id: "payers", desc: true } };
+
+    expect(readExpenseListState(expenseListQueryOf(state))).toEqual(state);
   });
 
-  test("writes nothing while nothing is filtered", () => {
-    expect(expenseQueryOf(filtersOf({ search: "  ", period: "custom" }))).toEqual({});
+  test("writes nothing while nothing is filtered or sorted", () => {
+    const filters = filtersOf({ search: "  ", period: "custom" });
+
+    expect(expenseListQueryOf({ filters, sort: undefined })).toEqual({});
   });
 
   test("ignores what it does not know", () => {
-    const query = { category: "food,,", participant: "Ben", period: "someday", since: "2026-03-01", until: null };
+    const query = {
+      category: "food,,",
+      participant: "Ben",
+      period: "someday",
+      since: "2026-03-01",
+      until: null,
+      sort: "split:asc",
+    };
 
-    expect(readExpenseFilters(query)).toEqual(NO_EXPENSE_FILTERS);
-    expect(readExpenseFilters({ period: "custom", since: "2026-02-31" }).since).toBe("");
+    expect(readExpenseListState(query)).toEqual({ filters: NO_EXPENSE_FILTERS, sort: undefined });
+    expect(readExpenseListState({ period: "custom", since: "2026-02-31" }).filters.since).toBe("");
   });
 
-  test("keeps only the filters from one section to another", () => {
-    expect(keptFilters({ q: "port", dialog: "invite", period: "thisYear" })).toEqual({ q: "port", period: "thisYear" });
+  test("keeps only the filters and the order from one section to another", () => {
+    expect(keptListQuery({ q: "port", dialog: "invite", sort: "title:asc" })).toEqual({ q: "port", sort: "title:asc" });
   });
 });

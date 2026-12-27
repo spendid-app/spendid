@@ -9,7 +9,7 @@ export interface DayRow {
   readonly spentMinor: string;
 }
 
-/** An expense in the list, under the heading of its day. */
+/** An expense in the list, under the heading of its day when the date orders it. */
 interface EntryRow {
   readonly kind: "expense";
   readonly expense: Expense;
@@ -34,6 +34,11 @@ function spentByDay(expenses: readonly Expense[]): Map<string, bigint> {
   }
 
   return spent;
+}
+
+/** Gives the rows of expenses that are not ordered by date, which have no day to go under. */
+export function rowsWithoutDays(expenses: readonly Expense[]): ExpenseListRow[] {
+  return expenses.map((expense) => ({ kind: "expense", expense }));
 }
 
 /**

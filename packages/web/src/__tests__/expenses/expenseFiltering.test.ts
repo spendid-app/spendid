@@ -15,7 +15,7 @@ import {
   WIDTHS,
   type MountedShell,
 } from "../support/shell";
-import { pressToastAction, toastElements, untilToastOf } from "../support/toasts";
+import { pressToastAction, toastElements } from "../support/toasts";
 import { serveMutations, TRIP, tripDatabase } from "../support/trip";
 
 const server = useMockedApi();
@@ -158,6 +158,39 @@ describe("search and filters of the expenses", () => {
   });
 });
 
+/** The button of the header of a column. */
+function sortButton(wrapper: VueWrapper, column: string): ReturnType<VueWrapper["get"]> {
+  return wrapper.get(`main thead button[aria-label="${enUS.sort.by.replace("{column}", column)}"]`);
+}
+
+describe("order of the expenses", () => {
+  test("follows the column chosen, without the days unless it is the date, and stays in the address", async () => {
+    const { wrapper, router } = await openTrip(EXPENSES_PATH);
+
+    await sortButton(wrapper, enUS.expenses.columns.title).trigger("click");
+    await untilTitlesAre(wrapper, [paidBack.title, "Dinner", "Fuel"]);
+    expect(wrapper.findAll('[data-test="day"]')).toHaveLength(0);
+    expect(wrapper.get("main thead th").attributes("aria-sort")).toBe("ascending");
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.query).toEqual({ sort: "title:asc" });
+    });
+
+    await sortButton(wrapper, enUS.expenses.columns.date).trigger("click");
+    await sortButton(wrapper, enUS.expenses.columns.date).trigger("click");
+    await vi.waitFor(() => {
+      expect(titles(wrapper)[0]).toBe("Fuel");
+    });
+    expect(wrapper.findAll('[data-test="day"]')).toHaveLength(2);
+  });
+
+  test("stays by date on a phone, which has no header to change it", async () => {
+    const { wrapper } = await openTrip(`${EXPENSES_PATH}?sort=title:desc`, WIDTHS.phone);
+
+    expect(titles(wrapper).at(-1)).toContain("Fuel");
+    expect(wrapper.findAll('[data-test="day"]')).toHaveLength(2);
+  });
+});
+
 describe("list that no expense matches", () => {
   test("offers to drop only the filters that bring expenses back", async () => {
     const { wrapper } = await openTrip(`${EXPENSES_PATH}?q=fuel&category=reimbursement&period=custom&until=2026-11-30`);
@@ -183,14 +216,18 @@ async function add(wrapper: VueWrapper, title: string): Promise<void> {
   await flushPromises();
 }
 
+/** The toast of an expense that the filters hide, beside which a slow synchronization may show its own. */
+function hiddenExpenseToast(): HTMLElement | undefined {
+  return toastElements().find((toast) => toast.textContent.includes(enUS.toasts.expenseHidden.title));
+}
+
 describe("expense saved while the list is filtered", () => {
   test("says that the filters hide it, and shows it with every other one on demand", async () => {
     const { wrapper, router } = await openTrip(`${EXPENSES_PATH}?q=fuel`);
     serveMutations(server);
 
     await add(wrapper, "Museum");
-    const toast = await untilToastOf("info");
-    expect(toast.textContent).toContain(enUS.toasts.expenseHidden.title);
+    const toast = await vi.waitUntil(hiddenExpenseToast);
 
     pressToastAction(toast, enUS.toasts.expenseHidden.showAll);
     await vi.waitFor(() => {
@@ -207,6 +244,6 @@ describe("expense saved while the list is filtered", () => {
     await add(wrapper, "Museum");
 
     await untilTitlesAre(wrapper, ["Museum"]);
-    expect(toastElements()).toEqual([]);
+    expect(hiddenExpenseToast()).toBeUndefined();
   });
 });
