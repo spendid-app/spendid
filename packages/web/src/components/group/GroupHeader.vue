@@ -114,8 +114,6 @@
     <template v-if="!phone">
       <TooltipButton
         :label="participantsLabel"
-        :tooltip="participantsLabel"
-        tooltip-disabled
         shortcut="participants"
         color="neutral"
         variant="outline"
@@ -130,8 +128,6 @@
       <TooltipButton
         :icon="appIcons.invite"
         :label="t('group.invite')"
-        :tooltip="t('group.invite')"
-        tooltip-disabled
         shortcut="invite"
         aria-haspopup="dialog"
         color="neutral"
@@ -144,8 +140,6 @@
           :to="newExpenseLocation(group.id)"
           :icon="appIcons.addExpense"
           :label="t('group.addExpense')"
-          :tooltip="t('group.addExpense')"
-          tooltip-disabled
           shortcut="addExpense"
           data-test="add-expense"
         />

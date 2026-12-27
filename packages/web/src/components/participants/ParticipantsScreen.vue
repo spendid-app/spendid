@@ -456,8 +456,6 @@
         :to="inviteLocation(route)"
         :icon="appIcons.invite"
         :label="t('group.invite')"
-        :tooltip="t('group.invite')"
-        tooltip-disabled
         shortcut="invite"
         aria-haspopup="dialog"
         color="neutral"

@@ -564,8 +564,6 @@
         :loading="saving"
         :label="t(target.kind === 'edit' ? 'expenseForm.save' : 'expenseForm.create')"
         data-test="save"
-        :tooltip="t(target.kind === 'edit' ? 'expenseForm.save' : 'expenseForm.create')"
-        tooltip-disabled
         shortcut="submitForm"
       />
     </ModalActions>

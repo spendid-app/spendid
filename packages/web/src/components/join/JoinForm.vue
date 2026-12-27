@@ -155,8 +155,6 @@
         :label="t('join.submit')"
         :loading="pending"
         data-test="join"
-        :tooltip="t('join.submit')"
-        tooltip-disabled
         shortcut="submitForm"
       />
     </div>

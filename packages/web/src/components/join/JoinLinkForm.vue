@@ -74,8 +74,6 @@
         :icon="appIcons.join"
         :label="t('joinLink.submit')"
         data-test="open-invitation"
-        :tooltip="t('joinLink.submit')"
-        tooltip-disabled
         shortcut="submitForm"
       />
     </div>

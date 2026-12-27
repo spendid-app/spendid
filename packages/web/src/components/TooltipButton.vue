@@ -7,12 +7,22 @@
 
   defineOptions({ inheritAttrs: false });
 
-  interface TooltipButtonProps {
-    /** Its tooltip. It names a button that shows no text, and describes one that shows a label. */
-    tooltip: string;
-    /** Text of the button, which then names it: someone who speaks to the page says what they read. */
-    label?: string | undefined;
-    /** For a button that shows its text on some windows: the tooltip would repeat it, unless it shows a shortcut. */
+  /** What names the button: its text, its tooltip, or both. */
+  type TooltipButtonTexts =
+    | {
+        /** Its tooltip. It names a button that shows no text, and describes one that shows a label. */
+        tooltip: string;
+        /** Text of the button, which then names it: someone who speaks to the page says what they read. */
+        label?: string | undefined;
+      }
+    | {
+        label: string;
+        /** Without one, the tooltip repeats the label, and only opens to show a shortcut. */
+        tooltip?: string | undefined;
+      };
+
+  interface TooltipButtonOptions {
+    /** For a button whose text shows on some windows or in its slot: the tooltip then only opens to show a shortcut. */
     tooltipDisabled?: boolean;
     /**
      * The button cannot be used right now, and its tooltip says why.
@@ -26,12 +36,12 @@
   }
 
   const {
-    tooltip,
+    tooltip = undefined,
     label = undefined,
     tooltipDisabled = false,
     ariaDisabled = undefined,
     shortcut = undefined,
-  } = defineProps<TooltipButtonProps>();
+  } = defineProps<TooltipButtonTexts & TooltipButtonOptions>();
 
   const description = computed(() => (label === undefined || label === tooltip ? undefined : tooltip));
 
@@ -51,9 +61,9 @@
 <template>
   <UTooltip
     v-model:open="open"
-    :text="tooltip"
+    :text="tooltip ?? label"
     :kbds="hint?.keys ?? []"
-    :disabled="tooltipDisabled && hint === undefined"
+    :disabled="(tooltipDisabled || tooltip === undefined) && hint === undefined"
     :disable-closing-trigger="ariaDisabled"
   >
     <UButton

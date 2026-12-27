@@ -263,8 +263,6 @@
         :loading="pending"
         :label="t('groupForm.submit')"
         data-test="create-group"
-        :tooltip="t('groupForm.submit')"
-        tooltip-disabled
         shortcut="submitForm"
       />
     </ModalActions>

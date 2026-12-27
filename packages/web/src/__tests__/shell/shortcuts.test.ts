@@ -51,7 +51,7 @@ function openPage(layers: readonly string[] = []): Page {
 
         return () =>
           h(UApp, () => [
-            h(TooltipButton, { tooltip: "Add", label: "Add", tooltipDisabled: true, shortcut: "addExpense" }),
+            h(TooltipButton, { label: "Add", shortcut: "addExpense" }),
             h("input"),
             h("textarea"),
             h("button", { role: "combobox" }),

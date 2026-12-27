@@ -81,8 +81,6 @@
         <TooltipButton
           :icon="confirmIcon"
           :label="confirmLabel"
-          :tooltip="confirmLabel"
-          tooltip-disabled
           :shortcut="form === undefined ? undefined : 'submitForm'"
           :color="color"
           :type="form === undefined ? 'button' : 'submit'"

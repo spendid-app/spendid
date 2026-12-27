@@ -133,8 +133,6 @@
         type="submit"
         :icon="appIcons.addCategory"
         :label="t('settings.addCategory')"
-        :tooltip="t('settings.addCategory')"
-        tooltip-disabled
         shortcut="submitForm"
       />
     </CategoryEditor>

@@ -74,8 +74,6 @@
             :to="choice.to"
             :icon="choice.icon"
             :label="choice.label"
-            :tooltip="choice.label"
-            tooltip-disabled
             :shortcut="choice.shortcut"
             :color="choice.primary ? 'primary' : 'neutral'"
             :variant="choice.primary ? 'solid' : 'outline'"

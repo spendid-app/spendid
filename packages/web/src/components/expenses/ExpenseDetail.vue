@@ -156,8 +156,6 @@
         :to="editLocation"
         :icon="appIcons.editExpense"
         :label="t('expense.edit')"
-        :tooltip="t('expense.edit')"
-        tooltip-disabled
         shortcut="editExpense"
         :size="buttonSize"
       />

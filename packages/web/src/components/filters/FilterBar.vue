@@ -65,8 +65,6 @@
       <TooltipButton
         :icon="appIcons.filters"
         :label="t('filters.open')"
-        :tooltip="t('filters.open')"
-        tooltip-disabled
         shortcut="filters"
         :aria-label="filtersName"
         color="neutral"
