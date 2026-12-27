@@ -167,7 +167,7 @@ const MEMBER_SCREENS: readonly Screen<Content>[] = [
     name: "the filters of the overview",
     open: async (page) => {
       await page.goto("/");
-      await page.getByRole("button", { name: text("home.filters.open"), exact: true }).click();
+      await page.getByRole("button", { name: text("filters.open"), exact: true }).click();
       await expect(page.getByRole("radio", { name: text("home.filters.balances.owe") })).toBeVisible();
     },
   },

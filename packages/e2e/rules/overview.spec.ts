@@ -69,7 +69,7 @@ test("amounts of several currencies cannot be sorted together", async ({ alice }
   await page.goto("/");
   await expect(titles(page)).toHaveCount(2);
   await expect(sortButton(page, "balance")).toHaveCount(0);
-  await page.getByRole("button", { name: text("home.filters.open"), exact: true }).click();
+  await page.getByRole("button", { name: text("filters.open"), exact: true }).click();
   await page.getByRole("checkbox", { name: /EUR|Euro/u }).click();
   await page.getByRole("button", { name: countText("home.filters.show", 1), exact: true }).click();
   await expect(titles(page)).toHaveText([/Euros/u]);
@@ -104,7 +104,7 @@ test("a filter without any group offers what to drop", async ({ alice }) => {
   await expect(page.getByTestId("no-match")).toContainText(text("home.noMatch"));
 
   const drop = page.getByTestId("no-match").getByRole("button", {
-    name: text("home.without", { filter: text("home.filters.balances.owe") }),
+    name: text("filters.without", { filter: text("home.filters.balances.owe") }),
   });
 
   await expect(drop).toContainText(countText("home.groupCount", 1));
@@ -152,13 +152,13 @@ test("the filters show in a panel, as a number on their button and as chips", as
 
   await prepareBalances(alice, { Owed: 500, Owing: -900 });
   await page.goto("/");
-  await page.getByRole("button", { name: text("home.filters.open"), exact: true }).click();
+  await page.getByRole("button", { name: text("filters.open"), exact: true }).click();
   await page.getByRole("radio", { name: text("home.filters.balances.owe") }).click();
   await page.getByRole("button", { name: countText("home.filters.show", 1), exact: true }).click();
   await expect(titles(page)).toHaveText([/Owing/u]);
-  await expect(page.getByRole("button", { name: text("home.filters.openActive", { count: 1 }) })).toBeVisible();
+  await expect(page.getByRole("button", { name: text("filters.openActive", { count: 1 }) })).toBeVisible();
   await page
-    .getByRole("button", { name: text("home.filters.remove", { filter: text("home.filters.balances.owe") }) })
+    .getByRole("button", { name: text("filters.remove", { filter: text("home.filters.balances.owe") }) })
     .click();
   await expect(titles(page)).toHaveCount(2);
   await expect(page.getByTestId("filter-chips")).toHaveCount(0);
@@ -170,12 +170,12 @@ test("the number on the filters button does not keep a click from it", async ({ 
 
   await prepareBalances(alice, { Owed: 500, Owing: -900 });
   await page.goto("/");
-  await page.getByRole("button", { name: text("home.filters.open"), exact: true }).click();
+  await page.getByRole("button", { name: text("filters.open"), exact: true }).click();
   await owe.click();
   await page.getByRole("button", { name: countText("home.filters.show", 1), exact: true }).click();
   await expect(owe).toBeHidden();
 
-  const filters = page.getByRole("button", { name: text("home.filters.openActive", { count: 1 }) });
+  const filters = page.getByRole("button", { name: text("filters.openActive", { count: 1 }) });
   const width = await filters.evaluate((button) => button.getBoundingClientRect().width);
 
   // The corner of the button, under its number.

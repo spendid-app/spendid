@@ -37,12 +37,7 @@
     "archived": "Archived groups ({count})",
     "archivedGroups": "Archived groups",
     "noMatch": "No group matches these filters.",
-    "without": "Without {filter}",
-    "quoted": "“{text}”",
     "filters": {
-      "open": "Filters",
-      "openActive": "Filters, {count} active",
-      "title": "Filters",
       "show": "Show {count} groups | Show {count} group | Show {count} groups",
       "currency": "Currency",
       "balance": "Balance",
@@ -57,10 +52,7 @@
       "roles": {
         "owner": "Owner",
         "member": "Member"
-      },
-      "reset": "Reset the filters",
-      "clear": "Clear",
-      "remove": "Remove the filter {filter}"
+      }
     },
     "owed": "I am owed",
     "owe": "I owe",
@@ -114,6 +106,16 @@
     },
     "noBalance": "—",
     "noBalanceHint": "No balance: you are not a participant."
+  },
+  "filters": {
+    "open": "Filters",
+    "openActive": "Filters, {count} active",
+    "title": "Filters",
+    "reset": "Reset the filters",
+    "clear": "Clear",
+    "remove": "Remove the filter {filter}",
+    "without": "Without {filter}",
+    "quoted": "“{text}”"
   },
   "group": {
     "back": "Back to the groups",

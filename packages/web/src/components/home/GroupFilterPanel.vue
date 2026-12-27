@@ -1,46 +1,32 @@
 <script setup lang="ts">
-  import UButton from "@nuxt/ui/components/Button.vue";
-  import UIcon from "@nuxt/ui/components/Icon.vue";
-  import UCheckboxGroup from "@nuxt/ui/components/CheckboxGroup.vue";
-  import URadioGroup from "@nuxt/ui/components/RadioGroup.vue";
   import type { GroupListItem } from "@spendid/client";
   import { computed } from "vue";
   import { useI18n } from "vue-i18n";
   import { currencyLabel } from "../../lib/money";
   import { appIcons } from "../../config/icons";
-  import ModalActions from "../ModalActions.vue";
+  import type { FilterOption } from "../../domain/filters/filters";
   import {
     BALANCE_FILTERS,
     countGroupsBy,
     GROUP_ROLES,
-    isFiltering,
-    NO_FILTERS,
     type BalanceFilter,
     type GroupFilters,
   } from "../../domain/home/groupList";
+  import FilterCheckboxes from "../filters/FilterCheckboxes.vue";
+  import FilterRadios from "../filters/FilterRadios.vue";
 
   interface GroupFilterPanelProps {
     /** Every group of the account: the options to offer and the number of groups of each come from them. */
     groups: readonly GroupListItem[];
   }
 
-  /** An option of a filter: the value it keeps, its label and the number of groups it keeps. */
-  interface FilterOption {
-    value: string;
-    label: string;
-    count: number;
-  }
+  /** An option of the filter of the balance. */
+  type BalanceOption = FilterOption & { value: BalanceFilter };
 
   const { groups } = defineProps<GroupFilterPanelProps>();
   const filters = defineModel<GroupFilters>({ required: true });
 
   const { t, locale } = useI18n();
-
-  /** Classes of the title of a group of options. */
-  const LEGEND = "flex items-center gap-2 pb-1 text-base font-bold text-highlighted";
-
-  /** Classes of an option: its label is lighter than the title of its group. */
-  const OPTION_LABEL = "font-normal text-default";
 
   const counts = computed(() => countGroupsBy(groups, filters.value, locale.value));
 
@@ -56,7 +42,7 @@
     })),
   );
 
-  const balanceOptions = computed<FilterOption[]>(() =>
+  const balanceOptions = computed<BalanceOption[]>(() =>
     BALANCE_FILTERS.map((balance) => ({
       value: balance,
       label: t(`home.filters.balances.${balance}`),
@@ -87,70 +73,27 @@
 </script>
 
 <template>
-  <div class="flex min-h-full flex-col gap-6">
-    <UCheckboxGroup
-      v-if="showsCurrency"
-      :model-value="filters.currencies"
-      :items="currencyOptions"
-      :ui="{ legend: LEGEND, label: OPTION_LABEL }"
-      @update:model-value="update({ currencies: $event })"
-    >
-      <template #legend>
-        <UIcon :name="appIcons.filterCurrency" class="size-5 text-muted" />
-        {{ t("home.filters.currency") }}
-      </template>
-      <template #label="{ item }">
-        <span class="flex w-full justify-between gap-2">
-          {{ item.label }}
-          <span class="text-muted">{{ item.count }}</span>
-        </span>
-      </template>
-    </UCheckboxGroup>
-    <URadioGroup
-      :model-value="filters.balance"
-      :items="balanceOptions"
-      :ui="{ legend: LEGEND, label: OPTION_LABEL }"
-      @update:model-value="update({ balance: $event as BalanceFilter })"
-    >
-      <template #legend>
-        <UIcon :name="appIcons.filterBalance" class="size-5 text-muted" />
-        {{ t("home.filters.balance") }}
-      </template>
-      <template #label="{ item }">
-        <span class="flex w-full justify-between gap-2">
-          {{ item.label }}
-          <span class="text-muted">{{ item.count }}</span>
-        </span>
-      </template>
-    </URadioGroup>
-    <URadioGroup
-      v-if="showsRole"
-      :model-value="filters.role"
-      :items="roleOptions"
-      :ui="{ legend: LEGEND, label: OPTION_LABEL }"
-      @update:model-value="update({ role: $event })"
-    >
-      <template #legend>
-        <UIcon :name="appIcons.filterRole" class="size-5 text-muted" />
-        {{ t("home.filters.role") }}
-      </template>
-      <template #label="{ item }">
-        <span class="flex w-full justify-between gap-2">
-          {{ item.label }}
-          <span class="text-muted">{{ item.count }}</span>
-        </span>
-      </template>
-    </URadioGroup>
-    <ModalActions>
-      <UButton
-        v-if="isFiltering(filters)"
-        :icon="appIcons.resetFilters"
-        :label="t('home.filters.reset')"
-        color="neutral"
-        variant="outline"
-        @click="filters = { ...NO_FILTERS }"
-      />
-      <slot name="actions" />
-    </ModalActions>
-  </div>
+  <FilterCheckboxes
+    v-if="showsCurrency"
+    :model-value="filters.currencies"
+    :title="t('home.filters.currency')"
+    :icon="appIcons.filterCurrency"
+    :options="currencyOptions"
+    @update:model-value="update({ currencies: $event })"
+  />
+  <FilterRadios
+    :model-value="filters.balance"
+    :title="t('home.filters.balance')"
+    :icon="appIcons.filterBalance"
+    :options="balanceOptions"
+    @update:model-value="update({ balance: $event })"
+  />
+  <FilterRadios
+    v-if="showsRole"
+    :model-value="filters.role"
+    :title="t('home.filters.role')"
+    :icon="appIcons.filterRole"
+    :options="roleOptions"
+    @update:model-value="update({ role: $event })"
+  />
 </template>

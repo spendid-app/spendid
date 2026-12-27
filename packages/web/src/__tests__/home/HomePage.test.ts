@@ -172,7 +172,7 @@ async function pick(role: "checkbox" | "radio", label: string): Promise<void> {
 
 /** Opens the panel of the filters from its button. */
 async function openFilters(wrapper: VueWrapper): Promise<void> {
-  const open = wrapper.findAll("main button").find((button) => button.text() === enUS.home.filters.open);
+  const open = wrapper.findAll("main button").find((button) => button.text() === enUS.filters.open);
   await open?.trigger("click");
 }
 
@@ -192,13 +192,13 @@ describe("filters", () => {
       expect(wrapper.text()).toContain(enUS.home.noMatch);
     });
 
-    const reset = wrapper.findAll("main button").find((button) => button.text() === enUS.home.filters.reset);
+    const reset = wrapper.findAll("main button").find((button) => button.text() === enUS.filters.reset);
     await reset?.trigger("click");
 
     await vi.waitFor(() => {
       expect(tableTitles(wrapper)).toHaveLength(3);
     });
-    expect(wrapper.text()).not.toContain(enUS.home.filters.reset);
+    expect(wrapper.text()).not.toContain(enUS.filters.reset);
   });
 
   test("count the active ones on their button, without the search", async () => {
@@ -557,7 +557,7 @@ describe("list that no group matches", () => {
   test("offers to reset the filters where it says so", async () => {
     const { wrapper, router } = await mountAddress("/?q=tokyo&balance=owe");
 
-    await noMatchButton(wrapper, enUS.home.filters.reset)?.trigger("click");
+    await noMatchButton(wrapper, enUS.filters.reset)?.trigger("click");
 
     await vi.waitFor(() => {
       expect(tableTitles(wrapper)).toHaveLength(3);
@@ -599,7 +599,7 @@ describe("chips of the filters in force", () => {
 
     await wrapper
       .findAll('main [data-test="filter-chips"] button')
-      .find((button) => button.text() === enUS.home.filters.clear)
+      .find((button) => button.text() === enUS.filters.clear)
       ?.trigger("click");
 
     await vi.waitFor(() => {

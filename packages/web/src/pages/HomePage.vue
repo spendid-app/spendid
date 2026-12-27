@@ -1,27 +1,24 @@
 <script setup lang="ts">
   import UButton from "@nuxt/ui/components/Button.vue";
-  import UChip from "@nuxt/ui/components/Chip.vue";
   import UCollapsible from "@nuxt/ui/components/Collapsible.vue";
-  import UInput from "@nuxt/ui/components/Input.vue";
-  import UKbd from "@nuxt/ui/components/Kbd.vue";
-  import { defineShortcuts } from "@nuxt/ui/composables/defineShortcuts";
-  import { computed, ref, useTemplateRef, watch } from "vue";
+  import { computed, ref, watch } from "vue";
   import { useI18n } from "vue-i18n";
+  import FilterBar from "../components/filters/FilterBar.vue";
+  import FilterPanel from "../components/filters/FilterPanel.vue";
   import BalanceTotals from "../components/home/BalanceTotals.vue";
-  import FilterChips from "../components/home/FilterChips.vue";
   import GroupActions from "../components/home/GroupActions.vue";
   import GroupActionsFab from "../components/home/GroupActionsFab.vue";
+  import GroupFilterChips from "../components/home/GroupFilterChips.vue";
   import GroupFilterPanel from "../components/home/GroupFilterPanel.vue";
   import GroupRows from "../components/home/GroupRows.vue";
   import NoGroupMatch from "../components/home/NoGroupMatch.vue";
-  import AppPanel from "../components/AppPanel.vue";
   import AppEmpty from "../components/states/AppEmpty.vue";
   import AppError from "../components/states/AppError.vue";
   import AppLoading from "../components/states/AppLoading.vue";
   import { useLayout } from "../composables/shell/layout";
   import { useOverviewState } from "../composables/home/overviewState";
   import { appIcons } from "../config/icons";
-  import { filterGroups, isFiltering, panelFilterCount, sortableColumns } from "../domain/home/groupList";
+  import { filterGroups, isFiltering, NO_FILTERS, panelFilterCount, sortableColumns } from "../domain/home/groupList";
   import { useGroupList } from "../queries/groups";
 
   const { t, locale } = useI18n();
@@ -30,14 +27,6 @@
 
   const { filters, sorting } = useOverviewState();
   const filtersOpen = ref(false);
-
-  const activeFilters = computed(() => panelFilterCount(filters.value));
-  /** Names the button with the number that its badge shows. */
-  const filtersName = computed(() =>
-    activeFilters.value > 0 ? t("home.filters.openActive", { count: activeFilters.value }) : t("home.filters.open"),
-  );
-  /** A badge large enough for its number to be read. */
-  const BADGE_UI = { base: "pointer-events-none h-4 min-w-4 px-1 text-[0.6875rem] font-semibold" };
 
   const found = computed(() => filterGroups(groups.value ?? [], filters.value, locale.value));
   const sortable = computed(() => sortableColumns(found.value));
@@ -54,18 +43,9 @@
       archivedChoice.value = open;
     },
   });
-  watch(
-    filters,
-    () => {
-      archivedChoice.value = undefined;
-    },
-    { deep: true },
-  );
-
-  /** Key that moves the focus to the search, and the hint the search shows for it. */
-  const SEARCH_SHORTCUT = "/";
-  const search = useTemplateRef("search");
-  defineShortcuts({ [SEARCH_SHORTCUT]: () => search.value?.inputRef?.focus() });
+  watch(filters, () => {
+    archivedChoice.value = undefined;
+  });
 
   async function retry(): Promise<void> {
     await refetch();
@@ -96,37 +76,19 @@
     <BalanceTotals v-model:filters="filters" :groups="groups" />
 
     <div class="flex flex-col gap-4">
-      <div class="flex flex-wrap items-center gap-2">
-        <UInput
-          ref="search"
-          v-model="filters.search"
-          type="search"
-          :icon="appIcons.search"
-          :placeholder="t('home.searchPlaceholder')"
-          :aria-label="t('home.search')"
-          class="min-w-48 flex-1"
-        >
-          <template v-if="layout !== 'phone' && filters.search === ''" #trailing>
-            <UKbd :value="SEARCH_SHORTCUT" aria-hidden="true" />
-          </template>
-        </UInput>
-        <UChip :show="activeFilters > 0" :ui="BADGE_UI">
-          <UButton
-            :icon="appIcons.filters"
-            :label="t('home.filters.open')"
-            :aria-label="filtersName"
-            color="neutral"
-            variant="outline"
-            @click="filtersOpen = true"
-          />
-          <template #content>
-            <span aria-hidden="true" data-test="active-filters">{{ activeFilters }}</span>
-          </template>
-        </UChip>
+      <FilterBar
+        :search="filters.search"
+        :search-label="t('home.search')"
+        :search-placeholder="t('home.searchPlaceholder')"
+        :active-count="panelFilterCount(filters)"
+        :layout="layout"
+        @update:search="filters = { ...filters, search: $event }"
+        @open-filters="filtersOpen = true"
+      >
         <GroupActions v-if="layout !== 'phone'" placement="header" />
-      </div>
+      </FilterBar>
 
-      <FilterChips v-model="filters" />
+      <GroupFilterChips v-model="filters" />
 
       <GroupRows
         v-if="active.length > 0"
@@ -161,13 +123,16 @@
       </UCollapsible>
     </div>
 
-    <AppPanel v-model:open="filtersOpen" :title="t('home.filters.title')" :layout="layout">
-      <GroupFilterPanel v-model="filters" :groups="groups">
-        <template #actions>
-          <UButton :icon="appIcons.groups" :label="t('home.filters.show', found.length)" @click="filtersOpen = false" />
-        </template>
-      </GroupFilterPanel>
-    </AppPanel>
+    <FilterPanel
+      v-model:open="filtersOpen"
+      :filtering="isFiltering(filters)"
+      :show-label="t('home.filters.show', found.length)"
+      :show-icon="appIcons.groups"
+      :layout="layout"
+      @reset="filters = { ...NO_FILTERS }"
+    >
+      <GroupFilterPanel v-model="filters" :groups="groups" />
+    </FilterPanel>
 
     <GroupActionsFab v-if="layout === 'phone'" />
   </div>

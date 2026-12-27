@@ -65,14 +65,14 @@ test("the overview adds up the balances, searches, filters and archives", async 
     await field(page, text("home.search")).fill("nothing like it");
     await expect(page.getByTestId("no-match")).toBeVisible();
     await page
-      .getByRole("button", { name: text("home.filters.reset") })
+      .getByRole("button", { name: text("filters.reset") })
       .last()
       .click();
     await expect(groupLink(page, "Flat")).toBeVisible();
   });
 
   await test.step("filter on what is owed", async () => {
-    await page.getByRole("button", { name: text("home.filters.open"), exact: true }).click();
+    await page.getByRole("button", { name: text("filters.open"), exact: true }).click();
     await page.getByRole("radio", { name: text("home.filters.balances.owe") }).click();
     await page.getByRole("button", { name: countText("home.filters.show", 1), exact: true }).click();
     await expect(groupLink(page, "Flat")).toBeVisible();

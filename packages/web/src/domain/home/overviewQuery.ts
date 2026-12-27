@@ -1,4 +1,5 @@
-import type { LocationQuery, LocationQueryRaw } from "vue-router";
+import type { LocationQuery } from "vue-router";
+import { isOneOf, listValue, SEARCH_PARAMETER, valueOf, valuesOf } from "../../lib/addressQuery";
 import type { ColumnSort } from "./sorting";
 import {
   BALANCE_FILTERS,
@@ -16,22 +17,20 @@ export interface OverviewState {
 }
 
 /** Names of the query parameters of the overview. */
-const PARAMETERS = { search: "q", currencies: "currency", balance: "balance", role: "role", sorting: "sort" } as const;
+const PARAMETERS = {
+  search: SEARCH_PARAMETER,
+  currencies: "currency",
+  balance: "balance",
+  role: "role",
+  sorting: "sort",
+} as const;
 
-const LIST_SEPARATOR = ",";
+/** The query parameters that the overview owns. */
+export const OVERVIEW_PARAMETERS: readonly string[] = Object.values(PARAMETERS);
+
 const DIRECTION_SEPARATOR = ":";
 const DIRECTIONS = ["asc", "desc"] as const;
 const CURRENCY_CODE = /^[A-Z]{3}$/u;
-
-function isOneOf<T extends string>(values: readonly T[], value: string): value is T {
-  return values.some((candidate) => candidate === value);
-}
-
-function valueOf(query: LocationQuery, parameter: string): string {
-  const value = query[parameter];
-
-  return (Array.isArray(value) ? value[0] : value) ?? "";
-}
 
 function balanceOf(value: string): BalanceFilter {
   return isOneOf(BALANCE_FILTERS, value) ? value : NO_FILTERS.balance;
@@ -54,7 +53,7 @@ function sortingOf(value: string): ColumnSort[] {
  */
 export function readOverviewState(query: LocationQuery): OverviewState {
   const role = valueOf(query, PARAMETERS.role);
-  const currencies = valueOf(query, PARAMETERS.currencies).split(LIST_SEPARATOR);
+  const currencies = valuesOf(query, PARAMETERS.currencies);
 
   return {
     filters: {
@@ -78,7 +77,7 @@ export function overviewQueryOf({ filters, sorting }: OverviewState): Record<str
   }
 
   if (filters.currencies.length > 0) {
-    query[PARAMETERS.currencies] = filters.currencies.join(LIST_SEPARATOR);
+    query[PARAMETERS.currencies] = listValue(filters.currencies);
   }
 
   if (filters.balance !== NO_FILTERS.balance) {
@@ -94,12 +93,4 @@ export function overviewQueryOf({ filters, sorting }: OverviewState): Record<str
   }
 
   return query;
-}
-
-/** Puts the filters and the sorting in a query, in place of the ones it held; its other parameters are kept. */
-export function withOverviewState(query: LocationQuery, state: OverviewState): LocationQueryRaw {
-  const owned = new Set<string>(Object.values(PARAMETERS));
-  const others = Object.fromEntries(Object.entries(query).filter(([parameter]) => !owned.has(parameter)));
-
-  return { ...others, ...overviewQueryOf(state) };
 }
