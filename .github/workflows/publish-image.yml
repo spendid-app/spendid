@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: publish-image
-  cancel-in-progress: false
+  queue: max
 
 env:
   IMAGE: ghcr.io/${{ github.repository }}
