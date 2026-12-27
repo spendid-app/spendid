@@ -3,10 +3,9 @@
   import UNavigationMenu from "@nuxt/ui/components/NavigationMenu.vue";
   import { computed } from "vue";
   import { useI18n } from "vue-i18n";
-  import { useRoute } from "vue-router";
+  import { useSectionLocation } from "../../composables/groups/sectionLocation";
   import { appIcons } from "../../config/icons";
-  import { keptListQuery } from "../../domain/expenses/expenseQuery";
-  import { groupSectionLocation, type GroupSection } from "../../router/names";
+  import type { GroupSection } from "../../router/names";
 
   interface GroupTabsProps {
     groupId: string;
@@ -16,13 +15,13 @@
   const { groupId, sections } = defineProps<GroupTabsProps>();
 
   const { t } = useI18n();
-  const route = useRoute();
+  const sectionLocation = useSectionLocation(() => groupId);
 
   const items = computed<NavigationMenuItem[]>(() =>
     sections.map((section) => ({
       label: t(`group.sectionNames.${section}`),
       icon: appIcons[section],
-      to: groupSectionLocation(groupId, section, keptListQuery(route.query)),
+      to: sectionLocation(section),
     })),
   );
 </script>

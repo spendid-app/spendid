@@ -4,11 +4,11 @@
   import { computed, nextTick, useId, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { RouterLink, useRoute } from "vue-router";
+  import { useSectionLocation } from "../../composables/groups/sectionLocation";
   import { appIcons } from "../../config/icons";
   import { GROUP_PANEL_WIDTH_REM } from "../../config/layout";
-  import { keptListQuery } from "../../domain/expenses/expenseQuery";
   import { groupScreenOf } from "../../router/groupScreen";
-  import { GROUP_PANEL_TABS, groupSectionLocation, type GroupPanelTab } from "../../router/names";
+  import { GROUP_PANEL_TABS, type GroupPanelTab } from "../../router/names";
   import { useGroupPanelStore } from "../../stores/groupPanel";
   import type { LocalGroupView } from "../../sync/projection";
   import PaneSplitter from "../PaneSplitter.vue";
@@ -25,6 +25,7 @@
 
   const { t } = useI18n();
   const route = useRoute();
+  const sectionLocation = useSectionLocation(() => view.group.id);
   const panel = useGroupPanelStore();
   const content = useTemplateRef<HTMLElement>("content");
   const panelId = useId();
@@ -108,7 +109,7 @@
             v-for="name in GROUP_PANEL_TABS"
             :key="name"
             v-slot="{ href, navigate }"
-            :to="groupSectionLocation(view.group.id, name, keptListQuery(route.query))"
+            :to="sectionLocation(name)"
             custom
           >
             <UTooltip :text="tabLabel(name)" :content="{ side: 'left' }" :disabled="!collapsed">

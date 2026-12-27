@@ -15,6 +15,7 @@
   import AppLoading from "../components/states/AppLoading.vue";
   import OverviewButton from "../components/states/OverviewButton.vue";
   import { useGroupPanelVisibility } from "../composables/groups/groupPanelVisibility";
+  import { useSectionLocation } from "../composables/groups/sectionLocation";
   import { useLayout } from "../composables/shell/layout";
   import { useGroupSync, useLocalGroup } from "../composables/groups/localGroup";
   import { usePageTitle } from "../composables/shell/pageTitle";
@@ -22,7 +23,6 @@
   import { usePageUnder } from "../composables/shell/routeModal";
   import { provideScrollArea } from "../composables/shell/scrollArea";
   import { appIcons } from "../config/icons";
-  import { keptListQuery } from "../domain/expenses/expenseQuery";
   import { groupScreenOf, listsExpenses, opensExpense } from "../router/groupScreen";
   import {
     groupSectionLocation,
@@ -64,6 +64,8 @@
 
   const groupId = computed(() => String(page.value.params["groupId"]));
   const screen = computed(() => groupScreenOf(page.value));
+  /* The route of the layout may be an expense over the page, whose filters are those to keep. */
+  const sectionLocation = useSectionLocation(groupId, () => page.value.query);
 
   const { view, status: copyStatus, readAgain } = useLocalGroup(groupId);
   const { data: outcome, status, asyncStatus, refetch } = useGroupSync(groupId, () => copyStatus.value === "read");
@@ -148,7 +150,7 @@
 
   /** A large window shows the participants in its panel, which the button expands; the others, on their page. */
   async function openParticipants(): Promise<void> {
-    await router.push(groupSectionLocation(groupId.value, "participants", keptListQuery(page.value.query)));
+    await router.push(sectionLocation("participants"));
 
     if (layout.value === "large") {
       setPanelCollapsed(false);
