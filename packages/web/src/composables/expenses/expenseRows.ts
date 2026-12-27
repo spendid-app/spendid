@@ -3,10 +3,11 @@ import { computed, toValue, watch, type ComputedRef, type MaybeRefOrGetter } fro
 import { useI18n } from "vue-i18n";
 import { EXPENSE_ROWS_OVERSCAN } from "../../config/expenses";
 import { formatPeriodHeading } from "../../lib/dates";
-import type { ExpenseListRow, PeriodRow } from "../../domain/expenses/expenseList";
+import { expenseRowKey, type ExpenseListRow, type PeriodRow } from "../../domain/expenses/expenseList";
 import type { ExpensePeriod } from "../../domain/expenses/expensePeriods";
 import { createRowSlots } from "../../lib/rowSlots";
 import { useScrollRows } from "../shell/scrollRows";
+import { useExpenseFocus, type ExpenseFocus } from "./expenseFocus";
 
 /** Expected heights of the rows of a list, in CSS pixels. */
 type RowHeights = Readonly<Record<ExpenseListRow["kind"], number>>;
@@ -31,9 +32,13 @@ interface ExpenseRows {
   periodText: (period: ExpensePeriod) => string;
   /** The period of the rows at the top, whose heading stays there, `undefined` while that heading is in its place. */
   stuckPeriod: ComputedRef<PeriodRow | undefined>;
+  /** The expense that has the focus, which the arrows change. */
+  focus: ExpenseFocus;
 }
 
 interface ExpenseRowsOptions {
+  /** The element around the whole list, its header included, which takes the focus of a row that leaves the screen. */
+  root: MaybeRefOrGetter<HTMLElement | null>;
   list: MaybeRefOrGetter<HTMLElement | null>;
   rows: MaybeRefOrGetter<readonly ExpenseListRow[]>;
   /** The current calendar date, from which the periods of the rows are counted. */
@@ -43,19 +48,13 @@ interface ExpenseRowsOptions {
   stuckHeading: MaybeRefOrGetter<HTMLElement | null>;
   /** Distance from the top of the scroll area to where the heading of the period stays, in CSS pixels. */
   stickAt: number;
+  /** Room to keep under a row that takes the focus, in CSS pixels. */
+  roomBelow: number;
 }
 
-function keyOf(row: ExpenseListRow | undefined): string {
-  if (row === undefined) {
-    return "";
-  }
-
-  return row.kind === "period" ? row.first : row.expense.id;
-}
-
-/** Draws the part of a list of expenses that the window shows, and tells which expense is open. */
+/** Draws the part of a list of expenses that the window shows, and lets the keyboard go through it. */
 export function useExpenseRows(options: ExpenseRowsOptions): ExpenseRows {
-  const { list, rows, heights, stuckHeading, stickAt } = options;
+  const { root, list, rows, heights, stuckHeading, stickAt, roomBelow } = options;
   const { t, locale } = useI18n();
   const yesterday = computed(() => parseDate(toValue(options.today)).subtract({ days: 1 }).toString());
 
@@ -63,8 +62,15 @@ export function useExpenseRows(options: ExpenseRowsOptions): ExpenseRows {
     list,
     count: () => toValue(rows).length,
     estimateHeight: (index) => heights[toValue(rows)[index]?.kind ?? "expense"],
-    keyOf: (index) => keyOf(toValue(rows)[index]),
+    keyOf: (index) => expenseRowKey(toValue(rows)[index]),
     overscan: EXPENSE_ROWS_OVERSCAN,
+  });
+  const focus = useExpenseFocus({
+    root,
+    rows,
+    items,
+    roomAbove: () => stickAt + (toValue(rows)[0]?.kind === "period" ? heights.period : 0),
+    roomBelow,
   });
 
   /** Position of the heading of the period of each row. */
@@ -87,9 +93,12 @@ export function useExpenseRows(options: ExpenseRowsOptions): ExpenseRows {
 
       return row === undefined ? [] : [{ index, row }];
     });
-    const keys = slotsOf(shown.map(({ row }) => ({ id: keyOf(row), kind: row.kind })));
+    const keys = slotsOf(
+      shown.map(({ row }) => ({ id: expenseRowKey(row), kind: row.kind })),
+      focus.focusedRow(),
+    );
 
-    return shown.map(({ index, row }, position) => ({ index, key: keys[position] ?? keyOf(row), row }));
+    return shown.map(({ index, row }, position) => ({ index, key: keys[position] ?? expenseRowKey(row), row }));
   });
 
   /**
@@ -159,5 +168,6 @@ export function useExpenseRows(options: ExpenseRowsOptions): ExpenseRows {
     measure,
     periodText,
     stuckPeriod: computed(() => stuck.value.period),
+    focus,
   };
 }

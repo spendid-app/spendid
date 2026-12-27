@@ -15,6 +15,8 @@ interface Shortcut {
   labelKey: string;
   /** Sends the form that holds the focus, with Ctrl, or Command on a Mac: it works while the user types. */
   inForms?: true;
+  /** Runs again and again while the key is held down. */
+  repeats?: true;
 }
 
 /**
@@ -44,6 +46,8 @@ export const SHORTCUTS = {
   participants: { key: "5", place: "group", labelKey: "group.sectionNames.participants" },
   settings: { key: "6", place: "group", labelKey: "shortcuts.actions.groupSettings" },
   panel: { key: "p", place: "group", labelKey: "shortcuts.actions.panel" },
+  nextExpense: { key: "ArrowDown", place: "expense", labelKey: "shortcuts.actions.nextExpense", repeats: true },
+  previousExpense: { key: "ArrowUp", place: "expense", labelKey: "shortcuts.actions.previousExpense", repeats: true },
   editExpense: { key: "e", place: "expense", labelKey: "expense.edit" },
   duplicateExpense: { key: "d", place: "expense", labelKey: "expense.duplicate" },
   deleteExpense: {

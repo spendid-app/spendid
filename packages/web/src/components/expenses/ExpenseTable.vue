@@ -53,12 +53,14 @@
   /** Where the heading of the period stays: under the bar of the filters and the header of the table. */
   const STUCK_TOP = EXPENSE_FILTER_BAR_HEIGHT + EXPENSE_TABLE_HEADER_HEIGHT;
   const { drawn, heightBefore, heightAfter, measure, periodText, stuckPeriod } = useExpenseRows({
+    root: useTemplateRef("root"),
     list,
     stuckHeading: useTemplateRef("stuck"),
     stickAt: STUCK_TOP,
     rows: () => rows,
     today: () => today,
     heights: EXPENSE_ROW_HEIGHTS.table,
+    roomBelow: FOCUSED_ROW_GAP,
   });
 
   /** The group the list was opened in, which a deletion under way still writes into once the list is left. */
@@ -281,7 +283,9 @@
   <!-- Fixed columns, sized by the header: the widths would otherwise change with the rows that the scroll draws. -->
   <UContextMenu :items="contextItems" :external-icon="false">
     <div
-      class="@container w-full"
+      ref="root"
+      tabindex="-1"
+      class="@container w-full outline-none"
       :style="FOCUS_STYLE"
       @contextmenu.capture="prepareMenu"
       @pointerdown.capture="onPointerdown"

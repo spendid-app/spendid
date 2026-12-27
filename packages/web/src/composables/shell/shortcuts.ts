@@ -15,6 +15,8 @@ interface ShortcutOptions {
   within?: Readonly<Ref<Element | null>>;
   /** Whether there is something to do for this press, which is left to the browser otherwise. */
   when?: (event: KeyboardEvent) => boolean;
+  /** Whether a field gives up the keys of these shortcuts, which the user has no use for while they type in it. */
+  inField?: (field: EventTarget | null) => boolean;
 }
 
 /** How a shortcut shows. */
@@ -63,10 +65,10 @@ function isKeyAlone(event: KeyboardEvent, key: string): boolean {
 /**
  * Runs the shortcuts of the keyboard while the calling component is on the screen: the only place that handles them.
  *
- * A key held down runs nothing, nor does one pressed while the user types, or while something open over what the
- * shortcuts belong to has the keyboard. The user turns all of them off in the settings.
+ * A key held down runs nothing, unless its shortcut `repeats`, nor does one pressed while the user types, or while
+ * something open over what the shortcuts belong to has the keyboard. The user turns all of them off in the settings.
  */
-export function useShortcuts(handlers: ShortcutHandlers, { within, when }: ShortcutOptions = {}): void {
+export function useShortcuts(handlers: ShortcutHandlers, { within, when, inField }: ShortcutOptions = {}): void {
   const preferences = usePreferencesStore();
   const { macOS } = useKbd();
   const names = SHORTCUT_NAMES.filter((name) => handlers[name] !== undefined);
@@ -80,7 +82,9 @@ export function useShortcuts(handlers: ShortcutHandlers, { within, when }: Short
       return event.key === key && modified && !event.shiftKey && !event.altKey;
     }
 
-    return isKeyAlone(event, key) && !isTyping(event) && hasKeyboard(within === undefined ? undefined : within.value);
+    const isLeftToField = isTyping(event) && inField?.(event.target) !== true;
+
+    return isKeyAlone(event, key) && !isLeftToField && hasKeyboard(within === undefined ? undefined : within.value);
   }
 
   /* Captured, before a select opens its list with the keys that send its form. */
@@ -89,13 +93,13 @@ export function useShortcuts(handlers: ShortcutHandlers, { within, when }: Short
     "keydown",
     (event) => {
       /* Chrome tells a field that it fills by itself of a key press without a key. */
-      if (!preferences.shortcuts || typeof event.key !== "string" || event.repeat || event.isComposing) {
+      if (!preferences.shortcuts || typeof event.key !== "string" || event.isComposing) {
         return;
       }
 
       const name = names.find((each) => isPressed(each, event));
 
-      if (name === undefined || when?.(event) === false) {
+      if (name === undefined || (event.repeat && shortcutOf(name).repeats !== true) || when?.(event) === false) {
         return;
       }
 
@@ -119,7 +123,8 @@ export function useShortcutKeys(): (name: ShortcutName) => string[] {
       return ["meta", key.toLowerCase()];
     }
 
-    return [keyLabelKey === undefined ? key : t(keyLabelKey)];
+    /* Nuxt UI draws the arrows from their names in lower case. */
+    return [keyLabelKey === undefined ? key.toLowerCase() : t(keyLabelKey)];
   };
 }
 

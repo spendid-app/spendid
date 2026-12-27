@@ -10,7 +10,12 @@
   import { useExpenseRows } from "../../composables/expenses/expenseRows";
   import { useGroupTexts } from "../../composables/groups/groupTexts";
   import { useLongPressMenu } from "../../composables/shell/longPressMenu";
-  import { EXPENSE_FILTER_BAR_HEIGHT, EXPENSE_ROW_HEIGHTS, FOCUSED_ROW_GAP } from "../../config/expenses";
+  import {
+    EXPENSE_FILTER_BAR_HEIGHT,
+    EXPENSE_ROW_HEIGHTS,
+    FOCUSED_CARD_ROOM_BELOW,
+    FOCUSED_ROW_GAP,
+  } from "../../config/expenses";
   import { formatCalendarDate } from "../../lib/dates";
   import type { ExpenseListRow } from "../../domain/expenses/expenseList";
   import { expenseLocation } from "../../router/names";
@@ -32,12 +37,14 @@
   const { payersOf, categoryOf, kindOf, amountText } = useGroupTexts(() => view);
   const list = useTemplateRef("list");
   const { drawn, heightBefore, heightAfter, measure, periodText, stuckPeriod } = useExpenseRows({
+    root: list,
     list,
     stuckHeading: useTemplateRef("stuck"),
     stickAt: EXPENSE_FILTER_BAR_HEIGHT,
     rows: () => rows,
     today: () => today,
     heights: EXPENSE_ROW_HEIGHTS.cards,
+    roomBelow: FOCUSED_CARD_ROOM_BELOW,
   });
 
   /** The group the list was opened in, which a deletion under way still writes into once the list is left. */
@@ -98,6 +105,8 @@
   <UContextMenu :items="contextItems" :external-icon="false" @update:open="onMenuToggle">
     <div
       ref="list"
+      tabindex="-1"
+      class="outline-none"
       :style="{ '--focus-top': FOCUS_TOP, paddingTop: `${heightBefore}px`, paddingBottom: `${heightAfter}px` }"
       @contextmenu.capture="prepareMenu"
       @pointerdown.capture="onPointerdown"
