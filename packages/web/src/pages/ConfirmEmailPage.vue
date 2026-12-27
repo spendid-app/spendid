@@ -4,7 +4,7 @@
   import UForm from "@nuxt/ui/components/Form.vue";
   import UFormField from "@nuxt/ui/components/FormField.vue";
   import UInput from "@nuxt/ui/components/Input.vue";
-  import { computed, reactive } from "vue";
+  import { computed, reactive, useId } from "vue";
   import { useI18n } from "vue-i18n";
   import { useRoute } from "vue-router";
   import AuthFailureAlert from "../components/auth/AuthFailureAlert.vue";
@@ -15,6 +15,7 @@
   import { redirectQueryOf } from "../router/redirect";
 
   const { t } = useI18n();
+  const titleId = useId();
   const route = useRoute();
 
   /** The server confirms the address before it opens this page, and names an error when it could not. */
@@ -29,7 +30,7 @@
 
 <template>
   <AuthLayout>
-    <h1 class="text-center text-xl font-bold">{{ t("auth.confirmEmailTitle") }}</h1>
+    <h1 :id="titleId" class="text-center text-xl font-bold">{{ t("auth.confirmEmailTitle") }}</h1>
     <template v-if="confirmed">
       <UAlert
         role="status"
@@ -49,7 +50,14 @@
         data-test="confirmation-resent"
         :title="t('auth.confirmationResentIfNeeded', { email: sentTo })"
       />
-      <UForm v-else :schema="schema" :state="state" class="flex flex-col gap-4" @submit="submit">
+      <UForm
+        v-else
+        :schema="schema"
+        :state="state"
+        :aria-labelledby="titleId"
+        class="flex flex-col gap-4"
+        @submit="submit"
+      >
         <AuthFailureAlert :failure="failure ?? 'invalidToken'" />
         <UFormField name="email" :label="t('auth.fields.email')" required>
           <UInput

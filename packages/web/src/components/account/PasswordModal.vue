@@ -7,6 +7,7 @@
   import { apiFailureOf, AuthError, changePassword } from "../../api/auth";
   import { ApiError } from "../../api/errors";
   import { useAuthSubmit } from "../../composables/auth/authSubmit";
+  import { useFirstField } from "../../composables/shell/firstField";
   import { useToasts } from "../../composables/shell/toasts";
   import { appIcons } from "../../config/icons";
   import { useApiErrorHandler } from "../../plugins/data";
@@ -22,6 +23,7 @@
   const EMPTY: PasswordChangeForm = { currentPassword: "", newPassword: "", newPasswordConfirmation: "" };
 
   const { t } = useI18n();
+  const firstField = useFirstField({ onTouch: true });
   const { showToast } = useToasts();
   const formId = useId();
   const schema = passwordChangeSchema(t);
@@ -85,9 +87,9 @@
       <UFormField name="currentPassword" :label="t('account.currentPassword')">
         <PasswordInput
           v-model="state.currentPassword"
+          v-bind="firstField"
           autocomplete="current-password"
           :placeholder="t('auth.placeholders.password')"
-          autofocus
           class="w-full"
         />
       </UFormField>

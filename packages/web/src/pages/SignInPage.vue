@@ -5,7 +5,7 @@
   import UFormField from "@nuxt/ui/components/FormField.vue";
   import UInput from "@nuxt/ui/components/Input.vue";
   import { ACCOUNT_DELETION_DELAY_DAYS } from "@spendid/shared";
-  import { computed, reactive, shallowRef } from "vue";
+  import { computed, reactive, shallowRef, useId } from "vue";
   import { useI18n } from "vue-i18n";
   import { useRoute } from "vue-router";
   import { signIn } from "../api/auth";
@@ -18,11 +18,15 @@
   import { useConfirmationLink } from "../composables/auth/confirmationLink";
   import { useSession } from "../composables/auth/session";
   import { appIcons } from "../config/icons";
+  import { useFirstField } from "../composables/shell/firstField";
   import AuthLayout from "../layouts/AuthLayout.vue";
   import { useServerInfo } from "../queries/serverInfo";
   import { ACCOUNT_DELETION_QUERY, ROUTE_NAMES } from "../router/names";
 
   const { t } = useI18n();
+  const titleId = useId();
+  const noticeId = useId();
+  const firstField = useFirstField({ onTouch: false });
   const { signUpMode } = useServerInfo();
   const route = useRoute();
   const session = useSession();
@@ -45,21 +49,32 @@
 
 <template>
   <AuthLayout>
-    <h1 class="text-center text-xl font-bold">{{ t("auth.signInTitle") }}</h1>
-    <InvitedNotice />
-    <UAlert
-      v-if="deletionRequested"
-      role="status"
-      color="warning"
-      variant="subtle"
-      :icon="appIcons.deletionRequested"
-      :description="t('auth.deletionRequested', { days: ACCOUNT_DELETION_DELAY_DAYS })"
-      data-test="deletion-requested"
-    />
-    <UForm :schema="schema" :state="state" class="flex flex-col gap-4" @submit="submit">
+    <h1 :id="titleId" class="text-center text-xl font-bold">{{ t("auth.signInTitle") }}</h1>
+    <!-- Describes the form, even empty. It draws no box, which would add a gap. -->
+    <div :id="noticeId" class="contents">
+      <InvitedNotice />
+      <UAlert
+        v-if="deletionRequested"
+        role="status"
+        color="warning"
+        variant="subtle"
+        :icon="appIcons.deletionRequested"
+        :description="t('auth.deletionRequested', { days: ACCOUNT_DELETION_DELAY_DAYS })"
+        data-test="deletion-requested"
+      />
+    </div>
+    <UForm
+      :schema="schema"
+      :state="state"
+      :aria-labelledby="titleId"
+      :aria-describedby="noticeId"
+      class="flex flex-col gap-4"
+      @submit="submit"
+    >
       <UFormField name="email" :label="t('auth.fields.email')" required>
         <UInput
           v-model="state.email"
+          v-bind="firstField"
           type="email"
           autocomplete="username"
           :placeholder="t('auth.placeholders.email')"

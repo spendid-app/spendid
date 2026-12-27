@@ -5,7 +5,7 @@
   import UFormField from "@nuxt/ui/components/FormField.vue";
   import UInput from "@nuxt/ui/components/Input.vue";
   import { PASSWORD_LENGTH } from "@spendid/shared";
-  import { computed, reactive, shallowRef, watch } from "vue";
+  import { computed, reactive, shallowRef, useId, watch } from "vue";
   import { useI18n } from "vue-i18n";
   import { useRoute } from "vue-router";
   import { signUp, type SignUpOutcome } from "../api/auth";
@@ -18,12 +18,16 @@
   import { useConfirmationLink } from "../composables/auth/confirmationLink";
   import { useInvitationToken } from "../composables/auth/invitationToken";
   import { useSession } from "../composables/auth/session";
+  import { useFirstField } from "../composables/shell/firstField";
   import AuthLayout from "../layouts/AuthLayout.vue";
   import { useServerInfo } from "../queries/serverInfo";
   import { ROUTE_NAMES } from "../router/names";
   import { usePreferencesStore } from "../stores/preferences";
 
   const { t } = useI18n();
+  const titleId = useId();
+  const noticeId = useId();
+  const firstField = useFirstField({ onTouch: false });
   const passwordHelp = computed(() =>
     t("auth.fields.passwordHelp", { min: PASSWORD_LENGTH.min, max: PASSWORD_LENGTH.max }),
   );
@@ -93,8 +97,8 @@
 
 <template>
   <AuthLayout>
-    <h1 class="text-center text-xl font-bold">{{ t("auth.signUpTitle") }}</h1>
-    <InvitedNotice v-if="confirmationSentTo === null" />
+    <h1 :id="titleId" class="text-center text-xl font-bold">{{ t("auth.signUpTitle") }}</h1>
+    <InvitedNotice v-if="confirmationSentTo === null" :id="noticeId" />
     <template v-if="signUpMode === 'closed'">
       <p class="text-sm text-muted" data-test="registration-closed">{{ t("auth.registrationClosed") }}</p>
       <UButton block :to="{ name: ROUTE_NAMES.signIn, query: route.query }" :label="t('auth.signIn')" />
@@ -115,10 +119,19 @@
       </UAlert>
       <AuthFailureAlert v-if="confirmation.failure.value !== null" :failure="confirmation.failure.value" />
     </template>
-    <UForm v-else :schema="schema" :state="state" class="flex flex-col gap-4" @submit="submit">
+    <UForm
+      v-else
+      :schema="schema"
+      :state="state"
+      :aria-labelledby="titleId"
+      :aria-describedby="invitationToken === undefined ? undefined : noticeId"
+      class="flex flex-col gap-4"
+      @submit="submit"
+    >
       <UFormField name="name" :label="t('auth.fields.name')" required>
         <UInput
           v-model="state.name"
+          v-bind="firstField"
           autocomplete="nickname"
           :placeholder="t('auth.placeholders.name')"
           class="w-full"

@@ -15,6 +15,7 @@
   import { computed, nextTick, reactive, shallowRef, useTemplateRef, watch } from "vue";
   import { useI18n } from "vue-i18n";
   import { useExpenseWrites } from "../../composables/expenses/expenseWrites";
+  import { useFirstField } from "../../composables/shell/firstField";
   import { useLayout } from "../../composables/shell/layout";
   import { appIcons } from "../../config/icons";
   import { calendarDateOf } from "../../lib/dates";
@@ -68,6 +69,12 @@
   /** The group the form was opened in, which a save under way still writes into once the form is closed. */
   const groupId = view.group.id;
   const { save } = useExpenseWrites(groupId);
+
+  /** Whether the form opens empty, for the user to type at once. */
+  const opensEmpty = target.kind === "new" && target.settles === undefined;
+  /** The amount is what changes most often in a copy, or in the reimbursement of a transfer. */
+  const startsWithAmount = target.kind !== "edit" && !opensEmpty;
+  const firstField = useFirstField({ onTouch: opensEmpty });
 
   /** A value of the category select that stands for no category, as a select item cannot be empty. */
   const NO_CATEGORY = "none";
@@ -334,6 +341,7 @@
       <UFormField name="title" :class="reimbursement && '@lg:col-span-2'" :label="t('expenseForm.fields.title')">
         <UInput
           v-model="state.title"
+          v-bind="startsWithAmount ? {} : firstField"
           :maxlength="EXPENSE_TITLE_LENGTH.max"
           :placeholder="t(reimbursement ? 'expenseForm.placeholders.reimbursement' : 'expenseForm.placeholders.title')"
           class="w-full"
@@ -359,6 +367,7 @@
       <UFormField name="amount" :label="t('expenseForm.fields.amount')">
         <UInput
           v-model="state.amount"
+          v-bind="startsWithAmount ? firstField : {}"
           inputmode="decimal"
           autocomplete="off"
           :placeholder="amountPlaceholder"

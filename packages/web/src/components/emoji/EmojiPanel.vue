@@ -100,7 +100,6 @@
     <UInput
       v-model="query"
       type="search"
-      autofocus
       :icon="appIcons.search"
       :aria-label="t('emojiPicker.search')"
       :placeholder="t('emojiPicker.search')"

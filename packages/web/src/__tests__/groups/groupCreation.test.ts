@@ -104,6 +104,8 @@ async function mountForm(handlers: HttpHandler[], database?: LocalDatabase): Pro
   const { wrapper } = await mountShellAt("/groups/new", undefined, database);
   await vi.waitFor(() => {
     expect(screen().get<HTMLInputElement>('input[name="participants.0.name"]').element.value).toBe("Ana");
+    /* The form takes the focus a moment after it shows: later, it would close what a test opened too soon. */
+    expect(document.activeElement).toBe(screen().get('input[name="title"]').element);
   });
 
   return wrapper;
@@ -242,6 +244,15 @@ describe("creating a group", () => {
         expect(screen().text()).toContain(taken);
       });
     });
+  });
+
+  test("shows no error as the title, which the form focused by itself, is left before typing", async () => {
+    await mountForm(groupServer([]));
+
+    screen().get<HTMLInputElement>('input[name="title"]').element.blur();
+    await flushPromises();
+
+    expect(screen().text()).not.toContain(enUS.groupForm.errors.required);
   });
 
   test("shows the errors of the form and sends nothing", async () => {

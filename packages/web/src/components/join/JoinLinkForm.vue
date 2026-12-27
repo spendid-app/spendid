@@ -7,6 +7,7 @@
   import { computed, reactive } from "vue";
   import { useI18n } from "vue-i18n";
   import { useRouter } from "vue-router";
+  import { useFirstField } from "../../composables/shell/firstField";
   import { appIcons } from "../../config/icons";
   import { invitationPath } from "../../router/names";
   import { pageLoaded } from "../../router/pages";
@@ -26,6 +27,7 @@
   const emit = defineEmits<{ cancel: [] }>();
 
   const { t } = useI18n();
+  const firstField = useFirstField({ onTouch: true });
   const router = useRouter();
 
   /* The link holds a secret: it lives in this form only, which closing the dialog unmounts. */
@@ -48,11 +50,11 @@
       <!-- Not of type url: the browser would refuse a text with its own message, before the form explains why. -->
       <UInput
         v-model="state.link"
+        v-bind="firstField"
         inputmode="url"
         autocomplete="off"
         autocapitalize="off"
         :spellcheck="false"
-        autofocus
         :placeholder="placeholder"
         class="w-full"
         data-test="invitation-link"

@@ -6,6 +6,7 @@
   import type { Category } from "@spendid/client";
   import { computed, reactive, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
+  import { useFirstField } from "../../composables/shell/firstField";
   import { DEFAULT_CATEGORY_ICON } from "../../config/groups";
   import EmojiPicker from "../emoji/EmojiPicker.vue";
   import { nameKey } from "../../domain/group/schemas";
@@ -24,6 +25,7 @@
   const emit = defineEmits<{ save: [values: CategoryValues] }>();
 
   const { t } = useI18n();
+  const firstField = useFirstField({ onTouch: true });
   const form = useTemplateRef("form");
 
   function initialState(): CategoryForm {
@@ -62,9 +64,9 @@
         />
         <UInput
           v-model="state.name"
+          v-bind="category === undefined ? {} : firstField"
           :placeholder="t('settings.categoryPlaceholder')"
           :aria-label="nameLabel"
-          :autofocus="category !== undefined"
           class="min-w-0 flex-1"
           data-test="category-name"
         />
