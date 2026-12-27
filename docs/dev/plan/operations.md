@@ -64,6 +64,12 @@ Payment methods are encrypted with a key derived from `SECRET_KEY`, and each val
 - Every `postgres` image (complete compose, its backup service, test compose, CI) is pinned to the same major version by digest, and the backup runs `pg_dump` from that image, so its client is never older than the server. Dependabot proposes new majors too; moving to one is a deviation from the plan, which updates [stack](stack.md), the tests and the documentation together, and from the first release on also documents an upgrade path for instances (`pg_upgrade`, or a dump and restore).
 - Android app update: publication on GitHub Releases (signed APK, published key fingerprint), F-Droid or IzzyOnDroid for the foss flavor, Play Store for the google flavor later.
 
+### Documentation site
+
+- <https://docs.spendid.maelchiotti.dev> is the Worker `spendid-docs` on Cloudflare, files only, described by `packages/site/wrangler.jsonc`: its domain, its 404 page, no `workers.dev` address and no preview.
+- The site describes the greatest released version, not `main`: Cloudflare builds and deploys each push to the branch `published-docs`, and no other. The last job of `publish-image.yml` moves that branch to the version tag once the images are published. GitHub holds no Cloudflare token. The setup and the commands by hand are in the playbook `docs/dev/playbooks/release.md`.
+- No tracking: the zone has the Web Analytics and the e-mail obfuscation of Cloudflare, which both add a script to the pages. `packages/site/docs/public/_headers` sends the pages with `no-transform`, which stops them, and their compression with them.
+
 ### Observability
 
 - JSON logs on stdout (LogLayer over LogTape, one JSON object per line), without personal data or amounts. The fields of one list (payment methods, passwords, tokens, cookies, secrets, e-mails, phone numbers, URLs carrying a password) are masked at any depth of a logged object or error. So are the `detail`, `where`, `internalQuery` and `hint` of an error, which quote row values. Routes `/health` (alive) and `/ready` (database reachable, migrations up to date). No metrics route: the server is observed through its logs, `/health` and `/ready`, which spares the host a secret and a route to keep private.
