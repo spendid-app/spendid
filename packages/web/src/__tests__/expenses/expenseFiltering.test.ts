@@ -2,6 +2,7 @@ import type { Expense } from "@spendid/client";
 import { flushPromises, type VueWrapper } from "@vue/test-utils";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { createWebHistory } from "vue-router";
+import { TODAY_REFRESH_MS } from "../../config/clock";
 import enUS from "../../locales/en-US.json";
 import { useMockedApi } from "../support/api";
 import { BEN, CHLOE, expenseOf, reimbursementOf } from "../support/expenses";
@@ -40,7 +41,7 @@ const paidBack = reimbursementOf(3, 3000);
 /** Opens a page of the group with three expenses, once its first synchronization is over. */
 async function openTrip(path: string, width: number = WIDTHS.normal, expenses?: Expense[]): Promise<MountedShell> {
   /* Noon on the clock of the device: the periods of the list are counted from today. */
-  vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 3, 12) });
+  vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"], now: new Date(2026, 11, 3, 12) });
   setWindowWidth(width);
   const database = await tripDatabase(server, { expenses: expenses ?? [dinner, fuel, paidBack] });
   window.history.pushState(null, "", "/");
@@ -122,6 +123,17 @@ describe("search and filters of the expenses", () => {
     expect(titles(wrapper)).toEqual(["Fuel"]);
     expect(wrapper.get('[data-test="active-filters"]').text()).toBe("1");
     expect(wrapper.get('[data-test="filter-chips"]').text()).toContain("Nov 30, 2026");
+  });
+
+  test("follow the current day on a page left open past the end of the month", async () => {
+    const taxi = expenseOf(4, { title: "Taxi", date: "2027-01-01" });
+    const { wrapper } = await openTrip(`${EXPENSES_PATH}?period=thisMonth`, WIDTHS.normal, [dinner, taxi]);
+
+    expect(titles(wrapper)).toEqual(["Dinner"]);
+    vi.setSystemTime(new Date(2027, 0, 1, 0, 1));
+    vi.advanceTimersByTime(TODAY_REFRESH_MS);
+
+    await untilTitlesAre(wrapper, ["Taxi"]);
   });
 
   test("ignore a category that the group does not have", async () => {

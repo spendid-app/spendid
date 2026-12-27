@@ -26,9 +26,9 @@
 
   const { t, locale } = useI18n();
   const layout = useLayout();
-  /** The day that both the periods and their headings are counted from. */
+  /** The day that the filters, the periods and their headings are counted from. */
   const today = useToday();
-  const { filters, sort, found, expenseFilter } = useFilteredExpenses(() => view);
+  const { filters, sort, found, expenseFilter } = useFilteredExpenses(() => view, today);
   const filtersOpen = shallowRef(false);
 
   /** The order in force: that of the table, whose headers the cards of a phone do not have to change it. */
