@@ -246,6 +246,15 @@ describe("creating a group", () => {
     });
   });
 
+  test("shows no error as the title, which the form focused by itself, is left before typing", async () => {
+    await mountForm(groupServer([]));
+
+    screen().get<HTMLInputElement>('input[name="title"]').element.blur();
+    await flushPromises();
+
+    expect(screen().text()).not.toContain(enUS.groupForm.errors.required);
+  });
+
   test("shows the errors of the form and sends nothing", async () => {
     const received: GroupCreate[] = [];
     await mountForm(groupServer(received));
