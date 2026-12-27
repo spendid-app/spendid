@@ -1,7 +1,8 @@
 import { useColorMode, useLocalStorage, usePreferredLanguages } from "@vueuse/core";
 import { defineStore } from "pinia";
-import { computed, type ComputedRef, type WritableComputedRef } from "vue";
+import { computed, type ComputedRef, type Ref, type WritableComputedRef } from "vue";
 import { LOCALE_STORAGE_KEY, type AppLocale } from "../config/i18n";
+import { SHORTCUTS_STORAGE_KEY } from "../config/shortcuts";
 import { isAppLocale, matchLocale } from "../i18n";
 
 /** Theme chosen on this device; `system` follows the color scheme of the system. */
@@ -20,10 +21,12 @@ interface PreferencesStore {
   locale: ComputedRef<AppLocale>;
   /** Locale that a choice of language shows. */
   localeOf: (choice: LocalePreference) => AppLocale;
+  /** Whether the shortcuts of the keyboard work, and show. */
+  shortcuts: Ref<boolean>;
 }
 
 /**
- * Holds the theme and the language of this device, both kept in the browser storage.
+ * Holds the theme, the language and the use of the shortcuts on this device, kept in the browser storage.
  *
  * The theme is the color mode of the page, the `dark` class of `<html>` that Nuxt UI styles. A change of theme lets
  * transitions run: pausing them takes an inline style, which the content security policy of the server blocks.
@@ -32,6 +35,7 @@ export const usePreferencesStore = defineStore("preferences", function preferenc
   const colorMode = useColorMode({ modes: { dark: "dark", light: "" }, disableTransition: false });
   const storedLocale = useLocalStorage<string>(LOCALE_STORAGE_KEY, "system");
   const browserLanguages = usePreferredLanguages();
+  const shortcuts = useLocalStorage(SHORTCUTS_STORAGE_KEY, true);
 
   const theme = computed<ThemePreference>({
     get: () => (colorMode.store.value === "auto" ? "system" : colorMode.store.value),
@@ -54,5 +58,5 @@ export const usePreferencesStore = defineStore("preferences", function preferenc
 
   const locale = computed<AppLocale>(() => localeOf(localePreference.value));
 
-  return { theme, localePreference, locale, localeOf };
+  return { theme, localePreference, locale, localeOf, shortcuts };
 });

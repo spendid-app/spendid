@@ -1,13 +1,12 @@
 <script setup lang="ts">
-  import UButton from "@nuxt/ui/components/Button.vue";
   import UChip from "@nuxt/ui/components/Chip.vue";
   import UInput from "@nuxt/ui/components/Input.vue";
   import UKbd from "@nuxt/ui/components/Kbd.vue";
-  import { defineShortcuts } from "@nuxt/ui/composables/defineShortcuts";
   import { computed, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
-  import type { Layout } from "../../composables/shell/layout";
+  import { useShortcutHints, useShortcuts } from "../../composables/shell/shortcuts";
   import { appIcons } from "../../config/icons";
+  import TooltipButton from "../TooltipButton.vue";
 
   interface FilterBarProps {
     /** Accessible name of the search. */
@@ -17,11 +16,10 @@
     activeCount: number;
     /** What a screen reader hears when the filters leave nothing, empty while they leave something. */
     announcement: string;
-    layout: Layout;
   }
 
   /** The search of a list and the button that opens its filters, then what the page adds after them. */
-  const { searchLabel, searchPlaceholder, activeCount, announcement, layout } = defineProps<FilterBarProps>();
+  const { searchLabel, searchPlaceholder, activeCount, announcement } = defineProps<FilterBarProps>();
   const search = defineModel<string>("search", { required: true });
   const emit = defineEmits<{ openFilters: [] }>();
 
@@ -34,10 +32,17 @@
   /** A badge large enough for its number to be read. */
   const BADGE_UI = { base: "pointer-events-none h-4 min-w-4 px-1 text-[0.6875rem] font-semibold" };
 
-  /** Key that moves the focus to the search, and the hint the search shows for it. */
-  const SEARCH_SHORTCUT = "/";
   const input = useTemplateRef("input");
-  defineShortcuts({ [SEARCH_SHORTCUT]: () => input.value?.inputRef?.focus() });
+  useShortcuts({
+    search: () => {
+      input.value?.inputRef?.focus();
+    },
+    filters: () => {
+      emit("openFilters");
+    },
+  });
+  const hintOf = useShortcutHints();
+  const searchHint = computed(() => hintOf("search"));
 </script>
 
 <template>
@@ -49,16 +54,20 @@
       :icon="appIcons.search"
       :placeholder="searchPlaceholder"
       :aria-label="searchLabel"
+      :aria-keyshortcuts="searchHint?.ariaKeys"
       class="min-w-40 flex-1"
     >
-      <template v-if="layout !== 'phone' && search === ''" #trailing>
-        <UKbd :value="SEARCH_SHORTCUT" aria-hidden="true" />
+      <template v-if="searchHint !== undefined && search === ''" #trailing>
+        <UKbd v-for="key in searchHint.keys" :key="key" :value="key" aria-hidden="true" />
       </template>
     </UInput>
     <UChip :show="activeCount > 0" :ui="BADGE_UI">
-      <UButton
+      <TooltipButton
         :icon="appIcons.filters"
         :label="t('filters.open')"
+        :tooltip="t('filters.open')"
+        tooltip-disabled
+        shortcut="filters"
         :aria-label="filtersName"
         color="neutral"
         variant="outline"

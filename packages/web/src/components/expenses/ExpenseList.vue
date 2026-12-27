@@ -73,7 +73,6 @@
         :search-placeholder="t('expenses.searchPlaceholder')"
         :active-count="expenseFilterCount(filters)"
         :announcement="found.length === 0 ? t('expenses.noMatch') : ''"
-        :layout="layout"
         @update:search="filters = { ...filters, search: $event }"
         @open-filters="filtersOpen = true"
       />

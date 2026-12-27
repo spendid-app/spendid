@@ -768,5 +768,30 @@
       "otherTitle": "This is not the title of the group."
     },
     "leaveWithoutParticipant": "You lose access to the group."
+  },
+  "shortcuts": {
+    "enable": "Keyboard shortcuts",
+    "enableHelp": "On this device only.",
+    "columns": {
+      "action": "Action",
+      "keys": "Keys"
+    },
+    "places": {
+      "everywhere": "Everywhere",
+      "group": "In a group",
+      "expense": "On an open expense"
+    },
+    "actions": {
+      "search": "Search",
+      "filters": "Open the filters",
+      "sidebar": "Collapse or expand the sidebar",
+      "show": "Show the shortcuts",
+      "submitForm": "Send the form",
+      "groupSettings": "Settings of the group",
+      "panel": "Collapse or expand the panel"
+    },
+    "keys": {
+      "delete": "Del"
+    }
   }
 }
