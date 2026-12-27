@@ -5,7 +5,6 @@
   import UTooltip from "@nuxt/ui/components/Tooltip.vue";
   import { computed, shallowRef, watch } from "vue";
   import { useI18n } from "vue-i18n";
-  import { useTouchScreen } from "../../composables/shell/firstField";
   import { appIcons } from "../../config/icons";
   import { usePreferencesStore } from "../../stores/preferences";
   import TooltipButton from "../TooltipButton.vue";
@@ -25,8 +24,6 @@
 
   const { removable } = defineProps<EmojiPanelProps>();
   const emit = defineEmits<{ pick: [character: string]; remove: [] }>();
-
-  const touch = useTouchScreen();
 
   /** The button that shows a category: its icon, and the message key of its name. */
   interface CategoryTab {
@@ -103,7 +100,6 @@
     <UInput
       v-model="query"
       type="search"
-      :autofocus="!touch"
       :icon="appIcons.search"
       :aria-label="t('emojiPicker.search')"
       :placeholder="t('emojiPicker.search')"

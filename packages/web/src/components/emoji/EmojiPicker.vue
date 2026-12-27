@@ -62,7 +62,11 @@
     return name === undefined ? label : t("emojiPicker.picked", { label, name });
   });
 
-  /** Focuses the panel rather than its search, whose virtual keyboard would cover the emojis of a touch screen. */
+  /**
+   * Focuses the panel rather than its search, whose virtual keyboard would cover the emojis of a touch screen.
+   *
+   * Anywhere else, the popover focuses its first field, which is the search.
+   */
   function onOpenAutoFocus(event: Event): void {
     if (touch.value) {
       event.preventDefault();
