@@ -1,7 +1,7 @@
 <script setup lang="ts">
   import { onClickOutside, onKeyStroke } from "@vueuse/core";
   import { shallowRef, useId, useTemplateRef, watch } from "vue";
-  import { useRoute, type RouteLocationRaw } from "vue-router";
+  import { useRouter, type RouteLocationRaw } from "vue-router";
   import type { ShortcutName } from "../config/shortcuts";
   import FloatingActionButton from "./FloatingActionButton.vue";
   import TooltipButton from "./TooltipButton.vue";
@@ -30,7 +30,7 @@
   defineOptions({ inheritAttrs: false });
   const { icon, label, choices } = defineProps<FloatingActionMenuProps>();
 
-  const route = useRoute();
+  const router = useRouter();
   const root = useTemplateRef("root");
   const menuId = useId();
   const open = shallowRef(false);
@@ -41,9 +41,9 @@
   onKeyStroke("Escape", () => {
     open.value = false;
   });
-  /* A choice closes the menu too: under a modal route, the route read here is the page under it, which stays. */
+  /* A choice or its shortcut. Not `useRoute`: under a modal route, it reads the page below, which stays. */
   watch(
-    () => route.fullPath,
+    () => router.currentRoute.value.fullPath,
     () => {
       open.value = false;
     },
@@ -83,7 +83,6 @@
             class="rounded-full shadow-md"
             :class="!choice.primary && 'bg-default'"
             :data-test="choice.test"
-            @click="open = false"
           />
         </div>
       </Transition>
