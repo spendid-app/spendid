@@ -1,6 +1,6 @@
 # Playbook: publish a version
 
-A version is published by its Git tag `vX.Y.Z`: `.github/workflows/publish-image.yml` then builds, tests and publishes the server image, and moves the documentation site to that version. The maintainer publishes; an agent creates no tag and no release without their explicit approval of that action. Commands run from the repository root, in Bash.
+A version is published by its Git tag `vX.Y.Z`: `.github/workflows/publish-image.yml` then builds, tests and publishes the server image, and moves the documentation site to that version. The maintainer publishes; an agent creates or deletes no tag, publishes no release and changes no rule of the repository without their explicit approval of that action. Commands run from the repository root, in Bash.
 
 Publishing cannot be undone: the migrations that the version contains are never edited again (`AGENTS.md`), and a published version is never replaced.
 
@@ -73,11 +73,53 @@ Until this is done, the links to <https://docs.spendid.maelchiotti.dev> of the R
 
 ## When the workflow fails
 
-The image has no tag until every test passed, so users see nothing of a failed run.
+Nothing is published under the version before the job "Tag the tested images", which tags the `-distroless` image first, then the default one. The site moves last.
 
-- **The job "The version can be published" fails**: its message gives the reason. If the registry did not answer, use "Re-run failed jobs" later. Otherwise the tag is wrong: while no image is published under it, delete the tag, fix the cause, then start again from step 4.
-- **Another job fails for a passing reason** (network, registry): use "Re-run failed jobs". "Re-run all jobs" refuses a version whose image is already tagged.
-- **The code is at fault**: fix it on `main`. While no image is published under the version, delete the tag, then publish the same version again. Otherwise publish the next patch version.
+- **The job "The version can be published" fails**: its message gives the reason. If the registry did not answer, use "Re-run failed jobs" later. Otherwise the tag is wrong: fix the cause, then [delete the tag](#delete-a-tag) and start again from step 4, or publish the next version.
+- **Another job fails for a passing reason** (network, registry): use "Re-run failed jobs", which also completes a version with only one of its two images. "Re-run all jobs" refuses a version whose default image is already tagged.
+- **The code is at fault**: fix it on `main`, then publish the next patch version, or the same one if its tag can still be [deleted](#delete-a-tag).
+
+## Delete a tag
+
+The repository rule "release tags are immutable" refuses to move or delete a `v*` tag, to administrators too. Only a tag under which nothing was published may be deleted. Otherwise publish the next version, and leave the tag.
+
+A wrong tag greater than the next versions, such as `v9.0.0` for `v0.9.0`, cannot stay: the site would not move for a smaller version, nor the image tag `X.Y` for a smaller version of the same minor.
+
+1. Check that nothing was published under the version, with no run of "Publish image" in progress. Every line must hold:
+
+   - Neither image exists. After `docker login ghcr.io`, both commands answer `not found`; any other error, such as `403 Forbidden`, proves nothing. The workflow only looks for the default image, so a `-distroless` image left alone by a failure between the two is yours to find:
+
+     ```sh
+     docker buildx imagetools inspect ghcr.io/spendid-app/spendid:X.Y.Z
+     docker buildx imagetools inspect ghcr.io/spendid-app/spendid:X.Y.Z-distroless
+     ```
+
+   - No GitHub release exists: this answers `release not found`.
+
+     ```sh
+     gh release view vX.Y.Z
+     ```
+
+   - The site did not move to the version: the two commits differ. For the first version they may be the same, if `published-docs` was created from that commit and nothing moved it since.
+
+     ```sh
+     git fetch origin
+     git rev-parse "vX.Y.Z^{commit}" origin/published-docs
+     ```
+
+2. An administrator opens "Settings", "Rules", "Rulesets", then "release tags are immutable", and sets its enforcement to "Disabled". Until it is active again, any `v*` tag can be moved or deleted.
+3. Delete the tag, here and on GitHub:
+
+   ```sh
+   git push origin --delete vX.Y.Z
+   git tag --delete vX.Y.Z
+   ```
+
+4. Set the enforcement back to "Active" at once, before anything else, and check that this prints `active`:
+
+   ```sh
+   gh api repos/spendid-app/spendid/rulesets --jq '.[] | select(.name == "release tags are immutable") | .enforcement'
+   ```
 
 ## When the site does not follow
 
