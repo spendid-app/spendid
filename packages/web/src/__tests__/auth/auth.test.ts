@@ -8,6 +8,7 @@ import enUS from "../../locales/en-US.json";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../../router/names";
 import { redirectTarget } from "../../router/redirect";
 import { useApiErrorStore } from "../../stores/apiErrors";
+import { usePreferencesStore } from "../../stores/preferences";
 import { useSyncNoticeStore } from "../../stores/syncNotices";
 import type { LocalDatabase } from "../../sync/database";
 import type { SyncNotice } from "../../sync/notices";
@@ -255,6 +256,18 @@ describe("footer", () => {
     await vi.waitFor(() => {
       expect(document.documentElement.lang).toBe("fr-FR");
     });
+  });
+
+  test("opens the documentation in the language of the screen", async () => {
+    const wrapper = await mountAt("/sign-in");
+    const documentationAddress = (): string | undefined =>
+      wrapper.get(`footer a[aria-label="${enUS.auth.documentation}"]`).attributes("href");
+    expect(documentationAddress()).toBe("https://docs.spendid.maelchiotti.dev/");
+
+    usePreferencesStore(wrapper.vm.$pinia).localePreference = "fr-FR";
+    await flushPromises();
+
+    expect(documentationAddress()).toBe("https://docs.spendid.maelchiotti.dev/fr/");
   });
 
   test("switches the theme of the screen", async () => {

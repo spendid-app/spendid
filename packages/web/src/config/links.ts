@@ -1,8 +1,18 @@
+import type { AppLocale } from "./i18n";
+
 /** Public repository of the project, linked from the screens without navigation. */
 export const REPOSITORY_URL = "https://github.com/spendid-app/spendid";
 
-/** Documentation of the project, linked from the screens without navigation: its sources until the site is online. */
-export const DOCUMENTATION_URL = `${REPOSITORY_URL}/tree/main/packages/site/docs/en`;
+/** Home page of the documentation site in each language of the application. */
+const DOCUMENTATION_URLS: Record<AppLocale, string> = {
+  "en-US": "https://docs.spendid.maelchiotti.dev/",
+  "fr-FR": "https://docs.spendid.maelchiotti.dev/fr/",
+};
+
+/** Documentation of the project in the language of the reader. */
+export function documentationUrl(locale: AppLocale): string {
+  return DOCUMENTATION_URLS[locale];
+}
 
 /** Page of a release of the project on GitHub, from the version of a server (`major.minor.patch`). */
 export function releaseUrl(version: string): string {
