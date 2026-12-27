@@ -1,6 +1,6 @@
 # Votre compte
 
-**Settings**, dans le menu de votre compte, contient ce qui vous appartient plutôt qu'à un groupe, en quatre onglets : **Profile**, **Preferences**, **Account** et **About**. Ses changements demandent une connexion, sauf le thème, qui reste sur cet appareil.
+**Settings**, dans le menu de votre compte, contient ce qui vous appartient plutôt qu'à un groupe, en cinq onglets : **Profile**, **Preferences**, **Shortcuts**, **Account** et **About**. Ses changements demandent une connexion, sauf le thème et les raccourcis, qui restent sur cet appareil.
 
 ## Photo et nom
 
@@ -14,6 +14,16 @@ Dans l'onglet **Profile** :
 ## Langue et thème
 
 Dans l'onglet **Preferences**, le thème est celui de cet appareil ; la langue est aussi celle des e-mails que le serveur vous envoie. Le menu de votre compte ne change les deux que sur cet appareil ; **Preferences** signale alors que votre compte utilise une autre langue, et propose d'utiliser celle de l'appareil.
+
+## Raccourcis clavier
+
+L'onglet **Shortcuts** liste les touches qui font la même chose que les boutons, comme `N` pour ajouter une dépense dans un groupe ; `?` l'ouvre. Un bouton montre aussi sa touche dans son infobulle, et une recherche dans son champ.
+
+Une touche ne fait rien pendant que vous écrivez dans un champ ou qu'un dialogue couvre la page. `Ctrl` + `Entrée`, ou `⌘` + `Entrée` sur un Mac, envoie le formulaire que vous remplissez, depuis n'importe lequel de ses champs.
+
+**Keyboard shortcuts**, dans le même onglet, les désactive tous sur cet appareil. Dans Firefox, `/` ouvre alors de nouveau la recherche rapide du navigateur. Un lecteur d'écran garde la plupart des touches pour lui pendant qu'il parcourt une page : avec NVDA, `NVDA` + `Maj` + `Espace` les donne à spendid.
+
+Un écran tactile ne montre ni l'onglet ni les touches, mais les raccourcis fonctionnent avec un clavier branché dessus.
 
 ## Changer votre mot de passe
 
