@@ -4,6 +4,7 @@
   import { computed } from "vue";
   import { useI18n } from "vue-i18n";
   import { useSectionLocation } from "../../composables/groups/sectionLocation";
+  import { useShortcutHints } from "../../composables/shell/shortcuts";
   import { appIcons } from "../../config/icons";
   import type { GroupSection } from "../../router/names";
 
@@ -17,12 +18,21 @@
   const { t } = useI18n();
   const sectionLocation = useSectionLocation(() => groupId);
 
+  const hintOf = useShortcutHints();
+
   const items = computed<NavigationMenuItem[]>(() =>
-    sections.map((section) => ({
-      label: t(`group.sectionNames.${section}`),
-      icon: appIcons[section],
-      to: sectionLocation(section),
-    })),
+    sections.map((section) => {
+      const hint = hintOf(section);
+
+      return {
+        label: t(`group.sectionNames.${section}`),
+        icon: appIcons[section],
+        to: sectionLocation(section),
+        /* The name of the tab is on the screen: only its shortcut is worth a tooltip. */
+        tooltip: hint === undefined ? false : { kbds: hint.keys },
+        "aria-keyshortcuts": hint?.ariaKeys,
+      };
+    }),
   );
 </script>
 

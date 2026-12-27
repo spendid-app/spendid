@@ -2,16 +2,18 @@
   import UAvatar from "@nuxt/ui/components/Avatar.vue";
   import UAvatarGroup from "@nuxt/ui/components/AvatarGroup.vue";
   import type { DropdownMenuItem } from "@nuxt/ui";
-  import UButton from "@nuxt/ui/components/Button.vue";
   import UDropdownMenu from "@nuxt/ui/components/DropdownMenu.vue";
   import UFieldGroup from "@nuxt/ui/components/FieldGroup.vue";
   import type { Group, Participant } from "@spendid/client";
   import { computed } from "vue";
   import { useI18n } from "vue-i18n";
+  import type { RouteLocationRaw } from "vue-router";
   import { useSectionLocation } from "../../composables/groups/sectionLocation";
   import type { Layout } from "../../composables/shell/layout";
+  import { useShortcutHints } from "../../composables/shell/shortcuts";
   import { HEADER_INITIALS_MAX } from "../../config/groups";
   import { appIcons } from "../../config/icons";
+  import type { ShortcutName } from "../../config/shortcuts";
   import {
     newExpenseLocation,
     PHONE_TAB_SECTIONS,
@@ -29,26 +31,35 @@
     layout: Layout;
   }
 
+  /** Where the back button of a phone leads. */
+  interface BackLink {
+    to: RouteLocationRaw;
+    label: string;
+    shortcut: ShortcutName;
+  }
+
   const { group, participants, section, layout } = defineProps<GroupHeaderProps>();
   const emit = defineEmits<{ openParticipants: []; openInvite: [] }>();
 
   const { t } = useI18n();
   const sectionLocation = useSectionLocation(() => group.id);
+  const hintOf = useShortcutHints();
 
   const phone = computed(() => layout === "phone");
   /** On a phone, a section that no tab shows is a page of its own: the title names it, and Back leaves it. */
   const inMenu = computed(() => phone.value && !PHONE_TAB_SECTIONS.includes(section));
   const title = computed(() => (inMenu.value ? t(`group.sectionNames.${section}`) : group.title));
-  const back = computed(() =>
+  const back = computed((): BackLink =>
     inMenu.value
-      ? { to: sectionLocation("expenses"), label: t("group.backToExpenses") }
-      : { to: { name: ROUTE_NAMES.home }, label: t("group.back") },
+      ? { to: sectionLocation("expenses"), label: t("group.backToExpenses"), shortcut: "expenses" }
+      : { to: { name: ROUTE_NAMES.home }, label: t("group.back"), shortcut: "overview" },
   );
   const menuSections = computed((): DropdownMenuItem[] =>
     GROUP_SECTIONS.filter((other) => !PHONE_TAB_SECTIONS.includes(other)).map((other) => ({
       label: t(`group.sectionNames.${other}`),
       icon: appIcons[other],
       to: sectionLocation(other),
+      kbds: hintOf(other)?.keys ?? [],
     })),
   );
   const participantsLabel = computed(() => t("group.participants", participants.length));
@@ -57,6 +68,7 @@
       label: t("group.addReimbursement"),
       icon: appIcons.addReimbursement,
       to: newExpenseLocation(group.id, "reimbursement"),
+      kbds: hintOf("addReimbursement")?.keys ?? [],
     },
   ]);
 </script>
@@ -75,6 +87,7 @@
       :to="back.to"
       :icon="appIcons.back"
       :tooltip="back.label"
+      :shortcut="back.shortcut"
       color="neutral"
       variant="ghost"
     />
@@ -99,18 +112,27 @@
     </UDropdownMenu>
     <!-- On a phone, the participants section offers to invite, and the add button floats over the expenses. -->
     <template v-if="!phone">
-      <UButton :label="participantsLabel" color="neutral" variant="outline" @click="emit('openParticipants')">
+      <TooltipButton
+        :label="participantsLabel"
+        :tooltip="participantsLabel"
+        tooltip-disabled
+        shortcut="participants"
+        color="neutral"
+        variant="outline"
+        @click="emit('openParticipants')"
+      >
         <template #leading>
           <UAvatarGroup :max="HEADER_INITIALS_MAX" size="2xs" aria-hidden="true" data-test="initials">
             <UAvatar v-for="{ id, name } in participants" :key="id" :alt="name" />
           </UAvatarGroup>
         </template>
-      </UButton>
+      </TooltipButton>
       <TooltipButton
         :icon="appIcons.invite"
         :label="t('group.invite')"
         :tooltip="t('group.invite')"
         tooltip-disabled
+        shortcut="invite"
         aria-haspopup="dialog"
         color="neutral"
         variant="outline"
@@ -118,10 +140,13 @@
         @click="emit('openInvite')"
       />
       <UFieldGroup>
-        <UButton
+        <TooltipButton
           :to="newExpenseLocation(group.id)"
           :icon="appIcons.addExpense"
           :label="t('group.addExpense')"
+          :tooltip="t('group.addExpense')"
+          tooltip-disabled
+          shortcut="addExpense"
           data-test="add-expense"
         />
         <UDropdownMenu :items="otherAdditions" :content="{ align: 'end' }">

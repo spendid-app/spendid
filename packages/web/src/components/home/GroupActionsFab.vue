@@ -8,8 +8,14 @@
   const { t } = useI18n();
 
   const choices = computed((): FloatingActionChoice[] => [
-    { label: t("home.join"), icon: appIcons.join, to: { name: ROUTE_NAMES.joinWithLink } },
-    { label: t("home.create"), icon: appIcons.createOrJoin, to: { name: ROUTE_NAMES.createGroup }, primary: true },
+    { label: t("home.join"), icon: appIcons.join, to: { name: ROUTE_NAMES.joinWithLink }, shortcut: "joinGroup" },
+    {
+      label: t("home.create"),
+      icon: appIcons.createOrJoin,
+      to: { name: ROUTE_NAMES.createGroup },
+      primary: true,
+      shortcut: "createGroup",
+    },
   ]);
 </script>
 

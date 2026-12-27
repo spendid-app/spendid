@@ -7,6 +7,7 @@
   import { computed, shallowRef, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { appIcons } from "../../config/icons";
+  import { useShortcutHints } from "../../composables/shell/shortcuts";
   import { usePreferenceMenus } from "../../composables/shell/preferenceMenus";
   import { useSignOut } from "../../composables/auth/signOut";
   import { useProfile } from "../../queries/profile";
@@ -26,6 +27,7 @@
   const { themeItems, languageItems } = usePreferenceMenus();
   const { request: requestSignOut, asking, lostCount, confirm: confirmSignOut, cancel: cancelSignOut } = useSignOut();
   const { profile, photoUrl } = useProfile();
+  const hintOf = useShortcutHints();
 
   const displayName = computed(() => profile.value?.displayName);
   const trigger = useTemplateRef("trigger");
@@ -65,7 +67,14 @@
   }
 
   const items = computed<DropdownMenuItem[][]>(() => [
-    [{ label: t("nav.accountSettings"), icon: appIcons.accountSettings, to: { name: ROUTE_NAMES.account } }],
+    [
+      {
+        label: t("nav.accountSettings"),
+        icon: appIcons.accountSettings,
+        to: { name: ROUTE_NAMES.account },
+        kbds: hintOf("accountSettings")?.keys ?? [],
+      },
+    ],
     [
       { label: t("nav.theme"), icon: appIcons.theme, children: themeItems.value },
       {

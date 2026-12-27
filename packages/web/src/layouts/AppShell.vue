@@ -2,7 +2,7 @@
   import UModal from "@nuxt/ui/components/Modal.vue";
   import { computed, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
-  import { RouterView } from "vue-router";
+  import { RouterView, useRouter } from "vue-router";
   import AccountSettings from "../components/account/AccountSettings.vue";
   import GroupCreationModal from "../components/group/GroupCreationModal.vue";
   import JoinLinkModal from "../components/join/JoinLinkModal.vue";
@@ -15,11 +15,13 @@
   import { useLayout } from "../composables/shell/layout";
   import { useRouteModal } from "../composables/shell/routeModal";
   import { provideScrollArea } from "../composables/shell/scrollArea";
+  import { useShortcuts } from "../composables/shell/shortcuts";
   import { ROUTE_NAMES } from "../router/names";
   import { useSidebarStore } from "../stores/sidebar";
   import { useSignOutStore } from "../stores/signOut";
 
   const { t } = useI18n();
+  const router = useRouter();
   const layout = useLayout();
   const { open: openModal, page, close: closeModal } = useRouteModal(layout);
   const sidebar = useSidebarStore();
@@ -32,6 +34,18 @@
   useAccountFollowing();
   useOutboxSending();
   useNoticeToasts();
+
+  useShortcuts({
+    overview: () => void router.push({ name: ROUTE_NAMES.home }),
+    createGroup: () => void router.push({ name: ROUTE_NAMES.createGroup }),
+    joinGroup: () => void router.push({ name: ROUTE_NAMES.joinWithLink }),
+    accountSettings: () => void router.push({ name: ROUTE_NAMES.account }),
+    sidebar: () => {
+      if (layout.value !== "phone") {
+        sidebar.setCollapsed(!sidebar.collapsedFor(layout.value));
+      }
+    },
+  });
 
   /* The item of the account menu that opened a modal is gone once it closes: its button takes the focus back. */
   function focusAccountMenu(event: Event): void {

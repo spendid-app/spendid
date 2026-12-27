@@ -1,11 +1,12 @@
 <script setup lang="ts">
-  import UButton from "@nuxt/ui/components/Button.vue";
   import type { Expense } from "@spendid/client";
-  import { computed, shallowRef } from "vue";
+  import { computed, shallowRef, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
+  import { useRouter } from "vue-router";
   import { useExpenseAuthors } from "../../composables/expenses/expenseAuthors";
   import { useGroupTexts } from "../../composables/groups/groupTexts";
   import { useLayout } from "../../composables/shell/layout";
+  import { useShortcuts } from "../../composables/shell/shortcuts";
   import { appIcons } from "../../config/icons";
   import { formatCalendarDate, formatInstantDay } from "../../lib/dates";
   import { isReimbursement } from "../../domain/expenses/expenseList";
@@ -26,12 +27,28 @@
   const emit = defineEmits<{ delete: [] }>();
 
   const { t, locale } = useI18n();
+  const router = useRouter();
   const { nameOf, isMe, splitInputOf, categoryOf, kindOf, amountText } = useGroupTexts(() => view);
   const { added, edited } = useExpenseAuthors(
     () => view,
     () => expense,
   );
   const confirming = shallowRef(false);
+  const editLocation = computed(() => expenseEditLocation(view.group.id, expense.id));
+  const duplicateLocation = computed(() => expenseDuplicateLocation(view.group.id, expense.id));
+
+  function askToDelete(): void {
+    confirming.value = true;
+  }
+
+  useShortcuts(
+    {
+      editExpense: () => void router.push(editLocation.value),
+      duplicateExpense: () => void router.push(duplicateLocation.value),
+      deleteExpense: askToDelete,
+    },
+    { within: useTemplateRef<Element>("detail") },
+  );
 
   const category = computed(() => categoryOf(expense));
   const addedText = computed(() => authorText("added", added.value.name, added.value.at));
@@ -56,7 +73,7 @@
 </script>
 
 <template>
-  <div class="flex min-h-full w-full flex-col gap-6">
+  <div ref="detail" class="flex min-h-full w-full flex-col gap-6">
     <div class="flex flex-col gap-1">
       <p class="text-3xl font-bold tabular-nums" data-test="amount">{{ amountText(expense.amountMinor) }}</p>
       <p data-test="category">
@@ -119,12 +136,14 @@
         variant="outline"
         aria-haspopup="dialog"
         data-test="delete"
-        @click="confirming = true"
+        shortcut="deleteExpense"
+        @click="askToDelete"
       />
       <TooltipButton
         :tooltip="t('expense.duplicate')"
         :tooltip-disabled="layout !== 'phone'"
-        :to="expenseDuplicateLocation(view.group.id, expense.id)"
+        :to="duplicateLocation"
+        shortcut="duplicateExpense"
         :icon="appIcons.duplicateExpense"
         :label="layout === 'phone' ? undefined : t('expense.duplicate')"
         :size="buttonSize"
@@ -133,10 +152,13 @@
         variant="outline"
         data-test="duplicate"
       />
-      <UButton
-        :to="expenseEditLocation(view.group.id, expense.id)"
+      <TooltipButton
+        :to="editLocation"
         :icon="appIcons.editExpense"
         :label="t('expense.edit')"
+        :tooltip="t('expense.edit')"
+        tooltip-disabled
+        shortcut="editExpense"
         :size="buttonSize"
       />
     </ModalActions>

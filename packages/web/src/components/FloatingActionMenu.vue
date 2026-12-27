@@ -1,9 +1,10 @@
 <script setup lang="ts">
-  import UButton from "@nuxt/ui/components/Button.vue";
   import { onClickOutside, onKeyStroke } from "@vueuse/core";
   import { shallowRef, useId, useTemplateRef, watch } from "vue";
   import { useRoute, type RouteLocationRaw } from "vue-router";
+  import type { ShortcutName } from "../config/shortcuts";
   import FloatingActionButton from "./FloatingActionButton.vue";
+  import TooltipButton from "./TooltipButton.vue";
 
   /** A choice that the button opens. */
   export interface FloatingActionChoice {
@@ -12,6 +13,8 @@
     to: RouteLocationRaw;
     /** The main choice, drawn in the color of the button; the others are outlined. */
     primary?: boolean;
+    /** The shortcut that does the same as the choice. */
+    shortcut: ShortcutName;
     /** Identifies the choice in tests. */
     test?: string;
   }
@@ -65,12 +68,15 @@
         leave-to-class="translate-y-4 scale-90 opacity-0"
       >
         <div v-if="open" :id="menuId" class="flex origin-bottom-right flex-col items-end gap-2">
-          <UButton
+          <TooltipButton
             v-for="choice in choices"
             :key="choice.label"
             :to="choice.to"
             :icon="choice.icon"
             :label="choice.label"
+            :tooltip="choice.label"
+            tooltip-disabled
+            :shortcut="choice.shortcut"
             :color="choice.primary ? 'primary' : 'neutral'"
             :variant="choice.primary ? 'solid' : 'outline'"
             size="lg"
