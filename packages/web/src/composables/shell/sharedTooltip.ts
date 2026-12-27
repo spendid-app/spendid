@@ -7,6 +7,8 @@ import { useScrollArea } from "./scrollArea";
 export interface TooltipSubject {
   anchor: Element;
   text: string;
+  /** The keys of the shortcut that does the same, to draw after the text. */
+  keys?: string[] | undefined;
 }
 
 /** The tooltip on screen: what it says, and where its anchor sits in the window. */
@@ -14,6 +16,7 @@ interface ShownTooltip {
   /** Changes with each tooltip shown, so that a tooltip that moves to another anchor is placed again. */
   id: number;
   text: string;
+  keys: string[];
   place: Record<string, string>;
 }
 
@@ -40,12 +43,13 @@ export function useSharedTooltip(subjectOf: SubjectFinder): SharedTooltip {
   let hiddenAt = Number.NEGATIVE_INFINITY;
   let nextId = 0;
 
-  function show({ anchor: element, text }: TooltipSubject): void {
+  function show({ anchor: element, text, keys = [] }: TooltipSubject): void {
     const { left, top, width, height } = element.getBoundingClientRect();
     nextId += 1;
     shown.value = {
       id: nextId,
       text,
+      keys,
       place: { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` },
     };
   }

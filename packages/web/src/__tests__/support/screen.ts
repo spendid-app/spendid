@@ -57,9 +57,14 @@ export async function openMenu(button: Found): Promise<HTMLElement[]> {
   });
 }
 
+/** The label of an item of a menu, without the keys of its shortcut. */
+export function itemLabel(item: HTMLElement): string | undefined {
+  return item.querySelector('[data-slot="itemLabel"]')?.textContent.trim();
+}
+
 /** The item of a menu that shows a label, apart from its hint and its initials. */
 export function itemLabelled(items: readonly HTMLElement[], label: string): HTMLElement {
-  const item = items.find((element) => element.querySelector('[data-slot="itemLabel"]')?.textContent.trim() === label);
+  const item = items.find((element) => itemLabel(element) === label);
 
   if (item === undefined) {
     throw new Error(`The menu has no "${label}".`);

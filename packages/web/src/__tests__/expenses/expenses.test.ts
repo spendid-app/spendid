@@ -18,7 +18,7 @@ import {
 } from "../support/shell";
 import { changesPage, entryIdOf } from "../support/sync";
 import { comeBackToWindow } from "../support/browser";
-import { menuItems, openMenu, pickInMenu, screen, type Found } from "../support/screen";
+import { itemLabel, menuItems, openMenu, pickInMenu, screen, type Found } from "../support/screen";
 import { toastText, toastTexts, untilToastOf } from "../support/toasts";
 import { serveMutations, TRIP, TRIP_URL, tripDatabase } from "../support/trip";
 
@@ -331,7 +331,7 @@ describe("menu of an expense of the table", () => {
   test("edits or duplicates the expense", async () => {
     const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, [taxi]);
     const links = (await openMenu(rowActions(wrapper, "Taxi"))).map((item) => [
-      item.textContent?.trim(),
+      itemLabel(item),
       item.getAttribute("href"),
     ]);
 
@@ -356,11 +356,7 @@ describe("menu of an expense of the table", () => {
     cell.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 10, clientY: 10 }));
 
     await vi.waitFor(() => {
-      expect(menuItems().map((item) => item.textContent?.trim())).toEqual([
-        enUS.expense.edit,
-        enUS.expense.duplicate,
-        enUS.expense.delete,
-      ]);
+      expect(menuItems().map(itemLabel)).toEqual([enUS.expense.edit, enUS.expense.duplicate, enUS.expense.delete]);
     });
   });
 
@@ -391,7 +387,7 @@ describe("menu of an expense card of a phone", () => {
 
     await wrapper.get('[data-test="expense"] a').trigger("contextmenu");
     await vi.waitFor(() => {
-      expect(menuItems().map((item) => item.textContent?.trim())).toEqual(labels);
+      expect(menuItems().map(itemLabel)).toEqual(labels);
     });
     menuItems()[2]?.click();
 
@@ -405,7 +401,7 @@ describe("menu of an expense card of a phone", () => {
     await card.trigger("pointerdown", { pointerType: "touch" });
     await card.trigger("contextmenu");
     await vi.waitFor(() => {
-      expect(menuItems().map((item) => item.textContent?.trim())).toEqual(labels);
+      expect(menuItems().map(itemLabel)).toEqual(labels);
     });
     await card.trigger("click", { button: 0 });
     await flushPromises();

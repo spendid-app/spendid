@@ -3,7 +3,7 @@ import type { Expense } from "@spendid/client";
 import { computed, type ComputedRef } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter, type RouteLocationRaw } from "vue-router";
-import { useShortcuts } from "../shell/shortcuts";
+import { useShortcutHints, useShortcuts, type ShortcutHint } from "../shell/shortcuts";
 import { appIcons } from "../../config/icons";
 import type { ShortcutName } from "../../config/shortcuts";
 import { expenseDuplicateLocation, expenseEditLocation } from "../../router/names";
@@ -18,6 +18,8 @@ interface ExpenseAction {
   icon: string;
   /** It destroys something, and shows so. */
   destructive: boolean;
+  /** How its shortcut shows, `undefined` where it does not. */
+  hint: ShortcutHint | undefined;
 }
 
 /** What the menu of an expense offers, in groups that it separates. */
@@ -49,11 +51,30 @@ const ACTION_SHORTCUTS = {
 export function useExpenseActions({ groupId, askToDelete, focusedExpense }: ExpenseActionsOptions): ExpenseActions {
   const { t } = useI18n();
   const router = useRouter();
+  const hintOf = useShortcutHints();
 
   const actions = computed((): ExpenseAction[] => [
-    { key: "edit", label: t("expense.edit"), icon: appIcons.editExpense, destructive: false },
-    { key: "duplicate", label: t("expense.duplicate"), icon: appIcons.duplicateExpense, destructive: false },
-    { key: "delete", label: t("expense.delete"), icon: appIcons.deleteExpense, destructive: true },
+    {
+      key: "edit",
+      label: t("expense.edit"),
+      icon: appIcons.editExpense,
+      destructive: false,
+      hint: hintOf(ACTION_SHORTCUTS.edit),
+    },
+    {
+      key: "duplicate",
+      label: t("expense.duplicate"),
+      icon: appIcons.duplicateExpense,
+      destructive: false,
+      hint: hintOf(ACTION_SHORTCUTS.duplicate),
+    },
+    {
+      key: "delete",
+      label: t("expense.delete"),
+      icon: appIcons.deleteExpense,
+      destructive: true,
+      hint: hintOf(ACTION_SHORTCUTS.delete),
+    },
   ]);
 
   /** The screen that editing or duplicating an expense opens. */
@@ -88,12 +109,20 @@ export function useExpenseActions({ groupId, askToDelete, focusedExpense }: Expe
     { when: () => focusedExpense() !== undefined },
   );
 
-  function menuItemOf({ key, label, icon, destructive }: ExpenseAction, expense: Expense): DropdownMenuItem {
+  function menuItemOf({ key, label, icon, destructive, hint }: ExpenseAction, expense: Expense): DropdownMenuItem {
+    const kbds = hint?.keys ?? [];
+
     if (key === "delete") {
-      return { label, icon, color: destructive ? "error" : undefined, onSelect: (): void => askToDelete(expense) };
+      return {
+        label,
+        icon,
+        kbds,
+        color: destructive ? "error" : undefined,
+        onSelect: (): void => askToDelete(expense),
+      };
     }
 
-    return { label, icon, to: screenOf(key, expense) };
+    return { label, icon, kbds, to: screenOf(key, expense) };
   }
 
   return {

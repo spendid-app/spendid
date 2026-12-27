@@ -159,6 +159,15 @@
 
   const tooltipOf = useExpenseTooltips(() => view);
 
+  /** The key that does the same as a button of a row, only on the row with the focus: it acts on that one. */
+  function keysOfButton(button: HTMLElement): string[] | undefined {
+    const row = button.closest("tr");
+
+    return row?.contains(document.activeElement) === true
+      ? actions.value.find(({ key }) => key === button.dataset["action"])?.hint?.keys
+      : undefined;
+  }
+
   /** What the pointer rests on: a button, which names itself, or a cell, which says what it cuts or leaves out. */
   function tooltipSubjectOf(target: Element, clientX: number | undefined): TooltipSubject | undefined {
     const named = target.closest<HTMLElement>("[data-tooltip]");
@@ -166,7 +175,7 @@
     if (named !== null) {
       const text = named.dataset["tooltip"];
 
-      return text === undefined ? undefined : { anchor: named, text };
+      return text === undefined ? undefined : { anchor: named, text, keys: keysOfButton(named) };
     }
 
     const row = target.closest<HTMLTableRowElement>('tr[data-test="expense"]');
@@ -456,7 +465,9 @@
                     :key="action.key"
                     type="button"
                     :aria-label="action.label"
+                    :aria-keyshortcuts="action.hint?.ariaKeys"
                     :data-tooltip="action.label"
+                    :data-action="action.key"
                     :class="[ICON_BUTTON, action.destructive ? DESTRUCTIVE_BUTTON : NEUTRAL_BUTTON]"
                     :data-test="`expense-${action.key}`"
                     @click="runAction(action.key, row.expense)"
@@ -513,6 +524,7 @@
     :open="true"
     :content="{ side: 'top' }"
     :text="tooltip.text"
+    :kbds="tooltip.keys"
     :ui="TOOLTIP_UI"
     @update:open="onTooltipOpenChange"
   >
