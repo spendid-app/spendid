@@ -8,6 +8,8 @@ type ShortcutPlace = (typeof SHORTCUT_PLACES)[number];
 interface Shortcut {
   /** The character that the key types, in lower case, or the name that the browser gives to a key without one. */
   key: string;
+  /** Message key of the text to draw for a key whose name does not suit, in every language. */
+  keyLabelKey?: string;
   place: ShortcutPlace;
   /** Message key of what it does, for the table of the shortcuts. */
   labelKey: string;
@@ -44,7 +46,12 @@ export const SHORTCUTS = {
   panel: { key: "p", place: "group", labelKey: "shortcuts.actions.panel" },
   editExpense: { key: "e", place: "expense", labelKey: "expense.edit" },
   duplicateExpense: { key: "d", place: "expense", labelKey: "expense.duplicate" },
-  deleteExpense: { key: "Delete", place: "expense", labelKey: "expense.delete" },
+  deleteExpense: {
+    key: "Delete",
+    keyLabelKey: "shortcuts.keys.delete",
+    place: "expense",
+    labelKey: "expense.delete",
+  },
 } as const satisfies Record<string, Shortcut>;
 
 /** Name of a shortcut in {@link SHORTCUTS}. */

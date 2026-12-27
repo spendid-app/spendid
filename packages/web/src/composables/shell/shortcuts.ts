@@ -112,14 +112,14 @@ export function useShortcutKeys(): (name: ShortcutName) => string[] {
   const { t } = useI18n();
 
   return (name) => {
-    const { key, inForms } = shortcutOf(name);
+    const { key, keyLabelKey, inForms } = shortcutOf(name);
 
     /* Nuxt UI draws `meta` as Ctrl, or as Command on a Mac. */
     if (inForms === true) {
       return ["meta", key.toLowerCase()];
     }
 
-    return [key === "Delete" ? t("shortcuts.keys.delete") : key];
+    return [keyLabelKey === undefined ? key : t(keyLabelKey)];
   };
 }
 
