@@ -4,7 +4,7 @@
   import { computed } from "vue";
   import { useI18n } from "vue-i18n";
   import { useRouter } from "vue-router";
-  import { useTouchScreen } from "../../composables/shell/firstField";
+  import { useTouchScreen } from "../../composables/shell/touchScreen";
   import { useProfile } from "../../queries/profile";
   import { ACCOUNT_TABS, accountTabOf, accountTabQuery, ROUTE_NAMES, type AccountTab } from "../../router/names";
   import AppError from "../states/AppError.vue";

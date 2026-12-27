@@ -4,7 +4,7 @@ import type { Ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { SHORTCUT_NAMES, shortcutOf, type ShortcutName } from "../../config/shortcuts";
 import { usePreferencesStore } from "../../stores/preferences";
-import { useTouchScreen } from "./firstField";
+import { useTouchScreen } from "./touchScreen";
 
 /** What each shortcut does while the component that gives it is on the screen. */
 type ShortcutHandlers = Partial<Record<ShortcutName, (event: KeyboardEvent) => void>>;
