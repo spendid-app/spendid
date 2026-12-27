@@ -29,8 +29,10 @@ const PARAMETERS = {
   until: "until",
 } as const;
 
+const FILTER_PARAMETERS: readonly string[] = Object.values(PARAMETERS);
+
 /** The query parameters that the list of the expenses owns. */
-export const EXPENSE_LIST_PARAMETERS: readonly string[] = [...Object.values(PARAMETERS), SORT_PARAMETER];
+export const EXPENSE_LIST_PARAMETERS: readonly string[] = [...FILTER_PARAMETERS, SORT_PARAMETER];
 
 const CALENDAR_DATE = z.iso.date();
 const IDENTIFIER = z.uuid();
@@ -83,4 +85,9 @@ export function expenseListQueryOf({ filters, sort }: ExpenseListState): Record<
 /** What a link to another section of the group keeps of a query, so that the list is the same on the way back. */
 export function keptListQuery(query: LocationQuery): LocationQueryRaw {
   return Object.fromEntries(Object.entries(query).filter(([parameter]) => EXPENSE_LIST_PARAMETERS.includes(parameter)));
+}
+
+/** A query without the filters of the expenses, which keeps their order and what the page adds. */
+export function withoutFilters(query: LocationQueryRaw): LocationQueryRaw {
+  return Object.fromEntries(Object.entries(query).filter(([parameter]) => !FILTER_PARAMETERS.includes(parameter)));
 }

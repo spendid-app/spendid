@@ -90,12 +90,16 @@ function sectionLink(wrapper: VueWrapper, section: "expenses" | "balance"): Retu
 
 describe("search and filters of the expenses", () => {
   test("narrow the list and its days, and stay in the address", async () => {
-    const { wrapper, router } = await openTrip(EXPENSES_PATH);
+    const lunch = expenseOf(4, { title: "Lunch", date: dinner.date, amountMinor: 2000 });
+    const { wrapper, router } = await openTrip(EXPENSES_PATH, WIDTHS.normal, [dinner, lunch, fuel]);
+    const daysSpent = (): string[] =>
+      wrapper.findAll('[data-test="day"] [data-test="day-spent"]').map((spent) => spent.text());
 
+    expect(daysSpent()).toEqual(["€110.00", "€90.00"]);
     await searchOf(wrapper).setValue("dinner");
 
     await untilTitlesAre(wrapper, ["Dinner"]);
-    expect(wrapper.findAll('[data-test="day"]')).toHaveLength(1);
+    expect(daysSpent()).toEqual(["€90.00"]);
     await vi.waitFor(() => {
       expect(router.currentRoute.value.query).toEqual({ q: "dinner" });
     });
@@ -192,6 +196,18 @@ describe("order of the expenses", () => {
 });
 
 describe("list that no expense matches", () => {
+  test("is told by a region that was on the page before", async () => {
+    const { wrapper } = await openTrip(EXPENSES_PATH);
+    const region = wrapper.get('[role="status"][data-test="filter-announcement"]');
+
+    expect(region.text()).toBe("");
+    await searchOf(wrapper).setValue("nothing");
+
+    await untilTitlesAre(wrapper, []);
+    expect(region.element.isConnected).toBe(true);
+    expect(region.text()).toBe(enUS.expenses.noMatch);
+  });
+
   test("offers to drop only the filters that bring expenses back", async () => {
     const { wrapper } = await openTrip(`${EXPENSES_PATH}?q=fuel&category=reimbursement&period=custom&until=2026-11-30`);
     const suggestions = wrapper.get('[data-test="no-match"]').findAll("button");
@@ -206,14 +222,19 @@ describe("list that no expense matches", () => {
   });
 });
 
+/** Fills the form on the screen, and saves the expense. */
+async function fillAndSave(title: string): Promise<void> {
+  const input = await vi.waitFor(() => screen().get('[role="dialog"] input[name="title"]'));
+  await input.setValue(title);
+  await screen().get('input[name="amount"]').setValue("12");
+  await screen().get('[role="dialog"] form').trigger("submit");
+  await flushPromises();
+}
+
 /** Adds an expense from the form over the list. */
 async function add(wrapper: VueWrapper, title: string): Promise<void> {
   await wrapper.get('[data-test="add-expense"]').trigger("click");
-  const input = await vi.waitFor(() => screen().get('input[name="title"]'));
-  await input.setValue(title);
-  await screen().get('input[name="amount"]').setValue("12");
-  await screen().get("form").trigger("submit");
-  await flushPromises();
+  await fillAndSave(title);
 }
 
 /** The toast of an expense that the filters hide, beside which a slow synchronization may show its own. */
@@ -235,6 +256,41 @@ describe("expense saved while the list is filtered", () => {
       expect(titles(wrapper)).toContain("Museum");
       expect(titles(wrapper)).toHaveLength(4);
     });
+  });
+
+  test("shows it beside what is typed in another section of a large window", async () => {
+    const { wrapper, router } = await openTrip(`${GROUP_PATH}/settings?q=fuel&sort=title:asc`, WIDTHS.large);
+    const groupTitle = (): HTMLInputElement =>
+      wrapper.get<HTMLInputElement>('[data-test="group-settings"] input').element;
+    serveMutations(server);
+    await wrapper.get('[data-test="group-settings"] input').setValue("Not saved yet");
+
+    await add(wrapper, "Museum");
+    pressToastAction(await vi.waitUntil(hiddenExpenseToast), enUS.toasts.expenseHidden.showAll);
+
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.fullPath).toBe(`${GROUP_PATH}/settings?sort=title:asc`);
+      expect(titles(wrapper)).toContain("Museum");
+    });
+    expect(groupTitle().value).toBe("Not saved yet");
+  });
+
+  test("says that the filters hide it after the form was reloaded", async () => {
+    const opened = await openTrip(`${EXPENSES_PATH}?q=fuel`);
+    await opened.wrapper.get('[data-test="add-expense"]').trigger("click");
+    await vi.waitFor(() => {
+      expect(window.location.pathname).toBe(`${EXPENSES_PATH}/new`);
+    });
+    opened.wrapper.unmount();
+
+    const database = await tripDatabase(server, { expenses: [dinner, fuel, paidBack] });
+    const { wrapper } = await mountShellAt(`${EXPENSES_PATH}/new`, createWebHistory(), database);
+    serveMutations(server);
+    await untilGroupShown(wrapper);
+    await fillAndSave("Museum");
+
+    await vi.waitUntil(hiddenExpenseToast);
+    await untilTitlesAre(wrapper, ["Fuel"]);
   });
 
   test("says nothing when the list shows it", async () => {

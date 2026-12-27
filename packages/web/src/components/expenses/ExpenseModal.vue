@@ -9,11 +9,12 @@
   import { useExpenseWrites } from "../../composables/expenses/expenseWrites";
   import { useHiddenExpenseToast } from "../../composables/expenses/hiddenExpense";
   import { useGroupSyncing } from "../../composables/groups/localGroup";
+  import { useSectionLocation } from "../../composables/groups/sectionLocation";
   import { usePageTitle } from "../../composables/shell/pageTitle";
   import { appIcons } from "../../config/icons";
   import { isReimbursement } from "../../domain/expenses/expenseList";
   import { expenseScreenKey, groupScreenOf, opensExpense } from "../../router/groupScreen";
-  import { duplicatedExpenseOf, groupSectionLocation, newExpenseTypeOf, settlementPrefillOf } from "../../router/names";
+  import { duplicatedExpenseOf, newExpenseTypeOf, settlementPrefillOf } from "../../router/names";
   import type { LocalGroupView } from "../../sync/projection";
   import AppEmpty from "../states/AppEmpty.vue";
   import AppLoading from "../states/AppLoading.vue";
@@ -40,7 +41,8 @@
   /** The group the modal was opened in, which a deletion under way still writes into once the modal is closed. */
   const groupId = view.group.id;
   const { remove: removeExpense } = useExpenseWrites(groupId);
-  const tellWhenHidden = useHiddenExpenseToast(() => view);
+  const closeSavedForm = useHiddenExpenseToast(() => view);
+  const sectionLocation = useSectionLocation(groupId);
   const syncing = useGroupSyncing(groupId);
 
   const open = computed(() => opensExpense(route));
@@ -129,9 +131,10 @@
   /** The icon of an expense or of a reimbursement, beside the title. */
   const titleIcon = computed(() => (reimbursement.value ? appIcons.addReimbursement : appIcons.expenses));
 
-  function closeSaved(saved: ExpenseInput): void {
-    emit("close");
-    tellWhenHidden(saved);
+  async function closeSaved(saved: ExpenseInput): Promise<void> {
+    await closeSavedForm(saved, () => {
+      emit("close");
+    });
   }
 
   /** Deletes the expense, and closes the modal at once: the copy no longer holds it before the server answers. */
@@ -165,7 +168,7 @@
       >
         <template #actions>
           <UButton
-            :to="groupSectionLocation(groupId, 'participants')"
+            :to="sectionLocation('participants')"
             :icon="appIcons.participants"
             :label="t('expense.toParticipants')"
           />
