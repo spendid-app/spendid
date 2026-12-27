@@ -19,8 +19,8 @@
   import TooltipButton from "../TooltipButton.vue";
   import BalanceAmount from "./BalanceAmount.vue";
   import { lastActivitySentence } from "../../domain/home/lastActivity";
-  import SortableHeader from "./SortableHeader.vue";
-  import type { ColumnSort } from "../../domain/home/sorting";
+  import SortableHeader from "../SortableHeader.vue";
+  import type { ColumnSort } from "../../domain/sorting/columnSort";
 
   interface GroupRowsProps {
     groups: readonly GroupListItem[];

@@ -1,6 +1,6 @@
 import type { LocationQuery } from "vue-router";
 import { isOneOf, listValue, SEARCH_PARAMETER, valueOf, valuesOf } from "../../lib/addressQuery";
-import type { ColumnSort } from "./sorting";
+import { readSort, SORT_PARAMETER, sortValue, type ColumnSort } from "../sorting/columnSort";
 import {
   BALANCE_FILTERS,
   GROUP_ROLES,
@@ -22,14 +22,12 @@ const PARAMETERS = {
   currencies: "currency",
   balance: "balance",
   role: "role",
-  sorting: "sort",
+  sorting: SORT_PARAMETER,
 } as const;
 
 /** The query parameters that the overview owns. */
 export const OVERVIEW_PARAMETERS: readonly string[] = Object.values(PARAMETERS);
 
-const DIRECTION_SEPARATOR = ":";
-const DIRECTIONS = ["asc", "desc"] as const;
 const CURRENCY_CODE = /^[A-Z]{3}$/u;
 
 function balanceOf(value: string): BalanceFilter {
@@ -37,13 +35,9 @@ function balanceOf(value: string): BalanceFilter {
 }
 
 function sortingOf(value: string): ColumnSort[] {
-  const [column = "", direction = ""] = value.split(DIRECTION_SEPARATOR);
+  const sort = readSort(SORT_COLUMNS, value);
 
-  if (!isOneOf(SORT_COLUMNS, column) || !isOneOf(DIRECTIONS, direction)) {
-    return [];
-  }
-
-  return [{ id: column, desc: direction === "desc" }];
+  return sort === undefined ? [] : [sort];
 }
 
 /**
@@ -89,7 +83,7 @@ export function overviewQueryOf({ filters, sorting }: OverviewState): Record<str
   }
 
   if (sort !== undefined) {
-    query[PARAMETERS.sorting] = [sort.id, sort.desc ? "desc" : "asc"].join(DIRECTION_SEPARATOR);
+    query[PARAMETERS.sorting] = sortValue(sort);
   }
 
   return query;

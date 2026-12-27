@@ -99,13 +99,13 @@
       "unlinked": "{participant} was unlinked from its account on {date}",
       "unlinkedBy": "{actor} unlinked {member} from {participant} on {date}"
     },
-    "sort": {
-      "by": "Sort by {column}",
-      "ascending": "sorted ascending",
-      "descending": "sorted descending"
-    },
     "noBalance": "—",
     "noBalanceHint": "No balance: you are not a participant."
+  },
+  "sort": {
+    "by": "Sort by {column}",
+    "ascending": "sorted ascending",
+    "descending": "sorted descending"
   },
   "filters": {
     "open": "Filters",

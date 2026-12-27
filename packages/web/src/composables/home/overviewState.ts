@@ -1,7 +1,7 @@
 import { computed, type WritableComputedRef } from "vue";
 import type { GroupFilters } from "../../domain/home/groupList";
 import { OVERVIEW_PARAMETERS, overviewQueryOf, readOverviewState } from "../../domain/home/overviewQuery";
-import type { ColumnSort } from "../../domain/home/sorting";
+import type { ColumnSort } from "../../domain/sorting/columnSort";
 import { ROUTE_NAMES } from "../../router/names";
 import { useAddressState } from "../shell/addressState";
 

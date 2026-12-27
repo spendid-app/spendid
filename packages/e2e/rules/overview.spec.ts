@@ -14,7 +14,7 @@ function titles(page: Page): Locator {
 
 /** Button that sorts the groups by a column. */
 function sortButton(page: Page, column: "group" | "balance"): Locator {
-  return page.getByRole("button", { name: text("home.sort.by", { column: text(`home.columns.${column}`) }) });
+  return page.getByRole("button", { name: text("sort.by", { column: text(`home.columns.${column}`) }) });
 }
 
 /** Creates groups where Alice paid an amount for Bob alone, in cents; a negative one was paid by Bob for her. */

@@ -216,7 +216,7 @@ describe("filters", () => {
 
 /** The header button that sorts by a column. */
 function sortButton(wrapper: VueWrapper, column: string): ReturnType<VueWrapper["find"]> {
-  return wrapper.find(`main thead button[aria-label="${enUS.home.sort.by.replace("{column}", column)}"]`);
+  return wrapper.find(`main thead button[aria-label="${enUS.sort.by.replace("{column}", column)}"]`);
 }
 
 describe("sorting", () => {

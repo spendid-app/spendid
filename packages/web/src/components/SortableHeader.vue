@@ -3,7 +3,7 @@
   import UIcon from "@nuxt/ui/components/Icon.vue";
   import { computed } from "vue";
   import { useI18n } from "vue-i18n";
-  import { appIcons } from "../../config/icons";
+  import { appIcons } from "../config/icons";
 
   interface SortableHeaderProps {
     label: string;
@@ -33,7 +33,7 @@
       return "";
     }
 
-    return t(`home.sort.${direction === "asc" ? "ascending" : "descending"}`);
+    return t(`sort.${direction === "asc" ? "ascending" : "descending"}`);
   });
 </script>
 
@@ -44,7 +44,7 @@
     variant="ghost"
     class="group -mx-2.5 gap-1 font-semibold text-highlighted"
     :class="alignedToEnd && 'flex-row-reverse'"
-    :aria-label="t('home.sort.by', { column: label })"
+    :aria-label="t('sort.by', { column: label })"
     @click="emit('toggle', $event)"
   >
     {{ label }}
