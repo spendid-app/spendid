@@ -13,7 +13,7 @@ Ce que spendid fait aujourd’hui et ce qui vient ensuite, dans l’ordre. Il n�
 
 Gérez un groupe de la première dépense au dernier remboursement, dans un navigateur.
 
-- Groupes, et invitations par lien ou QR code
+- Groupes, et invitations par lien ou code QR
 - Dépenses réparties à parts égales, par parts, montants ou pourcentages
 - Soldes, et qui rembourse qui
 - Recherche et filtres
