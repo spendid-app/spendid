@@ -45,6 +45,8 @@ export default defineConfig(({ mode }) => {
     ],
     define: {
       "import.meta.env.APP_VERSION": JSON.stringify(rootPackage.version),
+      // The messages are read by the compiler of the application (`src/lib/icuMessage.ts`): that of vue-i18n stays out.
+      __INTLIFY_DROP_MESSAGE_COMPILER__: "true",
     },
     server: {
       proxy: apiProxy(env["SPENDID_API_URL"] ?? DEFAULT_DEV_API_URL),
