@@ -1,93 +1,74 @@
+<div align="center">
+
+<img src="packages/web/public/favicon.svg" alt="" width="88">
+
 # spendid
 
-Free, open source and self-hostable app to share expenses in a group: who paid what, who owes whom, and how to settle up.
+</div>
 
-> **Status: beta.** The server and the web app cover the groups, the expenses, the balances and the
-> reimbursements. Other features are still missing: back up your data.
+> [!CAUTION]
+> spendid is in beta. Do not expose it to the internet without protection. With real data, automatic backups are recommended.
 
-The user guide and the installation guide are on **[docs.spendid.maelchiotti.dev](https://docs.spendid.maelchiotti.dev)**,
-in English and in [French](https://docs.spendid.maelchiotti.dev/fr/).
+<div align="center">
 
-## What it is
+**Share expenses with your groups: who paid what, who owes whom, and how to settle up.**
 
-spendid follows the workflow of apps like Tricount: you create a group, add expenses, see the balances and settle up.
+A free, open-source and self-hostable alternative to Tricount.
 
-- **Free and open source**, under the [AGPL-3.0-or-later](LICENSE).
-- **Self-hostable**: one server, with PostgreSQL or SQLite.
-- **No advertising, no analytics, no tracking**, and no mandatory third-party service.
-- **The server is the source of truth.** Clients send what the user entered; the server computes and stores the result.
+[**Install**](https://docs.spendid.maelchiotti.dev/self-hosting/quick-start) ·
+[Documentation](https://docs.spendid.maelchiotti.dev) ·
+[Documentation en français](https://docs.spendid.maelchiotti.dev/fr/) ·
+[Releases](https://github.com/spendid-app/spendid/releases) ·
+[Contributing](CONTRIBUTING.md)
 
-## Features
+</div>
 
-- Groups with participants, including people without an account who can claim their name later.
-- Expenses with several payers, split equally, by shares, by amounts or by percentages.
-- Balances and a settlement plan, and reimbursements recorded as expenses.
-- One currency per group, amounts stored as integers in minor units.
-- Changes made without a network, kept in an outbox and sent when it returns.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/group-dark.webp">
+  <img src="docs/images/readme/group-light.webp" alt="A group on a wide screen: its expenses, the balance of each participant and the reimbursements to make.">
+</picture>
 
-Planned, some of it already in the API:
+## What it does
 
-- An installable web app that opens offline, and an Android app.
-- Receipt photos, CSV and JSON exports, statistics, payment methods.
-- Activity feed, optional e-mail, Web Push, then UnifiedPush and FCM through an optional relay.
+- **Create a group** for a trip, a flat or an event, in the currency of your choice.
+- **Invite the others** with a link or a QR code. You can also add people who have no account: they count in the expenses like everyone else.
+- **Add expenses** with one or several payers, split evenly, by shares, by amounts or by percentages.
+- **Read the balances** to see who owes whom, and mark each payment as reimbursed.
+- **Find an expense** by text, category, participant or period.
+- **Keep going offline** in an open group. Your changes stay on the device and are sent when the network returns.
+- **Host it yourself** to keep your data on your server, with no advertising, no tracking and no mandatory third-party service.
 
-The full list of decisions, and what is left out, is in the [design plan](docs/dev/plan/README.md).
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/phone-expenses-dark.webp">
+    <img src="docs/images/readme/phone-expenses-light.webp" width="32%" alt="The expenses of a group on a phone, by day.">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/phone-form-dark.webp">
+    <img src="docs/images/readme/phone-form-light.webp" width="32%" alt="The form of an expense on a phone, split by shares.">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/phone-balance-dark.webp">
+    <img src="docs/images/readme/phone-balance-light.webp" width="32%" alt="The balances of a group on a phone, and who pays whom.">
+  </picture>
+</p>
 
-## Repository
+**Not there yet**: the app is in English and French only, needs a network to open, and there is no mobile app. Receipt photos, exports, statistics, the activity feed and notifications are on the [roadmap](docs/dev/plan/roadmap.md).
 
-A monorepo: Bun workspaces for TypeScript and pub workspaces for Dart.
+## Install
 
-| Package                                    | Content                                                      |
-| ------------------------------------------ | ------------------------------------------------------------ |
-| [`packages/server`](packages/server)       | API server (Bun, Hono)                                       |
-| [`packages/web`](packages/web)             | web client (Vue 3, Nuxt UI)                                  |
-| [`packages/mobile`](packages/mobile)       | Android client (Flutter)                                     |
-| [`packages/core`](packages/core)           | money and expense split algorithms, shared by server and web |
-| [`packages/core_dart`](packages/core_dart) | Dart twin of `core` for the mobile app (still a stub)        |
-| [`packages/shared`](packages/shared)       | constants and types shared by server and web                 |
-| [`packages/fixtures`](packages/fixtures)   | JSON test cases that `core` and `core_dart` must both pass   |
+One container serves the web app and its API, for amd64 and arm64, with its data in SQLite or PostgreSQL. The image is `ghcr.io/spendid-app/spendid:0.1.0`.
 
-## Development
+The [quick start](https://docs.spendid.maelchiotti.dev/self-hosting/quick-start) gets a server running with Docker Compose in five steps. Then see how to [open it to others](https://docs.spendid.maelchiotti.dev/self-hosting/network-access) and [back it up](https://docs.spendid.maelchiotti.dev/self-hosting/backup).
 
-You need [Bun](https://bun.sh) (the version is in `packageManager` in [`package.json`](package.json)) and, for the
-mobile app, [fvm](https://fvm.app) (the Flutter version is pinned in [`.fvmrc`](.fvmrc)).
+## Develop
 
-```sh
-bun install
-bun run check        # lint, format, typecheck, unused code, agent files, Dart doc comments, ADRs
-bun run db:test:up   # test PostgreSQL (Docker), needed by the server tests
-bun run test         # tests of every package
-```
+[Run the project](https://docs.spendid.maelchiotti.dev/development/) explains how to install, check and test it, and [Architecture](https://docs.spendid.maelchiotti.dev/development/architecture) what each package holds. The decisions are in the [design plan](docs/dev/plan/README.md) and the [decision records](docs/dev/decisions).
 
-`bun run mutation` (mutation tests of `core`) does not run on native Windows: use WSL, Linux or macOS.
+## Contribute
 
-`bun run check` is the same gate locally and in CI. The other commands, the Dart workflow and the conventions are
-described in [AGENTS.md](AGENTS.md); the step-by-step procedure is in the [check playbook](docs/dev/playbooks/check.md).
-
-## Running with Docker
-
-The image is `ghcr.io/spendid-app/spendid`, for amd64 and arm64. The minimal Compose file starts it alone, with its data in
-SQLite on a Docker volume; `docker/compose.yaml` adds PostgreSQL. Follow the
-[quick start](packages/site/docs/en/self-hosting/quick-start.md), or
-[build the image](packages/site/docs/en/development/build-image.md) from the sources:
-
-```sh
-docker build --file docker/Dockerfile --tag ghcr.io/spendid-app/spendid:0.1.0 .
-```
-
-## Documentation
-
-- [Design plan](docs/dev/plan/README.md): vision, stack, data model, synchronization protocol, security, roadmap.
-- [Architecture decision records](docs/dev/decisions): why each important choice was made.
-- [Glossary](docs/dev/glossary.md): the fixed vocabulary of the project.
-
-## Contributing
-
-Every change starts from a GitHub issue. Read [CONTRIBUTING.md](CONTRIBUTING.md) first, and follow the
-[code of conduct](CODE_OF_CONDUCT.md). To report a vulnerability, see [SECURITY.md](SECURITY.md).
+Every change starts from a [GitHub issue](https://github.com/spendid-app/spendid/issues). Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md) first. To report a vulnerability, follow [SECURITY.md](SECURITY.md) instead of opening an issue.
 
 ## License
 
-spendid is free software: you can redistribute it and/or modify it under the terms of the [GNU Affero General Public License](LICENSE) as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
-
-SPDX identifier: `AGPL-3.0-or-later`.
+spendid is free software, under the [GNU Affero General Public License](LICENSE), version 3 or any later version (`AGPL-3.0-or-later`).
