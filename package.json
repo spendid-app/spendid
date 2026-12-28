@@ -43,7 +43,7 @@
   },
   "devDependencies": {
     "@formatjs/icu-messageformat-parser": "3.5.23",
-    "@types/bun": "1.4.5",
+    "@types/bun": "1.5.0",
     "github-slugger": "2.0.0",
     "knip": "6.57.0",
     "marked": "18.4.2",
@@ -56,5 +56,5 @@
     "cross-spawn": "7.1.2",
     "js-yaml": "4.3.2"
   },
-  "packageManager": "bun@1.4.5"
+  "packageManager": "bun@1.5.0"
 }

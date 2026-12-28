@@ -6,7 +6,7 @@ spendid est un monorepo : des workspaces Bun pour les paquets TypeScript (`packa
 
 | Outil               | Pour                                                                            |
 | ------------------- | ------------------------------------------------------------------------------- |
-| Bun 1.4.5           | tout le TypeScript (version dans le `packageManager` de `package.json`)         |
+| Bun 1.5.0           | tout le TypeScript (version dans le `packageManager` de `package.json`)         |
 | Docker              | le PostgreSQL de test, l’image du serveur et le test de fumée des reverse proxy |
 | Flutter via FVM     | les paquets Dart seulement (version dans `.fvmrc`)                              |
 | Linux, macOS ou WSL | les tests de mutation de `core` seulement                                       |

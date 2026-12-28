@@ -6,7 +6,7 @@ spendid is a monorepo: Bun workspaces for the TypeScript packages (`packages/*`)
 
 | Tool                | For                                                                          |
 | ------------------- | ---------------------------------------------------------------------------- |
-| Bun 1.4.5           | everything in TypeScript (version in the `packageManager` of `package.json`) |
+| Bun 1.5.0           | everything in TypeScript (version in the `packageManager` of `package.json`) |
 | Docker              | the test PostgreSQL, the server image and the reverse proxy smoke test       |
 | Flutter through FVM | the Dart packages only (version in `.fvmrc`)                                 |
 | Linux, macOS or WSL | the mutation tests of `core` only                                            |
