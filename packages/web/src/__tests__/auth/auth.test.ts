@@ -261,7 +261,7 @@ describe("footer", () => {
   test("opens the documentation in the language of the screen", async () => {
     const wrapper = await mountAt("/sign-in");
     const documentationAddress = (): string | undefined =>
-      wrapper.get(`footer a[aria-label="${enUS.auth.documentation}"]`).attributes("href");
+      wrapper.get('footer a[data-test="documentation"]').attributes("href");
     expect(documentationAddress()).toBe("https://docs.spendid.maelchiotti.dev/");
 
     usePreferencesStore(wrapper.vm.$pinia).localePreference = "fr-FR";

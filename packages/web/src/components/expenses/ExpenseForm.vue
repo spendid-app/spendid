@@ -336,6 +336,7 @@
       <UFormField name="title" :class="reimbursement && '@lg:col-span-2'" :label="t('expenseForm.fields.title')">
         <UInput
           v-model="state.title"
+          data-test="title"
           v-bind="startsWithAmount ? {} : firstField"
           :maxlength="EXPENSE_TITLE_LENGTH.max"
           :placeholder="t(reimbursement ? 'expenseForm.placeholders.reimbursement' : 'expenseForm.placeholders.title')"
@@ -363,6 +364,7 @@
         <UInput
           v-model="state.amount"
           v-bind="startsWithAmount ? firstField : {}"
+          data-test="amount"
           inputmode="decimal"
           autocomplete="off"
           :placeholder="amountPlaceholder"
@@ -529,7 +531,13 @@
     </section>
 
     <UFormField name="description" :label="t('expenseForm.fields.description')">
-      <UTextarea v-model="state.description" :rows="3" :maxlength="DESCRIPTION_LENGTH.max" class="w-full" />
+      <UTextarea
+        v-model="state.description"
+        :rows="3"
+        :maxlength="DESCRIPTION_LENGTH.max"
+        class="w-full"
+        data-test="description"
+      />
     </UFormField>
 
     <UAlert
