@@ -5,7 +5,7 @@ sidebar: false
 
 # Feuille de route
 
-Ce que spendid fait aujourd'hui et ce qui vient ensuite, dans l'ordre. Il n'y a pas de dates : chaque étape commence une fois la précédente terminée.
+Ce que spendid fait aujourd’hui et ce qui vient ensuite, dans l’ordre. Il n’y a pas de dates : chaque étape commence une fois la précédente terminée.
 
 <div class="roadmap-step available">
 
@@ -23,12 +23,12 @@ Gérez un groupe de la première dépense au dernier remboursement, dans un navi
 
 <div class="roadmap-step next">
 
-## L'utiliser partout <Badge text="Ensuite" />
+## L’utiliser partout <Badge text="Ensuite" />
 
 Gardez spendid sous la main, avec ou sans réseau.
 
-- Installer l'application web sur un téléphone ou un ordinateur
-- L'ouvrir hors ligne
+- Installer l’application web sur un téléphone ou un ordinateur
+- L’ouvrir hors ligne
 - Voir en direct les modifications des autres
 - Choisir quoi garder quand deux personnes modifient la même chose
 
@@ -38,21 +38,21 @@ Gardez spendid sous la main, avec ou sans réseau.
 
 ## Aller plus loin <Badge type="info" text="Plus tard" />
 
-Ajoutez plus d'informations à chaque dépense, et tirez davantage d'un groupe.
+Ajoutez plus d’informations à chaque dépense, et tirez davantage d’un groupe.
 
 - Photos de reçus
 - Statistiques
-- Moyens de paiement, pour savoir comment rembourser quelqu'un
+- Moyens de paiement, pour savoir comment rembourser quelqu’un
 - Exports CSV et JSON
-- Fil d'activité et notifications
+- Fil d’activité et notifications
 
 </div>
 
 <div class="roadmap-step later">
 
-## L'emporter sur Android <Badge type="info" text="Plus tard" />
+## L’emporter sur Android <Badge type="info" text="Plus tard" />
 
-Une application faite pour le téléphone, avec ce que fait l'application web.
+Une application faite pour le téléphone, avec ce que fait l’application web.
 
 - Fonctionne hors ligne
 - Notifications
