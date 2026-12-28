@@ -69,7 +69,8 @@ Until this is done, the links to <https://docs.spendid.maelchiotti.dev> of the R
 
    If it does not, see "When the site does not follow".
 
-8. Publish the release, last, so that it never announces an image or a page that does not exist. On GitHub, open "Releases", then "Draft a new release". Choose the existing tag `vX.Y.Z`, use the version as the title and generate the notes. Say in them whether the files of `docker/` that an instance copies changed (Compose files, env files, backup script), as the update page of the site tells users to look for it.
+8. For the first version only: remove from the section "Install" of the README the paragraph saying that 0.1.0 is not published yet, then this step, and have the PR merged.
+9. Publish the release, last, so that it never announces an image or a page that does not exist. On GitHub, open "Releases", then "Draft a new release". Choose the existing tag `vX.Y.Z`, use the version as the title and generate the notes. Say in them whether the files of `docker/` that an instance copies changed (Compose files, env files, backup script), as the update page of the site tells users to look for it.
 
 ## When the workflow fails
 
