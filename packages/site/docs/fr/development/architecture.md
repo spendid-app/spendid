@@ -141,6 +141,7 @@ fichiers.
 | `vue`                         | Framework d'interface, aussi celui de ce site         | [Site](https://vuejs.org) · [npm](https://www.npmjs.com/package/vue)                                                               |
 | `vue-router`                  | Pages et adresses                                     | [Site](https://router.vuejs.org) · [npm](https://www.npmjs.com/package/vue-router)                                                 |
 | `vue-i18n`                    | Traductions                                           | [GitHub](https://github.com/intlify/vue-i18n) · [npm](https://www.npmjs.com/package/vue-i18n)                                      |
+| `intl-messageformat`          | Lit les messages ICU des traductions                  | [Site](https://formatjs.github.io) · [npm](https://www.npmjs.com/package/intl-messageformat)                                       |
 | `pinia`                       | État partagé entre les écrans                         | [Site](https://pinia.vuejs.org) · [npm](https://www.npmjs.com/package/pinia)                                                       |
 | `@pinia/colada`               | Requêtes au serveur et leur cache                     | [Site](https://pinia-colada.esm.dev) · [npm](https://www.npmjs.com/package/@pinia/colada)                                          |
 | `@nuxt/ui`                    | Composants d'interface                                | [Site](https://ui.nuxt.com) · [npm](https://www.npmjs.com/package/@nuxt/ui)                                                        |
@@ -168,23 +169,24 @@ fichiers.
 
 ### Construction et qualité du code
 
-| Nom                  | Rôle ici                                               | Liens                                                                                                             |
-| -------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| `typescript`         | Langage et vérification des types                      | [Site](https://www.typescriptlang.org) · [npm](https://www.npmjs.com/package/typescript)                          |
-| `vite`               | Construit l'application web                            | [Site](https://vite.dev) · [npm](https://www.npmjs.com/package/vite)                                              |
-| `@vitejs/plugin-vue` | Fichiers Vue dans Vite                                 | [GitHub](https://github.com/vitejs/vite-plugin-vue) · [npm](https://www.npmjs.com/package/@vitejs/plugin-vue)     |
-| `vue-tsc`            | Vérification des types des fichiers Vue                | [GitHub](https://github.com/vuejs/language-tools) · [npm](https://www.npmjs.com/package/vue-tsc)                  |
-| `oxlint`             | Lint                                                   | [Site](https://oxc.rs/docs/guide/usage/linter) · [npm](https://www.npmjs.com/package/oxlint)                      |
-| `oxlint-tsgolint`    | Règles de lint qui ont besoin des types                | [GitHub](https://github.com/oxc-project/tsgolint) · [npm](https://www.npmjs.com/package/oxlint-tsgolint)          |
-| `oxfmt`              | Formatage                                              | [Site](https://oxc.rs/docs/guide/usage/formatter) · [npm](https://www.npmjs.com/package/oxfmt)                    |
-| `flutter_lints`      | Règles de lint des paquets Dart                        | [pub.dev](https://pub.dev/packages/flutter_lints)                                                                 |
-| `knip`               | Trouve les fichiers, exports et dépendances inutilisés | [Site](https://knip.dev) · [npm](https://www.npmjs.com/package/knip)                                              |
-| `marked`             | Lit le Markdown dans les vérifications du dépôt        | [Site](https://marked.js.org) · [npm](https://www.npmjs.com/package/marked)                                       |
-| `github-slugger`     | Calcule les ancres des titres, pour vérifier les liens | [GitHub](https://github.com/Flet/github-slugger) · [npm](https://www.npmjs.com/package/github-slugger)            |
-| `@types/bun`         | Types de Bun                                           | [GitHub](https://github.com/DefinitelyTyped/DefinitelyTyped) · [npm](https://www.npmjs.com/package/@types/bun)    |
-| `@types/node`        | Types de Node.js                                       | [GitHub](https://github.com/DefinitelyTyped/DefinitelyTyped) · [npm](https://www.npmjs.com/package/@types/node)   |
-| `@types/pg`          | Types de `pg`                                          | [GitHub](https://github.com/DefinitelyTyped/DefinitelyTyped) · [npm](https://www.npmjs.com/package/@types/pg)     |
-| `@types/qrcode`      | Types de `qrcode`                                      | [GitHub](https://github.com/DefinitelyTyped/DefinitelyTyped) · [npm](https://www.npmjs.com/package/@types/qrcode) |
+| Nom                                  | Rôle ici                                               | Liens                                                                                                             |
+| ------------------------------------ | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `typescript`                         | Langage et vérification des types                      | [Site](https://www.typescriptlang.org) · [npm](https://www.npmjs.com/package/typescript)                          |
+| `vite`                               | Construit l'application web                            | [Site](https://vite.dev) · [npm](https://www.npmjs.com/package/vite)                                              |
+| `@vitejs/plugin-vue`                 | Fichiers Vue dans Vite                                 | [GitHub](https://github.com/vitejs/vite-plugin-vue) · [npm](https://www.npmjs.com/package/@vitejs/plugin-vue)     |
+| `vue-tsc`                            | Vérification des types des fichiers Vue                | [GitHub](https://github.com/vuejs/language-tools) · [npm](https://www.npmjs.com/package/vue-tsc)                  |
+| `oxlint`                             | Lint                                                   | [Site](https://oxc.rs/docs/guide/usage/linter) · [npm](https://www.npmjs.com/package/oxlint)                      |
+| `oxlint-tsgolint`                    | Règles de lint qui ont besoin des types                | [GitHub](https://github.com/oxc-project/tsgolint) · [npm](https://www.npmjs.com/package/oxlint-tsgolint)          |
+| `oxfmt`                              | Formatage                                              | [Site](https://oxc.rs/docs/guide/usage/formatter) · [npm](https://www.npmjs.com/package/oxfmt)                    |
+| `flutter_lints`                      | Règles de lint des paquets Dart                        | [pub.dev](https://pub.dev/packages/flutter_lints)                                                                 |
+| `knip`                               | Trouve les fichiers, exports et dépendances inutilisés | [Site](https://knip.dev) · [npm](https://www.npmjs.com/package/knip)                                              |
+| `marked`                             | Lit le Markdown dans les vérifications du dépôt        | [Site](https://marked.js.org) · [npm](https://www.npmjs.com/package/marked)                                       |
+| `@formatjs/icu-messageformat-parser` | Analyse les messages dans les vérifications du dépôt   | [Site](https://formatjs.github.io) · [npm](https://www.npmjs.com/package/@formatjs/icu-messageformat-parser)      |
+| `github-slugger`                     | Calcule les ancres des titres, pour vérifier les liens | [GitHub](https://github.com/Flet/github-slugger) · [npm](https://www.npmjs.com/package/github-slugger)            |
+| `@types/bun`                         | Types de Bun                                           | [GitHub](https://github.com/DefinitelyTyped/DefinitelyTyped) · [npm](https://www.npmjs.com/package/@types/bun)    |
+| `@types/node`                        | Types de Node.js                                       | [GitHub](https://github.com/DefinitelyTyped/DefinitelyTyped) · [npm](https://www.npmjs.com/package/@types/node)   |
+| `@types/pg`                          | Types de `pg`                                          | [GitHub](https://github.com/DefinitelyTyped/DefinitelyTyped) · [npm](https://www.npmjs.com/package/@types/pg)     |
+| `@types/qrcode`                      | Types de `qrcode`                                      | [GitHub](https://github.com/DefinitelyTyped/DefinitelyTyped) · [npm](https://www.npmjs.com/package/@types/qrcode) |
 
 ### Tests
 

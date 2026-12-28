@@ -129,26 +129,27 @@ files.
 
 ### Web app
 
-| Name                          | What it does here                         | Links                                                                                                                              |
-| ----------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `vue`                         | Interface framework, also of this site    | [Site](https://vuejs.org) · [npm](https://www.npmjs.com/package/vue)                                                               |
-| `vue-router`                  | Pages and addresses                       | [Site](https://router.vuejs.org) · [npm](https://www.npmjs.com/package/vue-router)                                                 |
-| `vue-i18n`                    | Translations                              | [GitHub](https://github.com/intlify/vue-i18n) · [npm](https://www.npmjs.com/package/vue-i18n)                                      |
-| `pinia`                       | State shared between screens              | [Site](https://pinia.vuejs.org) · [npm](https://www.npmjs.com/package/pinia)                                                       |
-| `@pinia/colada`               | Requests to the server and their cache    | [Site](https://pinia-colada.esm.dev) · [npm](https://www.npmjs.com/package/@pinia/colada)                                          |
-| `@nuxt/ui`                    | Interface components                      | [Site](https://ui.nuxt.com) · [npm](https://www.npmjs.com/package/@nuxt/ui)                                                        |
-| `@internationalized/date`     | Days of the date field and its calendar   | [GitHub](https://github.com/adobe/react-spectrum) · [npm](https://www.npmjs.com/package/@internationalized/date)                   |
-| `tailwindcss`                 | Styles                                    | [Site](https://tailwindcss.com) · [npm](https://www.npmjs.com/package/tailwindcss)                                                 |
-| `@iconify/vue`                | Draws the icons                           | [Site](https://iconify.design) · [npm](https://www.npmjs.com/package/@iconify/vue)                                                 |
-| `@iconify-json/tabler`        | Tabler icons                              | [Site](https://icon-sets.iconify.design/tabler/) · [npm](https://www.npmjs.com/package/@iconify-json/tabler)                       |
-| `dexie`                       | Local copy and outbox, in IndexedDB       | [Site](https://dexie.org) · [npm](https://www.npmjs.com/package/dexie)                                                             |
-| `uuid`                        | Identifiers created in the browser        | [GitHub](https://github.com/uuidjs/uuid) · [npm](https://www.npmjs.com/package/uuid)                                               |
-| `@tanstack/vue-virtual`       | Draws only the visible rows of long lists | [Site](https://tanstack.com/virtual) · [npm](https://www.npmjs.com/package/@tanstack/vue-virtual)                                  |
-| `@vueuse/core`                | Utilities for Vue                         | [GitHub](https://github.com/vueuse/vueuse) · [npm](https://www.npmjs.com/package/@vueuse/core)                                     |
-| `es-toolkit`                  | Utilities for JavaScript                  | [Site](https://es-toolkit.dev) · [npm](https://www.npmjs.com/package/es-toolkit)                                                   |
-| `emojibase-data`              | Emojis of the emoji picker                | [GitHub](https://github.com/milesj/emojibase) · [npm](https://www.npmjs.com/package/emojibase-data)                                |
-| `country-flag-emoji-polyfill` | Flag emojis where the system has none     | [GitHub](https://github.com/talkjs/country-flag-emoji-polyfill) · [npm](https://www.npmjs.com/package/country-flag-emoji-polyfill) |
-| `qrcode`                      | QR code of an invitation link             | [GitHub](https://github.com/soldair/node-qrcode) · [npm](https://www.npmjs.com/package/qrcode)                                     |
+| Name                          | What it does here                          | Links                                                                                                                              |
+| ----------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `vue`                         | Interface framework, also of this site     | [Site](https://vuejs.org) · [npm](https://www.npmjs.com/package/vue)                                                               |
+| `vue-router`                  | Pages and addresses                        | [Site](https://router.vuejs.org) · [npm](https://www.npmjs.com/package/vue-router)                                                 |
+| `vue-i18n`                    | Translations                               | [GitHub](https://github.com/intlify/vue-i18n) · [npm](https://www.npmjs.com/package/vue-i18n)                                      |
+| `intl-messageformat`          | Reads the ICU messages of the translations | [Site](https://formatjs.github.io) · [npm](https://www.npmjs.com/package/intl-messageformat)                                       |
+| `pinia`                       | State shared between screens               | [Site](https://pinia.vuejs.org) · [npm](https://www.npmjs.com/package/pinia)                                                       |
+| `@pinia/colada`               | Requests to the server and their cache     | [Site](https://pinia-colada.esm.dev) · [npm](https://www.npmjs.com/package/@pinia/colada)                                          |
+| `@nuxt/ui`                    | Interface components                       | [Site](https://ui.nuxt.com) · [npm](https://www.npmjs.com/package/@nuxt/ui)                                                        |
+| `@internationalized/date`     | Days of the date field and its calendar    | [GitHub](https://github.com/adobe/react-spectrum) · [npm](https://www.npmjs.com/package/@internationalized/date)                   |
+| `tailwindcss`                 | Styles                                     | [Site](https://tailwindcss.com) · [npm](https://www.npmjs.com/package/tailwindcss)                                                 |
+| `@iconify/vue`                | Draws the icons                            | [Site](https://iconify.design) · [npm](https://www.npmjs.com/package/@iconify/vue)                                                 |
+| `@iconify-json/tabler`        | Tabler icons                               | [Site](https://icon-sets.iconify.design/tabler/) · [npm](https://www.npmjs.com/package/@iconify-json/tabler)                       |
+| `dexie`                       | Local copy and outbox, in IndexedDB        | [Site](https://dexie.org) · [npm](https://www.npmjs.com/package/dexie)                                                             |
+| `uuid`                        | Identifiers created in the browser         | [GitHub](https://github.com/uuidjs/uuid) · [npm](https://www.npmjs.com/package/uuid)                                               |
+| `@tanstack/vue-virtual`       | Draws only the visible rows of long lists  | [Site](https://tanstack.com/virtual) · [npm](https://www.npmjs.com/package/@tanstack/vue-virtual)                                  |
+| `@vueuse/core`                | Utilities for Vue                          | [GitHub](https://github.com/vueuse/vueuse) · [npm](https://www.npmjs.com/package/@vueuse/core)                                     |
+| `es-toolkit`                  | Utilities for JavaScript                   | [Site](https://es-toolkit.dev) · [npm](https://www.npmjs.com/package/es-toolkit)                                                   |
+| `emojibase-data`              | Emojis of the emoji picker                 | [GitHub](https://github.com/milesj/emojibase) · [npm](https://www.npmjs.com/package/emojibase-data)                                |
+| `country-flag-emoji-polyfill` | Flag emojis where the system has none      | [GitHub](https://github.com/talkjs/country-flag-emoji-polyfill) · [npm](https://www.npmjs.com/package/country-flag-emoji-polyfill) |
+| `qrcode`                      | QR code of an invitation link              | [GitHub](https://github.com/soldair/node-qrcode) · [npm](https://www.npmjs.com/package/qrcode)                                     |
 
 ### API clients
 
@@ -161,23 +162,24 @@ files.
 
 ### Build and code quality
 
-| Name                 | What it does here                                | Links                                                                                                             |
-| -------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| `typescript`         | Language and type check                          | [Site](https://www.typescriptlang.org) · [npm](https://www.npmjs.com/package/typescript)                          |
-| `vite`               | Builds the web app                               | [Site](https://vite.dev) · [npm](https://www.npmjs.com/package/vite)                                              |
-| `@vitejs/plugin-vue` | Vue files in Vite                                | [GitHub](https://github.com/vitejs/vite-plugin-vue) · [npm](https://www.npmjs.com/package/@vitejs/plugin-vue)     |
-| `vue-tsc`            | Type check of the Vue files                      | [GitHub](https://github.com/vuejs/language-tools) · [npm](https://www.npmjs.com/package/vue-tsc)                  |
-| `oxlint`             | Lint                                             | [Site](https://oxc.rs/docs/guide/usage/linter) · [npm](https://www.npmjs.com/package/oxlint)                      |
-| `oxlint-tsgolint`    | Lint rules that need the types                   | [GitHub](https://github.com/oxc-project/tsgolint) · [npm](https://www.npmjs.com/package/oxlint-tsgolint)          |
-| `oxfmt`              | Formatting                                       | [Site](https://oxc.rs/docs/guide/usage/formatter) · [npm](https://www.npmjs.com/package/oxfmt)                    |
-| `flutter_lints`      | Lint rules of the Dart packages                  | [pub.dev](https://pub.dev/packages/flutter_lints)                                                                 |
-| `knip`               | Finds unused files, exports and dependencies     | [Site](https://knip.dev) · [npm](https://www.npmjs.com/package/knip)                                              |
-| `marked`             | Reads Markdown in the checks of the repository   | [Site](https://marked.js.org) · [npm](https://www.npmjs.com/package/marked)                                       |
-| `github-slugger`     | Computes the anchors of headings, to check links | [GitHub](https://github.com/Flet/github-slugger) · [npm](https://www.npmjs.com/package/github-slugger)            |
-| `@types/bun`         | Types of Bun                                     | [GitHub](https://github.com/DefinitelyTyped/DefinitelyTyped) · [npm](https://www.npmjs.com/package/@types/bun)    |
-| `@types/node`        | Types of Node.js                                 | [GitHub](https://github.com/DefinitelyTyped/DefinitelyTyped) · [npm](https://www.npmjs.com/package/@types/node)   |
-| `@types/pg`          | Types of `pg`                                    | [GitHub](https://github.com/DefinitelyTyped/DefinitelyTyped) · [npm](https://www.npmjs.com/package/@types/pg)     |
-| `@types/qrcode`      | Types of `qrcode`                                | [GitHub](https://github.com/DefinitelyTyped/DefinitelyTyped) · [npm](https://www.npmjs.com/package/@types/qrcode) |
+| Name                                 | What it does here                                   | Links                                                                                                             |
+| ------------------------------------ | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `typescript`                         | Language and type check                             | [Site](https://www.typescriptlang.org) · [npm](https://www.npmjs.com/package/typescript)                          |
+| `vite`                               | Builds the web app                                  | [Site](https://vite.dev) · [npm](https://www.npmjs.com/package/vite)                                              |
+| `@vitejs/plugin-vue`                 | Vue files in Vite                                   | [GitHub](https://github.com/vitejs/vite-plugin-vue) · [npm](https://www.npmjs.com/package/@vitejs/plugin-vue)     |
+| `vue-tsc`                            | Type check of the Vue files                         | [GitHub](https://github.com/vuejs/language-tools) · [npm](https://www.npmjs.com/package/vue-tsc)                  |
+| `oxlint`                             | Lint                                                | [Site](https://oxc.rs/docs/guide/usage/linter) · [npm](https://www.npmjs.com/package/oxlint)                      |
+| `oxlint-tsgolint`                    | Lint rules that need the types                      | [GitHub](https://github.com/oxc-project/tsgolint) · [npm](https://www.npmjs.com/package/oxlint-tsgolint)          |
+| `oxfmt`                              | Formatting                                          | [Site](https://oxc.rs/docs/guide/usage/formatter) · [npm](https://www.npmjs.com/package/oxfmt)                    |
+| `flutter_lints`                      | Lint rules of the Dart packages                     | [pub.dev](https://pub.dev/packages/flutter_lints)                                                                 |
+| `knip`                               | Finds unused files, exports and dependencies        | [Site](https://knip.dev) · [npm](https://www.npmjs.com/package/knip)                                              |
+| `marked`                             | Reads Markdown in the checks of the repository      | [Site](https://marked.js.org) · [npm](https://www.npmjs.com/package/marked)                                       |
+| `@formatjs/icu-messageformat-parser` | Parses the messages in the checks of the repository | [Site](https://formatjs.github.io) · [npm](https://www.npmjs.com/package/@formatjs/icu-messageformat-parser)      |
+| `github-slugger`                     | Computes the anchors of headings, to check links    | [GitHub](https://github.com/Flet/github-slugger) · [npm](https://www.npmjs.com/package/github-slugger)            |
+| `@types/bun`                         | Types of Bun                                        | [GitHub](https://github.com/DefinitelyTyped/DefinitelyTyped) · [npm](https://www.npmjs.com/package/@types/bun)    |
+| `@types/node`                        | Types of Node.js                                    | [GitHub](https://github.com/DefinitelyTyped/DefinitelyTyped) · [npm](https://www.npmjs.com/package/@types/node)   |
+| `@types/pg`                          | Types of `pg`                                       | [GitHub](https://github.com/DefinitelyTyped/DefinitelyTyped) · [npm](https://www.npmjs.com/package/@types/pg)     |
+| `@types/qrcode`                      | Types of `qrcode`                                   | [GitHub](https://github.com/DefinitelyTyped/DefinitelyTyped) · [npm](https://www.npmjs.com/package/@types/qrcode) |
 
 ### Tests
 
