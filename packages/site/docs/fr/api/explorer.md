@@ -1,6 +1,6 @@
 ---
 layout: false
-title: Explorateur de l'API
+title: Explorateur de l’API
 ---
 
 <ClientOnly>

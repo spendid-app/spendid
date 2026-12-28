@@ -31,6 +31,7 @@ type Section = {
 const GUIDE: Translations = { en: "Guide", fr: "Guide" };
 const API: Translations = { en: "API", fr: "API" };
 const DEVELOPMENT: Translations = { en: "Development", fr: "Développement" };
+const ROADMAP: Translations = { en: "Roadmap", fr: "Feuille de route" };
 
 const SECTIONS: Section[] = [
   {
@@ -72,7 +73,7 @@ const SECTIONS: Section[] = [
       {
         title: { en: "Configure", fr: "Configurer" },
         pages: [
-          { path: "configuration", text: { en: "Environment variables", fr: "Variables d'environnement" } },
+          { path: "configuration", text: { en: "Environment variables", fr: "Variables d’environnement" } },
           { path: "compose-files", text: { en: "Compose files", fr: "Fichiers Compose" } },
         ],
       },
@@ -98,11 +99,16 @@ const SECTIONS: Section[] = [
         title: DEVELOPMENT,
         pages: [
           { path: "", text: { en: "Run the project", fr: "Lancer le projet" } },
-          { path: "build-image", text: { en: "Build the image", fr: "Construire l'image" } },
+          { path: "build-image", text: { en: "Build the image", fr: "Construire l’image" } },
           { path: "architecture", text: { en: "Architecture", fr: "Architecture" } },
         ],
       },
     ],
+  },
+  {
+    directory: "roadmap/",
+    title: ROADMAP,
+    groups: [{ title: ROADMAP, pages: [{ path: "", text: ROADMAP }] }],
   },
 ];
 

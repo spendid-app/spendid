@@ -78,3 +78,140 @@
     white-space: nowrap;
   }
 }
+
+/* Roadmap: a vertical timeline, whose line is green up to what is available. */
+.roadmap-page {
+  --roadmap-green: #047857;
+  --roadmap-green-soft: #0478571a;
+  --roadmap-line: var(--vp-c-border);
+  --roadmap-dot: 1.75rem;
+  --roadmap-gap: 1.25rem;
+}
+
+.dark .roadmap-page {
+  --roadmap-green: #6ee7b7;
+  --roadmap-green-soft: #6ee7b726;
+}
+
+.roadmap-page .roadmap-step {
+  position: relative;
+  padding: 0 0 3rem calc(var(--roadmap-dot) + var(--roadmap-gap));
+}
+
+.roadmap-page .vp-doc h1 + p {
+  margin-bottom: 2.5rem;
+}
+
+.roadmap-page .roadmap-step:last-child {
+  padding-bottom: 0;
+}
+
+/* The line, from the dot of a step to that of the next one. */
+.roadmap-page .roadmap-step:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--roadmap-dot) + 0.375rem);
+  bottom: 0.375rem;
+  left: calc(var(--roadmap-dot) / 2 - 1.5px);
+  width: 3px;
+  border-radius: 3px;
+  background-color: var(--roadmap-line);
+}
+
+.roadmap-page .roadmap-step.available::before {
+  background-color: var(--roadmap-green);
+}
+
+/* The dot: a check once available, a filled center for the next step, empty for the later ones. */
+.roadmap-page .roadmap-step::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  width: var(--roadmap-dot);
+  height: var(--roadmap-dot);
+  border: 3px solid var(--roadmap-line);
+  border-radius: 50%;
+}
+
+.roadmap-page .roadmap-step.available::after {
+  border: 0;
+  background-color: var(--roadmap-green);
+}
+
+.roadmap-page .roadmap-step.available > h2::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: calc(-1 * (var(--roadmap-dot) + var(--roadmap-gap)));
+  width: var(--roadmap-dot);
+  height: var(--roadmap-dot);
+  background-color: var(--vp-c-bg);
+  mask: var(--spendid-icon-check) center / 1.125rem no-repeat;
+}
+
+.roadmap-page .roadmap-step.next::after {
+  border-color: var(--roadmap-green);
+  background: radial-gradient(circle, var(--roadmap-green) 0 0.3125rem, transparent 0.375rem);
+}
+
+.roadmap-page .roadmap-step h2 {
+  --vp-extra-scroll-margin: 1.5rem;
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 1.375rem;
+  line-height: var(--roadmap-dot);
+}
+
+/* The theme moves the link of a heading down by the padding that these headings do not have. */
+.roadmap-page .roadmap-step h2 .header-anchor {
+  top: 0;
+}
+
+.roadmap-page .roadmap-step h2 .VPBadge {
+  margin: 0;
+  transform: none;
+}
+
+.roadmap-page .roadmap-step.available h2 .VPBadge {
+  background-color: var(--roadmap-green-soft);
+  color: var(--roadmap-green);
+}
+
+.roadmap-page .roadmap-step.next h2 .VPBadge {
+  border-color: var(--roadmap-green);
+  background-color: transparent;
+  color: var(--roadmap-green);
+}
+
+.roadmap-page .roadmap-step p {
+  margin: 0.5rem 0 0.75rem;
+  color: var(--vp-c-text-2);
+}
+
+.roadmap-page .roadmap-step ul {
+  margin: 0;
+}
+
+/* What is available is checked. */
+.roadmap-page .roadmap-step.available li {
+  list-style: none;
+}
+
+.roadmap-page .roadmap-step.available li::before {
+  content: "";
+  float: left;
+  width: 1rem;
+  height: 1lh;
+  margin-left: -1.25rem;
+  background-color: var(--roadmap-green);
+  mask: var(--spendid-icon-check) center / contain no-repeat;
+}

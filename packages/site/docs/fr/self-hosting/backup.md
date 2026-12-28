@@ -12,13 +12,13 @@ Lancez les commandes de cette page depuis le dossier de votre `compose.yaml`. El
 | Votre configuration | `compose.yaml`, `.env` sans sa clé secrète, la config du proxy                       | à la main, quand vous la modifiez                   |
 
 - **La clé secrète** chiffre les moyens de paiement. Une sauvegarde restaurée sans elle conserve tout le reste, mais plus aucun moyen de paiement ne peut être lu et tous les appareils se reconnectent. Gardez-la dans un gestionnaire de mots de passe, pas à côté des sauvegardes : qui détient les deux peut lire les moyens de paiement. Gardez `SECRET_KEY_VERSION` avec elle si vous avez déjà [fait une rotation de la clé](./maintenance#remplacer-la-cle-secrete).
-- **Ne copiez jamais le fichier SQLite** d'un serveur en marche : une partie des dernières écritures est encore dans `spendid.db-wal`, et une copie faite pendant une écriture peut être corrompue.
-- **Prenez d'abord la base, puis les médias.** Une photo envoyée entre les deux est alors un fichier en trop, que le serveur [met de côté](#photos-mises-de-cote) lui-même au bout d'un jour. Dans l'autre ordre, la base désignerait une photo absente de l'archive.
-- L'export JSON d'un groupe est une fonctionnalité destinée à ses membres, pas une sauvegarde : il ne contient ni compte ni moyen de paiement.
+- **Ne copiez jamais le fichier SQLite** d’un serveur en marche : une partie des dernières écritures est encore dans `spendid.db-wal`, et une copie faite pendant une écriture peut être corrompue.
+- **Prenez d’abord la base, puis les médias.** Une photo envoyée entre les deux est alors un fichier en trop, que le serveur [met de côté](#photos-mises-de-cote) lui-même au bout d’un jour. Dans l’autre ordre, la base désignerait une photo absente de l’archive.
+- L’export JSON d’un groupe est une fonctionnalité destinée à ses membres, pas une sauvegarde : il ne contient ni compte ni moyen de paiement.
 
 ## Sauvegarder chaque jour
 
-Un service `backup` sauvegarde chaque jour la base puis les médias. Il n'est pas dans les fichiers Compose de l'installation : ajoutez-le en trois étapes.
+Un service `backup` sauvegarde chaque jour la base puis les médias. Il n’est pas dans les fichiers Compose de l’installation : ajoutez-le en trois étapes.
 
 1. À côté de votre `compose.yaml`, créez `backup.sh`, le script que lance le service ([sur GitHub](https://github.com/spendid-app/spendid/blob/v0.1.0/docker/backup.sh)) :
 
@@ -60,10 +60,10 @@ Ses réglages sont dans le bloc, sous `environment:` :
 | `BACKUP_RETENTION_DAYS` | `14`                | Jours de conservation ; les plus anciennes sont supprimées après une réussite |
 | `TZ`                    | `UTC`               | Fuseau horaire de `BACKUP_TIME`, comme `Europe/Paris`                         |
 
-- **Ce qu'il écrit.** Chaque sauvegarde est un dossier du volume `backups` nommé d'après sa date, `20261203-033000`, avec `spendid.db` (SQLite) ou `spendid.dump` (PostgreSQL) et `media.tar` : la même disposition qu'avec les [commandes à la main](#sauvegarder-a-la-main), pour que la [restauration](#restaurer) soit la même. Les fichiers sont lisibles par leur seul propriétaire. **`SECRET_KEY` n'y est pas** : gardez-la à part, comme indiqué [plus haut](#quoi-sauvegarder).
-- **Quelle image.** Avec SQLite, le service lance la commande de sauvegarde dans l'image spendid par défaut, au tag du serveur ; il a besoin d'un shell, que la variante distroless n'a pas : si `SPENDID_TAG` désigne un tag distroless, donnez à `SPENDID_BACKUP_TAG` le tag par défaut de la même version. Avec PostgreSQL, il lance `pg_dump --format=custom` dans l'image `postgres` de la base, épinglée par son empreinte (digest). Il n'installe rien et lance le script `backup.sh`, monté en lecture seule. Avec SQLite, la variable `DATABASE_URL` du service doit désigner le même fichier que celle de `.env`.
+- **Ce qu’il écrit.** Chaque sauvegarde est un dossier du volume `backups` nommé d’après sa date, `20261203-033000`, avec `spendid.db` (SQLite) ou `spendid.dump` (PostgreSQL) et `media.tar` : la même disposition qu’avec les [commandes à la main](#sauvegarder-a-la-main), pour que la [restauration](#restaurer) soit la même. Les fichiers sont lisibles par leur seul propriétaire. **`SECRET_KEY` n’y est pas** : gardez-la à part, comme indiqué [plus haut](#quoi-sauvegarder).
+- **Quelle image.** Avec SQLite, le service lance la commande de sauvegarde dans l’image spendid par défaut, au tag du serveur ; il a besoin d’un shell, que la variante distroless n’a pas : si `SPENDID_TAG` désigne un tag distroless, donnez à `SPENDID_BACKUP_TAG` le tag par défaut de la même version. Avec PostgreSQL, il lance `pg_dump --format=custom` dans l’image `postgres` de la base, épinglée par son empreinte (digest). Il n’installe rien et lance le script `backup.sh`, monté en lecture seule. Avec SQLite, la variable `DATABASE_URL` du service doit désigner le même fichier que celle de `.env`.
 - **Quel dossier de médias.** `/data/media`, le [`STORAGE_DIR`](./configuration#stockage-et-limites) de `compose.yaml`. Un dossier monté là ne peut pas être déplacé : dans les commandes de [restauration](#restaurer), mettez de côté son contenu plutôt que le dossier.
-- **Quand il échoue.** L'erreur est dans ses journaux (`docker compose logs backup`), le service passe à `unhealthy` dans `docker compose ps` jusqu'à ce qu'une sauvegarde réussisse, et rien n'est supprimé : un dossier nommé d'après une date est toujours complet, et les plus anciens restent.
+- **Quand il échoue.** L’erreur est dans ses journaux (`docker compose logs backup`), le service passe à `unhealthy` dans `docker compose ps` jusqu’à ce qu’une sauvegarde réussisse, et rien n’est supprimé : un dossier nommé d’après une date est toujours complet, et les plus anciens restent.
 
 Lancez une sauvegarde tout de suite, pour tester le service ou avant une mise à jour ; la commande se termine avec le code 1 quand la sauvegarde échoue :
 
@@ -84,7 +84,7 @@ Les sauvegardes contiennent les données personnelles de vos utilisateurs : prot
 
 ## Sauvegarder à la main
 
-Le serveur continue de tourner. Utilisez ces commandes à la place du service, depuis cron par exemple : mettez-les dans un script qui commence par `set -eu`, pour qu'une étape qui échoue l'arrête avec une erreur.
+Le serveur continue de tourner. Utilisez ces commandes à la place du service, depuis cron par exemple : mettez-les dans un script qui commence par `set -eu`, pour qu’une étape qui échoue l’arrête avec une erreur.
 
 ### SQLite
 
@@ -100,7 +100,7 @@ docker compose exec -T spendid \
   sh -c 'mkdir -p /data/media && tar -C /data -cf - media' > "$backup/media.tar"
 ```
 
-Les trois premières commandes `docker compose` fonctionnent aussi avec l'image distroless ; l'archive des médias demande l'image par défaut. La commande de sauvegarde se termine avec le code 1 et dit pourquoi quand la copie échoue, ainsi que sur une base PostgreSQL.
+Les trois premières commandes `docker compose` fonctionnent aussi avec l’image distroless ; l’archive des médias demande l’image par défaut. La commande de sauvegarde se termine avec le code 1 et dit pourquoi quand la copie échoue, ainsi que sur une base PostgreSQL.
 
 ### PostgreSQL
 
@@ -115,9 +115,9 @@ docker compose exec -T spendid \
 
 ## Restaurer
 
-Il vous faut la sauvegarde, la `SECRET_KEY` de l'instance et une image de spendid **de la même version ou d'une version plus récente** : le serveur applique les migrations plus récentes à son démarrage, et ne revient jamais en arrière.
+Il vous faut la sauvegarde, la `SECRET_KEY` de l’instance et une image de spendid **de la même version ou d’une version plus récente** : le serveur applique les migrations plus récentes à son démarrage, et ne revient jamais en arrière.
 
-Sur une nouvelle machine, suivez d'abord le [démarrage rapide](./quick-start) ou l'[installation avec PostgreSQL](./postgresql), sans démarrer le serveur, et mettez la clé secrète sauvegardée dans `.env` au lieu d'une nouvelle, avec sa `SECRET_KEY_VERSION` si vous avez déjà fait une rotation. Une sauvegarde faite avant une [rotation de la clé](./maintenance#remplacer-la-cle-secrete) a besoin de l'ancien secret dans `SECRET_KEY_PREVIOUS`.
+Sur une nouvelle machine, suivez d’abord le [démarrage rapide](./quick-start) ou l’[installation avec PostgreSQL](./postgresql), sans démarrer le serveur, et mettez la clé secrète sauvegardée dans `.env` au lieu d’une nouvelle, avec sa `SECRET_KEY_VERSION` si vous avez déjà fait une rotation. Une sauvegarde faite avant une [rotation de la clé](./maintenance#remplacer-la-cle-secrete) a besoin de l’ancien secret dans `SECRET_KEY_PREVIOUS`.
 
 Aucune des deux procédures ne supprime quoi que ce soit : la base et les médias actuels sont mis de côté, pour que vous puissiez y revenir.
 
@@ -148,7 +148,7 @@ docker compose run --rm --no-deps -T --user 0 --entrypoint sh spendid -c '
   done'
 ```
 
-Remettez la base et les médias de la sauvegarde, au nom de l'utilisateur du serveur, puis démarrez-le :
+Remettez la base et les médias de la sauvegarde, au nom de l’utilisateur du serveur, puis démarrez-le :
 
 ```sh
 docker compose run --rm --no-deps -T --user 0 --entrypoint sh spendid \
@@ -158,7 +158,7 @@ docker compose run --rm --no-deps -T --user 0 --entrypoint sh spendid \
 docker compose up --detach --wait
 ```
 
-Une fois l'instance [vérifiée](#tester-vos-restaurations), supprimez les données mises de côté :
+Une fois l’instance [vérifiée](#tester-vos-restaurations), supprimez les données mises de côté :
 
 <!-- not-run-in-ci -->
 
@@ -194,7 +194,7 @@ docker compose run --rm --no-deps -T --user 0 --entrypoint sh spendid -c '
 docker compose up --detach --wait
 ```
 
-Une fois l'instance [vérifiée](#tester-vos-restaurations), supprimez ce qui a été mis de côté, avec les noms que montrent `psql --list` et le volume :
+Une fois l’instance [vérifiée](#tester-vos-restaurations), supprimez ce qui a été mis de côté, avec les noms que montrent `psql --list` et le volume :
 
 <!-- not-run-in-ci -->
 
@@ -206,7 +206,7 @@ docker compose exec --user 0 spendid sh -c 'rm -r /data/media-before-restore-*'
 
 ## Tester vos restaurations
 
-Une sauvegarde qui n'a jamais été restaurée peut ne pas fonctionner. De temps en temps, restaurez la dernière sur une autre machine, sans `SMTP_URL` ni `SMTP_FROM` pour qu'elle n'envoie aucun e-mail, et vérifiez que :
+Une sauvegarde qui n’a jamais été restaurée peut ne pas fonctionner. De temps en temps, restaurez la dernière sur une autre machine, sans `SMTP_URL` ni `SMTP_FROM` pour qu’elle n’envoie aucun e-mail, et vérifiez que :
 
 1. `curl --fail http://localhost:3000/health` répond `{"status":"ok"}` ;
 2. vous pouvez vous connecter avec un compte existant ;
@@ -214,22 +214,22 @@ Une sauvegarde qui n'a jamais été restaurée peut ne pas fonctionner. De temps
 4. une photo de reçu se télécharge (`GET /v1/groups/{groupId}/expenses/{expenseId}/attachments/{mediaId}`) ;
 5. `GET /v1/users/me/payment-methods` ne montre aucun moyen de paiement avec `"unreadable": true`, ce qui prouve que vous avez gardé la bonne clé secrète.
 
-Les routes sont dans la [référence de l'API](../api/reference).
+Les routes sont dans la [référence de l’API](../api/reference).
 
 ## Après une restauration
 
 Tout ce qui a été écrit après la sauvegarde est perdu : comptes, groupes, dépenses, photos. Ce qui touche aux accès revient aussi en arrière :
 
-- une session ouverte depuis la sauvegarde n'est plus valide : son appareil se reconnecte ;
-- une session déconnectée depuis la sauvegarde est **de nouveau valide**, tout comme un lien d'invitation révoqué depuis, et un ancien mot de passe ;
+- une session ouverte depuis la sauvegarde n’est plus valide : son appareil se reconnecte ;
+- une session déconnectée depuis la sauvegarde est **de nouveau valide**, tout comme un lien d’invitation révoqué depuis, et un ancien mot de passe ;
 - un compte ou un groupe supprimé depuis est de retour.
 
-Vérifiez les changements d'accès faits depuis la sauvegarde, et refaites-les.
+Vérifiez les changements d’accès faits depuis la sauvegarde, et refaites-les.
 
-**La synchronisation ne demande aucune étape.** Un journal restauré peut s'arrêter avant ce qu'un client a déjà vu, et les nouvelles écritures réutilisent alors des numéros qu'il connaît. Chaque entrée du journal a un identifiant aléatoire, `entryId`, et un client envoie celui qu'il détient, `sinceEntryId`, avec `since` à <a target="_blank" href="../api/explorer#tag/synchronization/GET/groups/{groupId}/changes" v-pre><code>GET /v1/groups/{groupId}/changes</code></a>. Quand le journal n'a pas d'entrée à ce numéro, ou en a une avec un autre identifiant, le serveur répond `resetRequired` : le client recharge le groupe depuis son instantané, puis renvoie ses modifications en attente.
+**La synchronisation ne demande aucune étape.** Un journal restauré peut s’arrêter avant ce qu’un client a déjà vu, et les nouvelles écritures réutilisent alors des numéros qu’il connaît. Chaque entrée du journal a un identifiant aléatoire, `entryId`, et un client envoie celui qu’il détient, `sinceEntryId`, avec `since` à <a target="_blank" href="../api/explorer#tag/synchronization/GET/groups/{groupId}/changes" v-pre><code>GET /v1/groups/{groupId}/changes</code></a>. Quand le journal n’a pas d’entrée à ce numéro, ou en a une avec un autre identifiant, le serveur répond `resetRequired` : le client recharge le groupe depuis son instantané, puis renvoie ses modifications en attente.
 
 ## Photos mises de côté
 
-Une fois par jour, le serveur déplace chaque fichier du dossier des médias âgé de plus d'un jour et que la base ne désigne pas vers `quarantine/`, un sous-dossier du dossier des médias, et journalise un avertissement avec leur nombre. Un fichier que la base désigne de nouveau est remis à sa place, avec un autre avertissement. Un fichier est effacé 30 jours après y avoir été déplacé. La quarantaine est dans les archives des médias, comme le reste du dossier.
+Une fois par jour, le serveur déplace chaque fichier du dossier des médias âgé de plus d’un jour et que la base ne désigne pas vers `quarantine/`, un sous-dossier du dossier des médias, et journalise un avertissement avec leur nombre. Un fichier que la base désigne de nouveau est remis à sa place, avec un autre avertissement. Un fichier est effacé 30 jours après y avoir été déplacé. La quarantaine est dans les archives des médias, comme le reste du dossier.
 
-Ainsi, un serveur démarré sur une base vide ou erronée, ou sur une base plus ancienne que le dossier des médias, n'efface pas les photos tout de suite. **Ces avertissements après une restauration ou un changement de configuration, ou des photos qui ne s'affichent plus, demandent une vérification sous 30 jours :** redémarrez le serveur sur la bonne base, et son prochain passage quotidien au plus tard remet les photos à leur place. Les photos dont personne ne remarque l'absence pendant 30 jours sont perdues.
+Ainsi, un serveur démarré sur une base vide ou erronée, ou sur une base plus ancienne que le dossier des médias, n’efface pas les photos tout de suite. **Ces avertissements après une restauration ou un changement de configuration, ou des photos qui ne s’affichent plus, demandent une vérification sous 30 jours :** redémarrez le serveur sur la bonne base, et son prochain passage quotidien au plus tard remet les photos à leur place. Les photos dont personne ne remarque l’absence pendant 30 jours sont perdues.

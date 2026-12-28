@@ -1,6 +1,6 @@
 import { defineConfig, type DefaultTheme, type LocaleSpecificConfig, type UserConfig } from "vitepress";
 import { siteFooter } from "./footer.ts";
-import { calloutIconStyle, inlineFeatureIcons } from "./icons.ts";
+import { iconStyle, inlineFeatureIcons } from "./icons.ts";
 import { siteNavigation } from "./navigation.ts";
 
 /** Public repository of the project, linked from the navigation bar and the footer. */
@@ -51,7 +51,7 @@ function frenchLocale(): LocaleConfig {
         contributing: "Contribuer",
         security: "Sécurité",
         license: "AGPL-3.0-or-later",
-        facts: "Libre et auto-hébergeable. Pas de publicité, pas de mesure d'audience, pas de pistage.",
+        facts: "Libre et auto-hébergeable. Pas de publicité, pas de mesure d’audience, pas de pistage.",
       }),
       outline: {
         label: "Sur cette page",
@@ -66,9 +66,9 @@ function frenchLocale(): LocaleConfig {
       skipToContentLabel: "Aller au contenu",
       notFound: {
         title: "Page introuvable",
-        quote: "Cette page n'existe pas ou a été déplacée.",
-        linkLabel: "Aller à l'accueil",
-        linkText: "Retour à l'accueil",
+        quote: "Cette page n’existe pas ou a été déplacée.",
+        linkLabel: "Aller à l’accueil",
+        linkText: "Retour à l’accueil",
       },
     },
   };
@@ -101,7 +101,7 @@ function siteConfig(): UserConfig<DefaultTheme.Config> {
     },
     cleanUrls: true,
     lastUpdated: false,
-    head: [["style", {}, calloutIconStyle()]],
+    head: [["style", {}, iconStyle()]],
     transformPageData: inlineFeatureIcons,
     locales: { root: englishLocale(), fr: frenchLocale() },
     themeConfig: {

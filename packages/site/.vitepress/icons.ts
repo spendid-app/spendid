@@ -4,11 +4,12 @@ import type { PageData } from "vitepress";
 /** Prefix of a feature icon that names a Lucide icon, as in `lucide:users`. */
 const LUCIDE_PREFIX = "lucide:";
 
-/** Lucide icon of each kind of callout: the warnings, the dangers and the help in case of a problem. */
-const CALLOUT_ICONS = {
+/** Lucide icons of the style: the kinds of callouts (warning, danger, help) and the check of the roadmap. */
+const STYLE_ICONS = {
   warning: "triangle-exclamation-point",
   danger: "octagon-exclamation-point",
   help: "life-buoy",
+  check: "check",
 };
 
 type Feature = {
@@ -26,9 +27,9 @@ export function lucideSvg(name: string, size = 24): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${lucide.width} ${lucide.height}" width="${size}" height="${size}" aria-hidden="true">${icon.body}</svg>`;
 }
 
-/** Writes the style that gives each kind of callout its icon, as the variable that the theme uses as a mask. */
-export function calloutIconStyle(): string {
-  const variables = Object.entries(CALLOUT_ICONS).map(
+/** Writes the style that declares each of these icons, as the variable that the theme uses as a mask. */
+export function iconStyle(): string {
+  const variables = Object.entries(STYLE_ICONS).map(
     ([kind, name]) => `--spendid-icon-${kind}:url("data:image/svg+xml,${encodeURIComponent(lucideSvg(name))}")`,
   );
 

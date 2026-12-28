@@ -50,7 +50,7 @@ A free, open-source and self-hostable alternative to Tricount.
   </picture>
 </p>
 
-**Not there yet**: the app is in English and French only, needs a network to open, and there is no mobile app. Receipt photos, exports, statistics, the activity feed and notifications are on the [roadmap](docs/dev/plan/roadmap.md).
+**Not there yet**: the app is in English and French only, needs a network to open, and there is no mobile app. Receipt photos, exports, statistics, the activity feed and notifications are on the [roadmap](https://docs.spendid.maelchiotti.dev/roadmap/).
 
 ## Install
 
