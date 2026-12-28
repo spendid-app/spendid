@@ -11,7 +11,7 @@ For the maintainer or for an agent that did not write the PR. An agent never mer
    gh issue view <issue number>
    ```
 
-2. Check the frame: the PR contains `Closes #N`, handles a single issue, the branch is named `type/number_name`, and the assignee, labels, milestone and Project match the issue.
+2. Check the frame: the PR contains `Closes #N`, handles a single issue, the branch is named `type/number_name`, and the assignee, labels, milestone and Project match the issue. A translation pull request of Weblate (`chore(l10n): update translations`) has no issue, so none of this applies to it, nor `Refs #N` to its commits: check instead that it changes only locale files other than `en-US.json`, and merge it as the `i18n` playbook says.
 3. Check out the branch in a clean folder and replay the verification (playbook `docs/dev/playbooks/check.md`):
 
    ```sh

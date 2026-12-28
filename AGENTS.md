@@ -26,7 +26,7 @@ Playbooks in `docs/dev/playbooks/`: `check`, `new-endpoint`, `tests`, `i18n`, `r
 ## Conventions
 
 - Everything committed or public is in English: code, identifiers, comments, documentation, commit messages, issues and pull requests.
-- Conventional Commits, one commit per topic, body ending with `Refs #N`. Branches and PRs are named `type/number_name` (e.g. `feat/42_expense-form`); one PR per issue with `Closes #N`.
+- Conventional Commits, one commit per topic, body ending with `Refs #N`. Branches and PRs are named `type/number_name` (e.g. `feat/42_expense-form`); one PR per issue with `Closes #N`. The translation pull requests that Weblate opens are the exception: its application names their branch, and they have no issue, hence neither `Closes #N` nor `Refs #N` (`docs/dev/playbooks/i18n.md`).
 - Strict TypeScript. Named types rather than inline object types, named functions with explicit return types.
 - Code quality (names, functions, comments, error handling, tests) follows the `clean-code` skill (`wondelai/skills@clean-code`).
 - Formatting width: 120 columns. In Dart, a trailing comma keeps a collection or an argument list expanded.
