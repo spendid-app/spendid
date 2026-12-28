@@ -13,11 +13,11 @@
     "@axe-core/playwright": "4.14.1",
     "@spendid/client": "workspace:*",
     "@spendid/shared": "workspace:*",
-    "@types/node": "26.6.6",
+    "@types/node": "26.6.12",
     "@types/pg": "8.23.1",
     "pg": "8.23.1",
-    "playwright": "1.66.0",
-    "vue-i18n": "11.5.1",
+    "playwright": "1.66.1",
+    "vue-i18n": "11.5.3",
     "zod": "4.6.7"
   }
 }

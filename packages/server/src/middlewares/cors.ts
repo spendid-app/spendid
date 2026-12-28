@@ -46,5 +46,7 @@ export function allowWebOrigins(allowedOrigins: readonly string[]): MiddlewareHa
     c.res.headers.append("vary", "Origin");
     // better-auth's bearer plugin names the headers to expose whatever the origin.
     c.res.headers.delete("access-control-expose-headers");
+
+    return undefined;
   });
 }

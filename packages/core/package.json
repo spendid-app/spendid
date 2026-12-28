@@ -18,7 +18,7 @@
   "devDependencies": {
     "@hughescr/stryker-bun-runner": "1.8.3",
     "@spendid/fixtures": "workspace:*",
-    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/core": "10.2.0",
     "fast-check": "4.11.0"
   }
 }

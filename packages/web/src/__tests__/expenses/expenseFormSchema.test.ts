@@ -386,7 +386,7 @@ describe("editing and duplicating", () => {
   });
 
   test("does not open the form on a split method that this version does not know", () => {
-    const later = expenseOf(2, { splitMethod: "later" as Expense["splitMethod"] });
+    const later = expenseOf(2, { splitMethod: "later" });
 
     expect(knowsSplitMethod(later)).toBe(false);
     expect(() => editedExpenseState(viewIn("EUR"), later, "en-US")).toThrow(Error);
