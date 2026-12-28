@@ -41,12 +41,14 @@ Set both or neither. Without them, no e-mail is sent: addresses are not verified
 
 ## Server
 
-| Variable             | Default | Min | Max     | Role                                                                                                                                                        |
-| -------------------- | ------- | --- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PORT`               | `3000`  | `1` | `65535` | Port the server listens on. Leave it unset with the Compose files, whose `ports` expect 3000: to serve another port, change their left part, and `BASE_URL` |
-| `WEB_URLS`           | empty   |     |         | Additional allowed origins, comma-separated `http(s)://` URLs. Without it, only `BASE_URL` is allowed                                                       |
-| `TRUST_PROXY`        | `false` |     |         | `true` reads the real IP of a client from the last address of `X-Forwarded-For`; set it only [behind a reverse proxy](./reverse-proxy#prepare-spendid)      |
-| `MIN_CLIENT_VERSION` | none    |     |         | Oldest accepted version of the mobile app, as `major.minor.patch` (for example `1.4.0`). Without it, every version passes                                   |
+| Variable             | Default | Min | Max     | Role                                                                                                                                                                      |
+| -------------------- | ------- | --- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`               | `3000`  | `1` | `65535` | Port the server listens on. Leave it unset with the Compose files, whose `ports` expect 3000: to serve another port, change the first `3000` of that line, and `BASE_URL` |
+| `WEB_URLS`           | empty   |     |         | Additional allowed origins, comma-separated `http(s)://` URLs. Without it, only `BASE_URL` is allowed                                                                     |
+| `TRUST_PROXY`        | `false` |     |         | `true` reads the real IP of a client from the last address of `X-Forwarded-For`; set it only [behind a reverse proxy](./reverse-proxy#prepare-spendid)                    |
+| `MIN_CLIENT_VERSION` | none    |     |         | Oldest accepted version of the mobile app, as `major.minor.patch` (for example `1.4.0`). Without it, every version passes                                                 |
+
+`SPENDID_BIND_ADDRESS`, also in `.env`, is read by the Compose files and not by the server: it is the address of the machine on which Docker publishes the port, `127.0.0.1` by default. [Network access](./network-access#plain-http-on-a-private-network) says when to change it.
 
 The server answers [CORS](https://fetch.spec.whatwg.org/#http-cors-protocol) to the origin of `BASE_URL` and those of `WEB_URLS`, with credentials: a web client served from one of them can call the API from a browser, and any other origin gets no CORS header. The session cookie only travels between a client and an instance of the same site (the same scheme and registrable domain, such as `app.example.com` and `spendid.example.com`); a client on another site signs in with the bearer token instead.
 

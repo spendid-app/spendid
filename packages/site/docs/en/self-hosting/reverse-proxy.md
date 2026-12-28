@@ -21,12 +21,13 @@ With a domain of your own, put a reverse proxy in front of spendid: it holds the
    TRUST_PROXY=true
    ```
 
-2. **Let only the proxy reach port 3000.** With `TRUST_PROXY`, a client that reaches the server directly can choose the address it is counted as, and Docker publishes ports past the rules of firewalls such as `ufw`. In `compose.yaml`:
-   - for a proxy installed on the machine, publish the port on it only: `"127.0.0.1:3000:3000"` instead of `"3000:3000"`;
-   - for a proxy in a container, remove `ports`, and attach the proxy to the network of the project, `spendid_default`.
+2. **Let only the proxy reach port 3000.** With `TRUST_PROXY`, a client that reaches the server directly can choose the address it is counted as, and Docker publishes ports past the rules of firewalls such as `ufw`. By default, the port is published on the machine only:
+   - for a proxy installed on the machine, leave `SPENDID_BIND_ADDRESS` out of `.env`, or empty;
+   - for a proxy in a container, do the same, and attach the proxy to the network of the project, `spendid_default`: from its container, it does not reach the port published on the machine;
+   - for a proxy on another machine, set `SPENDID_BIND_ADDRESS` to an address of the server that only the proxy reaches, such as one of a VPN between the two.
 3. Recreate the container with `docker compose up --detach --wait`.
 
-The examples call the server `spendid:3000`, its name on the network of the project, and the domain `spendid.example.com`. Put your domain, and `localhost:3000` for a proxy installed on the machine.
+The examples call the server `spendid:3000`, its name on the network of the project, and the domain `spendid.example.com`. Put your domain, and `localhost:3000` for a proxy installed on the machine, or the address of the server for a proxy on another one.
 
 ## Caddy
 

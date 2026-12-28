@@ -39,16 +39,17 @@ This key protects the sessions and the payment methods. Keep a copy of it in a p
 `BASE_URL`, in `.env`, is the address that you will type in the browser. At any other address, spendid refuses the sign-ups and sign-ins of a browser.
 
 - **On this same machine**, change nothing: it is already `http://localhost:3000`.
-- **From another device of your network**, replace `localhost` with the IP address of the machine:
+- **From another device of your network**, such as a phone, replace `localhost` with the IP address of the machine, and add `SPENDID_BIND_ADDRESS`, which opens the port to the network. Without it, only the machine itself reaches the server:
 
 ```ini
 BASE_URL=http://192.168.1.10:3000
+SPENDID_BIND_ADDRESS=0.0.0.0
 ```
 
 ## 4. Start the server
 
 ::: warning
-On a machine that the internet reaches, such as a rented server, this command opens port 3000 to everyone, and anyone can sign up. A firewall such as `ufw` does not stop a port that Docker publishes. There, first publish the port on the machine only, in `compose.yaml`: `"127.0.0.1:3000:3000"` instead of `"3000:3000"`. [Network access](./network-access) then shows how to reach it from your devices.
+On a machine that the internet reaches, such as a rented server, do not set `SPENDID_BIND_ADDRESS` to `0.0.0.0`: it would open port 3000 to everyone, as a firewall such as `ufw` does not stop a port that Docker publishes. [Network access](./network-access) shows other ways to reach the instance from your devices.
 :::
 
 ```sh
@@ -63,13 +64,14 @@ Open your address in a browser, `http://localhost:3000` by default, and choose *
 
 ::: details The port is taken, the page does not open, or the sign-up is refused {.help}
 
-- If step 4 says that port 3000 is already allocated or in use, change the left part of `ports` in `compose.yaml`, such as `"3001:3000"`, give `BASE_URL` the same port, and use it in the commands of these pages. Then run step 4 again.
+- If step 4 says that port 3000 is already allocated or in use, change the first `3000` of `ports` in `compose.yaml`, such as `"${SPENDID_BIND_ADDRESS:-127.0.0.1}:3001:3000"`, give `BASE_URL` the same port, and use it in the commands of these pages. Then run step 4 again.
 - Check that the server answers, on its own machine:
 
   ```sh
   curl --fail http://localhost:3000/health
   ```
 
+- If the page opens on the machine of the server but not on another device, check `SPENDID_BIND_ADDRESS` in `.env` (step 3), then run the command of step 4 again.
 - If the page says that it is not at the address of the server, correct `BASE_URL`, then run the command of step 4 again.
 - Read the logs with `docker compose logs spendid`.
 

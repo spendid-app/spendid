@@ -17,7 +17,7 @@ docker compose up --detach --wait
 
    If `.env` sets `SPENDID_TAG` or `SPENDID_BACKUP_TAG`, it wins over `compose.yaml`: change the version there.
 
-   If the [release](https://github.com/spendid-app/spendid/releases) says that the Compose file or the backup script changed, take those of the tag `vX.Y.Z`, from the `docker/` folder of the repository, and keep your own changes: above all the `ports` line, as the file of the repository publishes port 3000 on every address, and the block of the backup service.
+   If the [release](https://github.com/spendid-app/spendid/releases) says that the Compose file or the backup script changed, take those of the tag `vX.Y.Z`, from the `docker/` folder of the repository, and keep your own changes, such as another port or the block of the backup service.
 
 3. Download the image and recreate the server:
 

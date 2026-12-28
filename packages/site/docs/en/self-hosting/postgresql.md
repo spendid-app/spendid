@@ -45,12 +45,12 @@ Each looks like `k7Qm2xVd…9aLp`, with 64 characters. A password manager can ge
 
 ## 3. Set the address
 
-`BASE_URL`, in `.env`, is the address that you will type in the browser. Keep `http://localhost:3000` for a trial on this same machine, or give it the address you want.
+`BASE_URL`, in `.env`, is the address that you will type in the browser. Keep `http://localhost:3000` for a trial on this same machine, or give it the address you want. To open the instance from another device of your network, such as a phone, also set `SPENDID_BIND_ADDRESS=0.0.0.0`: when it is empty, only the machine itself reaches the server.
 
 ## 4. Start the server
 
 ::: warning
-On a machine that the internet reaches, such as a rented server, this command opens port 3000 to everyone, and anyone can sign up. A firewall such as `ufw` does not stop a port that Docker publishes. There, first publish the port on the machine only, in `compose.yaml`: `"127.0.0.1:3000:3000"` instead of `"3000:3000"`. [Network access](./network-access) then shows how to reach it from your devices.
+On a machine that the internet reaches, such as a rented server, do not set `SPENDID_BIND_ADDRESS` to `0.0.0.0`: it would open port 3000 to everyone, as a firewall such as `ufw` does not stop a port that Docker publishes. [Network access](./network-access) shows other ways to reach the instance from your devices.
 :::
 
 ```sh

@@ -4,11 +4,11 @@
 Do not expose your instance to the internet without protection. Keep it on a private network, your own or a [tailnet](#https-with-tailscale), or behind [Cloudflare Access](#https-with-a-cloudflare-tunnel).
 :::
 
-After the [quick start](./quick-start) with the default address, the instance only works in a browser of its own machine, at `http://localhost:3000`. There are several ways to use it from other devices:
+By default, the Compose files publish the port on `127.0.0.1`: only the machine of the server reaches the instance, at `http://localhost:3000`. There are several ways to use it from other devices:
 
 | Way                                                                         | Who reaches the instance        | HTTPS | What it takes                       |
 | --------------------------------------------------------------------------- | ------------------------------- | ----- | ----------------------------------- |
-| [Plain HTTP](#plain-http-on-a-private-network)                              | the devices of the same network | no    | nothing                             |
+| [Plain HTTP](#plain-http-on-a-private-network)                              | the devices of the same network | no    | a setting that opens the port       |
 | [Tailscale](#https-with-tailscale)                                          | the devices of your tailnet     | yes   | a Tailscale account, on each device |
 | [Cloudflare tunnel](#https-with-a-cloudflare-tunnel) with Access            | the people you allow            | yes   | a Cloudflare account and a domain   |
 | [Reverse proxy](./reverse-proxy) <Badge type="danger" text="Discouraged" /> | anyone who reaches the proxy    | yes   | a domain and an open port           |
@@ -29,13 +29,18 @@ docker compose up --detach --wait
 
 ## Plain HTTP on a private network
 
-Give `BASE_URL` the address of the machine on the network, with the port:
+In `.env`, give `BASE_URL` the address of the machine on the network, with the port, and open the port with `SPENDID_BIND_ADDRESS`:
 
 ```ini
 BASE_URL=http://192.168.1.10:3000
+SPENDID_BIND_ADDRESS=0.0.0.0
 ```
 
-Give that machine a fixed address in your router, as the address would otherwise change one day. Then open `http://192.168.1.10:3000` on another device of the network.
+`SPENDID_BIND_ADDRESS` is the address of the machine on which Docker publishes the port, and `0.0.0.0` means all of them. Without it, a phone on the same Wi-Fi cannot open the instance, even with the right `BASE_URL`.
+
+Give that machine a fixed address in your router, as the address would otherwise change one day. [Recreate the container](#set-base-url-to-the-address-you-open), then open `http://192.168.1.10:3000` on another device of the network.
+
+On a machine that the internet also reaches, `0.0.0.0` would open the port to everyone: give `SPENDID_BIND_ADDRESS` the private address of the machine instead, such as its address in your VPN. The server then no longer answers at `localhost`: use that address in the commands of these pages.
 
 This has limits:
 
@@ -62,7 +67,7 @@ BASE_URL=https://server.tailnet-name.ts.net
 TRUST_PROXY=true
 ```
 
-5. In `compose.yaml`, publish the port on the machine only, so that nobody goes around Tailscale: `"127.0.0.1:3000:3000"` instead of `"3000:3000"`. Then recreate the container.
+5. If `.env` sets `SPENDID_BIND_ADDRESS`, remove it: Tailscale reaches the port on the machine itself, and nobody goes around it. Then recreate the container.
 
 The sharing resumes after a restart of the machine. `tailscale serve reset` ends it.
 
@@ -84,7 +89,7 @@ BASE_URL=https://spendid.example.com
 TRUST_PROXY=true
 ```
 
-7. In `compose.yaml`, publish the port on the machine only: `"127.0.0.1:3000:3000"` instead of `"3000:3000"`. Then recreate the container.
+7. If `.env` sets `SPENDID_BIND_ADDRESS`, remove it: `cloudflared` reaches the port on the machine itself. Then recreate the container.
 
 Open the address in a private window: the sign-in page of Cloudflare must show before spendid.
 
