@@ -53,11 +53,9 @@ A free, open-source and self-hostable alternative to Tricount.
   </picture>
 </p>
 
-**Not there yet**: the app is in English, and its French translation is in progress. It needs a network to open, and there is no mobile app. Receipt photos, exports, statistics, the activity feed and notifications are on the [roadmap](docs/dev/plan/roadmap.md).
+**Not there yet**: the app is in English and French only, needs a network to open, and there is no mobile app. Receipt photos, exports, statistics, the activity feed and notifications are on the [roadmap](docs/dev/plan/roadmap.md).
 
 ## Install
-
-**Version 0.1.0 is not published yet**, so its image cannot be downloaded: until then, [build the image](https://docs.spendid.maelchiotti.dev/development/build-image) and start it from the sources.
 
 One container serves the web app and its API, for amd64 and arm64, with its data in SQLite or PostgreSQL. The image is `ghcr.io/spendid-app/spendid:0.1.0`.
 
