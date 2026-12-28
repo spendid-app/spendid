@@ -1,6 +1,6 @@
 import type { Change, Expense, ExpenseInput, Mutation, MutationResult, Participant } from "@spendid/client";
 import { SplitError } from "@spendid/core";
-import { MAX_MUTATION_BATCH_BYTES, MAX_MUTATIONS_PER_BATCH } from "@spendid/shared";
+import { MAX_MUTATION_BATCH_BYTES, MAX_MUTATIONS_PER_BATCH, PARTICIPANT_NAME_LENGTH } from "@spendid/shared";
 import { delay, http, HttpResponse, type JsonBodyType } from "msw";
 import { describe, expect, test, vi } from "vitest";
 import { ApiError } from "../../api/errors";
@@ -1225,6 +1225,27 @@ describe("refusals", () => {
     expect(notices).toMatchObject([{ kind: "rejected", entity: "participant", name: "Ann", dropped: 1 }]);
     expect(await database.outbox.count()).toBe(0);
     expect(await participantNames(database)).toEqual(["Ann", "Ben"]);
+  });
+
+  test("leaves to the server a change that breaks a limit of this version, so it blocks neither the others nor the pull", async () => {
+    const database = await loadedDatabase();
+    await writeChange(database, GROUP.id, rename(ANN, "A".repeat(PARTICIPANT_NAME_LENGTH.max + 1)));
+    await writeChange(database, GROUP.id, rename(BEN, "Benny"));
+    serveMutations((batch) =>
+      batch.map(({ mutationId }, index) =>
+        index === 0 ? rejected(mutationId, "invalid_mutation") : applied(mutationId, 2, 4),
+      ),
+    );
+    serveGroup(
+      [],
+      changesPage(5, [participantChange(4, { ...BEN, name: "Benny", rev: 2 }), participantChange(5, CHLOE)]),
+    );
+
+    const { notices } = await synchronize(database);
+
+    expect(notices).toMatchObject([{ kind: "rejected", code: "invalid_mutation", name: "Ann" }]);
+    expect(await database.outbox.count()).toBe(0);
+    expect(await participantNames(database)).toEqual(["Ann", "Benny", "Chloe"]);
   });
 
   test("refuses a result of a status that this version does not know, so it is never sent again", async () => {
