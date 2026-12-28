@@ -41,7 +41,9 @@ translation is in the repository.
 Weblate advises against squash merges, the only ones `main` accepts: Git may no longer recognize the commits of Weblate,
 which then reports a conflict. The [`i18n` playbook](../playbooks/i18n.md) says how to merge and how to recover.
 
-The texts are ICU messages, as the plan says: Weblate shows a plural as one text, whose syntax its ICU check reads, and `bun run check:locales` checks it again in CI.
+The texts are ICU messages, as the plan says, and Weblate shows a plural as one text. The components must carry the check
+`icu-message-format` for Weblate to read that syntax and to accept a correct plural. `bun run check:locales` checks every
+text again in CI.
 
 The project starts on a trial that ends on 2027-01-11. The gratis Libre plan asks for three months of active development,
 which spendid reaches on 2027-02-22. If the project is removed in between, the translation goes on in the files.
