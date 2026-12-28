@@ -66,6 +66,8 @@ The [quick start](https://docs.spendid.maelchiotti.dev/self-hosting/quick-start)
 
 Every change starts from a [GitHub issue](https://github.com/spendid-app/spendid/issues). Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md) first. To report a vulnerability, follow [SECURITY.md](SECURITY.md) instead of opening an issue.
 
+To translate spendid, no Git is needed: translations are written on [Hosted Weblate](https://hosted.weblate.org/projects/spendid/).
+
 ## License
 
 spendid is free software, under the [GNU Affero General Public License](LICENSE), version 3 or any later version (`AGPL-3.0-or-later`).

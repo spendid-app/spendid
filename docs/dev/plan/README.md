@@ -67,4 +67,4 @@ spendid is a free, open-source (AGPL-3.0-or-later), self-hostable alternative to
 
 **Out of scope for now**: currency conversion, bank integration, features absent from Tricount, published iOS, OIDC, PDF, local-first with CRDTs, native push notifications in v1.
 
-Name and domain "spendid": not reserved, to be handled before phase 8. No particular visual identity in v1. Translations: files in the repository first, a tool such as Crowdin when a third language arrives. Account profile photo in v1.
+Name and domain "spendid": not reserved, to be handled before phase 8. No particular visual identity in v1. Translations: files in the repository, written on Hosted Weblate ([ADR 0012](../decisions/0012-translations-are-written-on-hosted-weblate.md)). Account profile photo in v1.
