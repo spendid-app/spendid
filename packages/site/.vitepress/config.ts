@@ -1,6 +1,6 @@
 import { defineConfig, type DefaultTheme, type LocaleSpecificConfig, type UserConfig } from "vitepress";
 import { siteFooter } from "./footer.ts";
-import { calloutIconStyle, inlineFeatureIcons } from "./icons.ts";
+import { iconStyle, inlineFeatureIcons } from "./icons.ts";
 import { siteNavigation } from "./navigation.ts";
 
 /** Public repository of the project, linked from the navigation bar and the footer. */
@@ -101,7 +101,7 @@ function siteConfig(): UserConfig<DefaultTheme.Config> {
     },
     cleanUrls: true,
     lastUpdated: false,
-    head: [["style", {}, calloutIconStyle()]],
+    head: [["style", {}, iconStyle()]],
     transformPageData: inlineFeatureIcons,
     locales: { root: englishLocale(), fr: frenchLocale() },
     themeConfig: {

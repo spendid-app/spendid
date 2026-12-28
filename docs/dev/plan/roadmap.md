@@ -17,5 +17,6 @@ Nine phases and a refactoring one, 1.5, each closed by a gate to pass before the
 
 - **Each phase delivers** the code, its tests, its documentation page and the update of the Bruno collection. Phase 0 creates the project's `CLAUDE.md` and the `check` skill; the `new-endpoint`, `tests` and `i18n` skills are the playbooks' task.
 - **The VitePress site** is created in phase 0 and fed in each phase; phase 8 finishes it.
+- **The end of a phase updates the roadmap page of the site**, `packages/site/docs/{en,fr}/roadmap/index.md`, which tells users the same order without dates nor technical terms: the state of each step, and what the available one lists. This file stays the reference.
 - **The fixtures** (splits, balances, sync scenarios) are born in phase 0 (splitting, balances) and in phase 1 (sync), and then serve Dart in phase 5.
 - **Each phase is split into GitHub issues** when entering it, with what the previous phase taught: acceptance criteria, required tests and dependencies on each issue. The closed issues of a phase are the record of what it did.

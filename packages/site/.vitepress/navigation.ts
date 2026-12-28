@@ -31,6 +31,7 @@ type Section = {
 const GUIDE: Translations = { en: "Guide", fr: "Guide" };
 const API: Translations = { en: "API", fr: "API" };
 const DEVELOPMENT: Translations = { en: "Development", fr: "Développement" };
+const ROADMAP: Translations = { en: "Roadmap", fr: "Feuille de route" };
 
 const SECTIONS: Section[] = [
   {
@@ -103,6 +104,11 @@ const SECTIONS: Section[] = [
         ],
       },
     ],
+  },
+  {
+    directory: "roadmap/",
+    title: ROADMAP,
+    groups: [{ title: ROADMAP, pages: [{ path: "", text: ROADMAP }] }],
   },
 ];
 
