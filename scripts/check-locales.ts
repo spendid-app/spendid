@@ -117,6 +117,17 @@ function hasEmptyBranch(element: MessageFormatElement): boolean {
   );
 }
 
+/** Whether a plural shows a `#` as written: a straight apostrophe before it quotes it, so it gives no number. */
+function hasQuotedNumberSign(element: MessageFormatElement): boolean {
+  if (!isPluralElement(element)) {
+    return false;
+  }
+
+  return Object.values(element.options).some(({ value }) =>
+    allElements(value).some((part) => isLiteralElement(part) && part.value.includes("#")),
+  );
+}
+
 /** A branch that no count would ever choose in a locale, such as `zero` in French. */
 function unusedCategoryOf(element: PluralElement, locale: string): string | undefined {
   const type = element.pluralType ?? "cardinal";
@@ -139,6 +150,10 @@ function syntaxProblemOf(elements: readonly MessageFormatElement[], rules: FileR
 
   if (every.some(hasEmptyBranch)) {
     return "has an empty branch, which would show nothing.";
+  }
+
+  if (every.some(hasQuotedNumberSign)) {
+    return "shows a # as written instead of the number: a straight apostrophe quotes it, write ’ in its place.";
   }
 
   for (const element of every.filter(isPluralElement)) {

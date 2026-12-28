@@ -65,6 +65,11 @@ describe.each(WEB_DIRECTORIES)("findLocaleProblems on the plurals of %s", (direc
   test.each([
     ["a plural written with |", "{count} groupe | {count} groupes", "groups has other arguments"],
     ["an empty branch", "{count, plural, one {# groupe} other { }}", "groups has an empty branch"],
+    [
+      "a number sign quoted by an apostrophe",
+      "{count, plural, one {# groupe} other {'# groupes'}}",
+      "shows a # as written",
+    ],
     ["a plural without its other branch", "{count, plural, one {# groupe}}", "groups is not a valid ICU message"],
     ["a branch that French never chooses", "{count, plural, zero {Aucun} other {#}}", "plural category zero"],
   ])("rejects %s", async (_case, groups, message) => {
