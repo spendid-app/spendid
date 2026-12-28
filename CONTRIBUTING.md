@@ -16,6 +16,10 @@ Set up your editor once with the playbook `docs/dev/playbooks/ide.md` (VS Code, 
 
 Rebase and `git push --force-with-lease` are allowed on your branch, never on `main`.
 
+## Translating
+
+The application is translated on [Hosted Weblate](https://hosted.weblate.org/projects/spendid/), without Git: create an account, choose a language and translate. The rules on parameters and plural forms are in the playbook `docs/dev/playbooks/i18n.md`. To ask for a new language, open an issue. English is changed in the repository, and so are the pages of the documentation site.
+
 ## Definition of done
 
 - `bun run check` is green and its output was read.
