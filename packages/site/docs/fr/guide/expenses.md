@@ -14,7 +14,7 @@ La recherche, au-dessus de la liste, cherche chaque mot saisi dans le titre, la 
 
 Chaque option donne le nombre de dépenses qu'elle afficherait, sauf **Choisir les dates**, qui n'a pas encore de dates quand vous la choisissez. Le nombre sur le bouton compte les filtres actifs, et chacun s'affiche sous la recherche, où un clic le retire. La barre reste en haut pendant que la liste défile. L'en-tête d'un groupe de dépenses n'additionne alors que les dépenses affichées en dessous ; les soldes ne changent jamais avec les filtres.
 
-La recherche et les filtres fonctionnent hors ligne, sur tout le groupe. Ils restent dans l'adresse de la page : ils sont donc toujours là après avoir ouvert une dépense, être passé à une autre section du groupe ou avoir rechargé la page ; rouvrir le groupe depuis l'aperçu ou la barre latérale affiche toutes les dépenses. Si vous enregistrez une dépense qu'ils masquent, un message le dit et propose de toutes les afficher.
+La recherche et les filtres fonctionnent hors ligne, sur tout le groupe. Ils restent dans l'adresse de la page : ils sont donc toujours là après avoir ouvert une dépense, être passé à une autre section du groupe ou avoir rechargé la page ; rouvrir le groupe depuis la vue d'ensemble ou la barre latérale affiche toutes les dépenses. Si vous enregistrez une dépense qu'ils masquent, un message le dit et propose de toutes les afficher.
 
 ## Trier les dépenses
 

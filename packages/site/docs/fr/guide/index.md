@@ -18,7 +18,7 @@ Un serveur peut aussi n'accepter aucun nouveau compte : la page d'inscription le
 
 1. [Créez un groupe](./groups#creer-un-groupe) et nommez ses participants, y compris ceux qui n'auront jamais de compte.
 2. [Ajoutez une dépense](./expenses#ajouter-ou-modifier-une-depense) : ce qui a été payé, par qui et pour qui.
-3. [Invitez les autres](./participants#inviter-dans-le-groupe) avec un lien ou un QR code. Chacun dit alors quel participant il est.
+3. [Invitez les autres](./participants#inviter-dans-le-groupe) avec un lien ou un code QR. Chacun dit alors quel participant il est.
 4. [Lisez les soldes](./balances) pour voir qui doit combien à qui, et marquez chaque paiement comme remboursé.
 
 ## Aller plus loin

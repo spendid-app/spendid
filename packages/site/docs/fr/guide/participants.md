@@ -4,13 +4,13 @@ Un **participant** partage les dépenses d'un groupe, avec ou sans compte. Un **
 
 ## Inviter dans le groupe
 
-**Inviter**, dans l'en-tête du groupe, ou sur un téléphone sous la liste des participants, montre à chaque membre son lien d'invitation et son QR code. Chacun peut être copié, ou partagé là où l'appareil propose le partage. Qui ouvre le lien peut [rejoindre le groupe](#rejoindre-un-groupe).
+**Inviter**, dans l'en-tête du groupe, ou sur un téléphone sous la liste des participants, montre à chaque membre son lien d'invitation et son code QR. Chacun peut être copié, ou partagé là où l'appareil propose le partage. Qui ouvre le lien peut [rejoindre le groupe](#rejoindre-un-groupe).
 
-Le propriétaire peut choisir **Régénérer le lien**, en ligne : l'ancien lien et son QR code cessent de fonctionner.
+Le propriétaire peut choisir **Régénérer le lien**, en ligne : l'ancien lien et son code QR cessent de fonctionner.
 
 ## Rejoindre un groupe
 
-Ouvrez le lien d'invitation, ou scannez son QR code. Déjà dans l'application, vous pouvez aussi choisir **Rejoindre un groupe** dans la barre latérale ou dans la vue d'ensemble, et coller le lien : **Continuer** ouvre la même page que le lien. Un texte qui n'est pas un lien d'invitation de votre serveur est refusé, avec la raison ; le lien d'un autre serveur s'ouvre dans un navigateur. Sans session, connectez-vous ou inscrivez-vous d'abord : l'invitation s'ouvre juste après. Sur un serveur où l'inscription se fait sur invitation, le lien tient lieu de code d'invitation. Si le serveur vous demande de confirmer votre adresse e-mail, faites-le, puis connectez-vous depuis la page où vous vous êtes inscrit, ou ouvrez de nouveau le lien.
+Ouvrez le lien d'invitation, ou scannez son code QR. Déjà dans l'application, vous pouvez aussi choisir **Rejoindre un groupe** dans la barre latérale ou dans la vue d'ensemble, et coller le lien : **Continuer** ouvre la même page que le lien. Un texte qui n'est pas un lien d'invitation de votre serveur est refusé, avec la raison ; le lien d'un autre serveur s'ouvre dans un navigateur. Sans session, connectez-vous ou inscrivez-vous d'abord : l'invitation s'ouvre juste après. Sur un serveur où l'inscription se fait sur invitation, le lien tient lieu de code d'invitation. Si le serveur vous demande de confirmer votre adresse e-mail, faites-le, puis connectez-vous depuis la page où vous vous êtes inscrit, ou ouvrez de nouveau le lien.
 
 Dites ensuite qui vous êtes : l'un des participants sans compte, **Quelqu’un d’autre** pour ajouter un participant à votre nom, ou **Personne** pour gérer le groupe sans partager ses dépenses. **Rejoindre** ouvre le groupe. Si une autre personne a pris le même participant entre-temps, choisissez de nouveau. Un membre qui ouvre le lien arrive directement dans le groupe.
 
