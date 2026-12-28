@@ -1,5 +1,5 @@
 import type { Locator, Page } from "playwright/test";
-import { dialog, expenseRow, field, fillExpense, shareRow, visitGroup } from "../support/screens";
+import { dialog, expenseRow, field, fillExpense, visitGroup } from "../support/screens";
 import { expect, participantId, prepareGroup, test } from "../support/test";
 import type { Person, PreparedGroup } from "../support/test";
 import { text } from "../support/text";
@@ -243,7 +243,10 @@ test("an expense is shared by dozens of participants to the cent", async ({ alic
 
   await expect(form.getByTestId("share-row")).toHaveCount(PARTICIPANT_COUNT);
   await fillExpense(form, { title: "Tickets", amount: "100.01" });
-  await expect(shareRow(form, "Friend 039")).toContainText("€2.50");
+  // Who gets the cent that remains depends on the identifiers of the participants, which are random.
+  await expect
+    .poll(async () => (await form.getByTestId("share").allTextContents()).toSorted())
+    .toEqual([...Array.from({ length: PARTICIPANT_COUNT - 1 }, () => "€2.50"), "€2.51"]);
   await form.getByTestId("save").click();
   await expect(expenseRow(page, "Tickets")).toBeVisible();
   await expect
