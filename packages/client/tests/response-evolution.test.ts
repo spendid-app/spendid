@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   zErrorBody,
+  zExpense,
   zGroupCreate,
   zListGroupsResponse,
   zMutation,
@@ -213,5 +214,28 @@ describe("requests of this client", () => {
 
     expect(zGroupCreate.safeParse(group).success).toBe(true);
     expect(zGroupCreate.safeParse({ ...group, title: LONG_TITLE }).success).toBe(false);
+  });
+
+  test("keep the checks of a schema that a response holds too, which the response still reads openly", () => {
+    const payer = { participantId: ID, amountMinor: LARGE_AMOUNT };
+    const mutation = {
+      type: "expense.upsert",
+      mutationId: ID,
+      entityId: ID,
+      expense: {
+        type: "expense",
+        title: "Dinner",
+        date: "2026-05-01",
+        amountMinor: 1500,
+        currencyCode: "EUR",
+        splitMethod: "even",
+        payers: [{ ...payer, amountMinor: 1500 }],
+        shares: [{ participantId: ID }],
+      },
+    };
+
+    expect(zMutation.safeParse(mutation).success).toBe(true);
+    expect(zMutation.safeParse({ ...mutation, expense: { ...mutation.expense, payers: [payer] } }).success).toBe(false);
+    expect(zExpense.parse({ ...laterExpense, payers: [payer] }).payers).toEqual([payer]);
   });
 });
