@@ -27,13 +27,16 @@
       "roles": {
         "owner": "Propriétaire",
         "member": "Membre"
-      }
+      },
+      "show": "{count, plural, one {Montrer # groupe} other {Montrer # groupes}}"
     },
     "owed": "On me doit",
     "owe": "Je dois",
     "net": "Solde {amount}",
     "totals": {
-      "clear": "Montrer tous les groupes"
+      "clear": "Montrer tous les groupes",
+      "owed": "{count, plural, one {Montrer le groupe où l’on me doit {amount}} other {Montrer les # groupes où l’on me doit {amount}}}",
+      "owe": "{count, plural, one {Montrer le groupe où je dois {amount}} other {Montrer les # groupes où je dois {amount}}}"
     },
     "archive": "Archiver",
     "restore": "Restaurer",
@@ -68,10 +71,12 @@
       "someone": "Quelqu’un",
       "linked": "Un compte a été associé à {participant} le {date}",
       "unlinked": "Le compte de {participant} a été dissocié le {date}",
-      "unlinkedBy": "{actor} a dissocié {member} de {participant} le {date}"
+      "unlinkedBy": "{actor} a dissocié {member} de {participant} le {date}",
+      "paidByMore": "{count, plural, one {{first} et # autre ont payé {amount} pour « {title} » le {date}} other {{first} et # autres ont payé {amount} pour « {title} » le {date}}}"
     },
     "noBalance": "—",
-    "noBalanceHint": "Aucun solde : vous ne faites pas partie des participants."
+    "noBalanceHint": "Aucun solde : vous ne faites pas partie des participants.",
+    "groupCount": "{count, plural, one {# groupe} other {# groupes}}"
   },
   "app": {
     "name": "spendid",
@@ -129,7 +134,8 @@
     "addExpense": "Ajouter une dépense",
     "addReimbursement": "Ajouter un remboursement",
     "addChoices": "Ajouter une dépense ou un remboursement",
-    "otherAdditions": "Autres ajouts"
+    "otherAdditions": "Autres ajouts",
+    "participants": "{count, plural, =0 {Aucun participant} one {# participant} other {# participants}}"
   },
   "sync": {
     "rejected": "Votre modification de {entity} a été refusée.",
@@ -160,7 +166,10 @@
     },
     "duplicateQuestion": "Ajouter aussi le vôtre, ou l’abandonner ?",
     "keepDuplicate": "Ajouter le mien",
-    "dropDuplicate": "Abandonner le mien"
+    "dropDuplicate": "Abandonner le mien",
+    "unsentEntities": "{count, plural, one {Cela concernait {entities}.} other {Elles concernaient {entities}.}}",
+    "unsent": "{count, plural, one {# modification de ce groupe n’a jamais été envoyée.} other {# modifications de ce groupe n’ont jamais été envoyées.}}",
+    "dropped": "{count, plural, one {La modification que vous aviez faite ensuite a aussi été abandonnée.} other {Les # modifications que vous aviez faites ensuite ont aussi été abandonnées.}}"
   },
   "account": {
     "title": "Paramètres",
@@ -361,11 +370,14 @@
     "documentation": "Documentation",
     "placeholders": {
       "password": "************",
-      "name": "Alex"
+      "name": "Alex",
+      "email": "email@exemple.fr"
     }
   },
   "signOut": {
-    "pending": "Déconnexion…"
+    "pending": "Déconnexion…",
+    "title": "{count, plural, one {Se déconnecter et perdre # modification ?} other {Se déconnecter et perdre # modifications ?}}",
+    "description": "{count, plural, one {Elle n’est enregistrée que sur cet appareil : le serveur ne l’a pas encore reçue. La déconnexion la supprime. Pour la garder, restez connecté et reconnectez-vous au serveur : elle sera alors envoyée.} other {Elles ne sont enregistrées que sur cet appareil : le serveur ne les a pas encore reçues. La déconnexion les supprime. Pour les garder, restez connecté et reconnectez-vous au serveur : elles seront alors envoyées.}}"
   },
   "errors": {
     "unreachable": "Le serveur est injoignable. Vérifiez votre connexion et réessayez.",
@@ -409,15 +421,21 @@
       "description": "Reconnectez-vous pour continuer."
     },
     "changesKept": {
-      "title": "Enregistré sur cet appareil"
+      "title": "Enregistré sur cet appareil",
+      "description": "{count, plural, one {# modification n’est pas encore envoyée. Elle le sera dès que le serveur répondra à nouveau.} other {# modifications ne sont pas encore envoyées. Elles le seront dès que le serveur répondra à nouveau.}}"
     },
     "changesRefused": {
       "description": "Ouvrez le groupe pour voir ce qu’elles sont devenues.",
-      "open": "Ouvrir le groupe"
+      "open": "Ouvrir le groupe",
+      "title": "{count, plural, one {Modification non appliquée dans « {group} »} other {# modifications non appliquées dans « {group} »}}"
     },
     "expenseHidden": {
       "title": "La dépense est enregistrée, mais les filtres la masquent",
       "showAll": "Montrer toutes les dépenses"
+    },
+    "changesLost": {
+      "title": "{count, plural, one {Modification perdue} other {Modifications perdues}}",
+      "description": "{count, plural, one {# modification de « {group} » n’a jamais été envoyée : ce groupe n’est plus disponible.} other {# modifications de « {group} » n’ont jamais été envoyées : ce groupe n’est plus disponible.}}"
     }
   },
   "expense": {
@@ -452,7 +470,8 @@
     "goneDescription": "Elle a été supprimée, peut-être par un autre membre du groupe.",
     "nobodyTitle": "Personne ne peut encore payer",
     "nobodyDescription": "Ce groupe n’a aucun participant actif. Ajoutez-en d’abord un.",
-    "toParticipants": "Aller aux participants"
+    "toParticipants": "Aller aux participants",
+    "weight": "{count, plural, =0 {# part} one {# part} other {# parts}}"
   },
   "expenseForm": {
     "changed": {
@@ -674,8 +693,10 @@
       "since": "Du",
       "until": "Au",
       "sinceDate": "Depuis le {date}",
-      "untilDate": "Jusqu’au {date}"
-    }
+      "untilDate": "Jusqu’au {date}",
+      "show": "{count, plural, one {Montrer # dépense} other {Montrer # dépenses}}"
+    },
+    "count": "{count, plural, one {# dépense} other {# dépenses}}"
   },
   "balance": {
     "emptyTitle": "Rien à équilibrer pour l’instant",
@@ -745,7 +766,9 @@
       "member": "Choisissez un membre.",
       "otherTitle": "Ce n’est pas le titre du groupe."
     },
-    "leaveWithoutParticipant": "Vous n’aurez plus accès au groupe."
+    "leaveWithoutParticipant": "Vous n’aurez plus accès au groupe.",
+    "categoryExpenses": "{count, plural, =0 {Aucune dépense} one {# dépense} other {# dépenses}}",
+    "deleteCategoryDescription": "{count, plural, =0 {Elle n’a aucune dépense.} one {Sa dépense reste dans le groupe, sans catégorie.} other {Ses # dépenses restent dans le groupe, sans catégorie.}}"
   },
   "shortcuts": {
     "enable": "Raccourcis clavier",
