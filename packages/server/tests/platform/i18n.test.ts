@@ -1,8 +1,16 @@
 import { describe, expect, test } from "bun:test";
+import { readdirSync } from "node:fs";
+import { basename, join } from "node:path";
 import enUS from "../../src/locales/en-US.json";
-import { SOURCE_LOCALE, translate } from "../../src/utils/i18n";
+import { SERVER_LOCALES, SOURCE_LOCALE, translate } from "../../src/utils/i18n";
 
 const PARAMETERS = { name: "Alice", url: "https://spendid.example.com/auth/verify-email?token=abc" };
+
+test("every locale file of the server is loaded", () => {
+  const files = readdirSync(join(import.meta.dir, "../../src/locales")).map((file) => basename(file, ".json"));
+
+  expect(files.toSorted()).toEqual([...SERVER_LOCALES].toSorted());
+});
 
 describe("translate", () => {
   test("reads an English text by its dotted key", () => {

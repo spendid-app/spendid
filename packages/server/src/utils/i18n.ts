@@ -1,4 +1,5 @@
 import enUS from "../locales/en-US.json";
+import frFR from "../locales/fr-FR.json";
 
 /** Locale whose texts are always complete, and that a missing text falls back to. */
 export const SOURCE_LOCALE = "en-US";
@@ -17,7 +18,10 @@ export type MessageKey = MessagePath<typeof enUS>;
 export type MessageParameters = Readonly<Record<string, string>>;
 
 /** Texts of each locale; a locale other than English may leave any text out. */
-const LOCALES: Readonly<Record<string, MessageTree>> = { [SOURCE_LOCALE]: enUS };
+const LOCALES: Readonly<Record<string, MessageTree>> = { [SOURCE_LOCALE]: enUS, "fr-FR": frFR };
+
+/** BCP 47 tags of the locales the server has texts for, the source locale first. */
+export const SERVER_LOCALES: readonly string[] = Object.keys(LOCALES);
 
 const PLACEHOLDER = /\{(?<name>\w+)\}/g;
 
