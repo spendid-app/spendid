@@ -1,5 +1,66 @@
 {
   "home": {
-    "title": "Vue d’ensemble"
+    "title": "Vue d’ensemble",
+    "search": "Rechercher dans les groupes",
+    "searchPlaceholder": "Rechercher un groupe",
+    "join": "Rejoindre un groupe",
+    "joinShort": "Rejoindre",
+    "create": "Créer un groupe",
+    "createShort": "Créer",
+    "emptyTitle": "Pas encore de groupes",
+    "emptyDescription": "Créez un groupe pour partager les dépenses, ou rejoignez-en un avec le lien d'une invitation.",
+    "groups": "Groupes",
+    "archived": "Groupes archivés ({count})",
+    "archivedGroups": "Groupes archivés",
+    "noMatch": "Aucun groupe ne correspond à ces filtres.",
+    "filters": {
+      "currency": "Devise",
+      "balance": "Solde",
+      "balances": {
+        "all": "Tous les soldes",
+        "owed": "On me doit",
+        "owe": "Je dois",
+        "settled": "Soldé"
+      },
+      "role": "Rôle",
+      "allRoles": "Tous les rôles",
+      "roles": {
+        "owner": "Propriétaire",
+        "member": "Membre"
+      }
+    },
+    "owed": "On me doit",
+    "owe": "Je dois",
+    "net": "Solde {amount}",
+    "totals": {
+      "clear": "Montrer tous les groupes"
+    },
+    "archive": "Archiver",
+    "restore": "Restaurer",
+    "archiveFailed": "\"{group]\" n'a pas pu être archivé."
+  },
+  "app": {
+    "name": "spendid",
+    "skipToContent": "Aller directement au contenu",
+    "cancel": "Annuler"
+  },
+  "nav": {
+    "label": "Navigation principale",
+    "overview": "Vue d'ensemble",
+    "createOrJoinGroup": "Créer ou rejoindre un groupe",
+    "account": "Compte",
+    "accountSettings": "Paramètres",
+    "theme": "Thème",
+    "themes": {
+      "system": "Système",
+      "light": "Clair",
+      "dark": "Sombre"
+    },
+    "language": "Langue",
+    "browserLanguage": "Langue du navigateur",
+    "collapse": "Réduire la barre latérale",
+    "expand": "Étendre la barre latérale",
+    "resize": "Redimensionner la barre latérale",
+    "signOut": "Se déconnecter"
   }
 }
