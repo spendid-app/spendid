@@ -112,7 +112,7 @@ describe.each(DATABASE_KINDS)("group creation and reads on %s", (kind) => {
     await migrateToLatest(database);
     app = createAccountsApp(database, { rateLimits: {}, now: () => NOW });
     alice = await signUpAccount(app, database, "Alice");
-    bruno = await signUpAccount(app, database, "Bruno", "fr-FR");
+    bruno = await signUpAccount(app, database, "Bruno", "de-DE");
   }, SETUP_TIMEOUT_MS);
 
   afterAll(async () => {
