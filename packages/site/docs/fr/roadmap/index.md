@@ -17,7 +17,7 @@ Gérez un groupe de la première dépense au dernier remboursement, dans un navi
 - Dépenses réparties à parts égales, par parts, montants ou pourcentages
 - Soldes, et qui rembourse qui
 - Recherche et filtres
-- Modifications faites sans réseau dans un groupe ouvert, envoyées à son retour
+- Modifications faites sans réseau dans un groupe ouvert, envoyées au retour du réseau
 
 </div>
 
@@ -36,9 +36,9 @@ Gardez spendid sous la main, avec ou sans réseau.
 
 <div class="roadmap-step later">
 
-## Aller plus loin <Badge text="Plus tard" />
+## Aller plus loin <Badge type="info" text="Plus tard" />
 
-Gardez plus avec chaque dépense, et tirez plus de chaque groupe.
+Ajoutez plus d'informations à chaque dépense, et tirez davantage d'un groupe.
 
 - Photos de reçus
 - Statistiques
@@ -50,7 +50,7 @@ Gardez plus avec chaque dépense, et tirez plus de chaque groupe.
 
 <div class="roadmap-step later">
 
-## L'emporter sur Android <Badge text="Plus tard" />
+## L'emporter sur Android <Badge type="info" text="Plus tard" />
 
 Une application faite pour le téléphone, avec ce que fait l'application web.
 
@@ -62,11 +62,11 @@ Une application faite pour le téléphone, avec ce que fait l'application web.
 
 <div class="roadmap-step later">
 
-## Version 1.0 <Badge text="Plus tard" />
+## Version 1.0 <Badge type="info" text="Plus tard" />
 
 La fin de la bêta : une version sur laquelle compter au quotidien.
 
 - Testée sous forte charge
-- Vérifiée pour l'accessibilité
+- Accessibilité vérifiée
 
 </div>

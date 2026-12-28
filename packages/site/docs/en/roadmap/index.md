@@ -36,7 +36,7 @@ Keep spendid at hand, with or without a network.
 
 <div class="roadmap-step later">
 
-## Go further <Badge text="Later" />
+## Go further <Badge type="info" text="Later" />
 
 Keep more with each expense, and get more out of a group.
 
@@ -50,7 +50,7 @@ Keep more with each expense, and get more out of a group.
 
 <div class="roadmap-step later">
 
-## Take it on Android <Badge text="Later" />
+## Take it on Android <Badge type="info" text="Later" />
 
 An app made for the phone, with what the web app does.
 
@@ -62,7 +62,7 @@ An app made for the phone, with what the web app does.
 
 <div class="roadmap-step later">
 
-## Version 1.0 <Badge text="Later" />
+## Version 1.0 <Badge type="info" text="Later" />
 
 The end of the beta: a version to rely on every day.
 
