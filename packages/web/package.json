@@ -25,6 +25,7 @@
     "dexie": "4.4.7",
     "emojibase-data": "18.0.0",
     "es-toolkit": "1.54.0",
+    "intl-messageformat": "13.0.0",
     "pinia": "4.1.0",
     "qrcode": "1.5.4",
     "tailwindcss": "4.3.5",

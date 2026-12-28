@@ -42,6 +42,7 @@
     "db:test:down": "docker compose --file docker/compose.test.yaml down"
   },
   "devDependencies": {
+    "@formatjs/icu-messageformat-parser": "3.5.23",
     "@types/bun": "1.4.5",
     "github-slugger": "2.0.0",
     "knip": "6.56.0",

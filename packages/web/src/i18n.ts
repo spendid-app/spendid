@@ -1,5 +1,6 @@
-import { createI18n, type I18n, type PluralizationRule } from "vue-i18n";
+import { createI18n, type I18n } from "vue-i18n";
 import { APP_LOCALES, SOURCE_LOCALE, type AppLocale } from "./config/i18n";
+import { compileIcuMessage } from "./lib/icuMessage";
 import enUS from "./locales/en-US.json";
 import frFR from "./locales/fr-FR.json";
 
@@ -20,27 +21,6 @@ export type Translate = (key: string, named?: Record<string, unknown>) => string
 /** vue-i18n instance of the application, in Composition API mode. */
 export type AppI18n = I18n<AppMessages, NoFormats, NoFormats, AppLocale, false>;
 
-/** Smallest count that takes the plural in French: 0 and 1 are singular, unlike in English. */
-const FRENCH_PLURAL_START = 2;
-
-/** Number of forms of a message without a form of its own for zero. */
-const SINGULAR_AND_PLURAL = 2;
-
-/**
- * Picks the form of a French message, among `singular | plural` or `none | singular | plural`.
- *
- * vue-i18n follows the English rule by default, which gives "0 dépenses" for "0 dépense".
- */
-const frenchForm: PluralizationRule = (count, formCount) => {
-  const plural = count >= FRENCH_PLURAL_START ? 1 : 0;
-
-  if (formCount <= SINGULAR_AND_PLURAL) {
-    return plural;
-  }
-
-  return count === 0 ? 0 : plural + 1;
-};
-
 /**
  * Creates the i18n plugin, with the source locale as the active and fallback locale.
  *
@@ -56,7 +36,7 @@ export function createAppI18n(): AppI18n {
     locale: SOURCE_LOCALE,
     fallbackLocale: SOURCE_LOCALE,
     messages,
-    pluralRules: { "fr-FR": frenchForm },
+    messageCompiler: compileIcuMessage,
   });
 }
 

@@ -1,20 +1,33 @@
 /**
- * Checks the translated texts of the web client and of the server against their English source.
+ * Checks the texts of the web client and of the server, written as ICU messages.
  *
  * A translation may leave a text out, which then falls back to English. A text it has must exist in English, say
- * something, and keep the parameters and the number of plural forms that the code relies on.
+ * something, parse, keep the arguments that the code gives and vary with them as English does, with no empty branch
+ * and no brace shown as it is. The server replaces `{name}` placeholders and nothing else.
  *
  * @module
  */
 
 import { readdirSync, readFileSync } from "node:fs";
-import { extname, join, posix } from "node:path";
+import { basename, extname, join, posix } from "node:path";
 
-import { LOCALE_DIRECTORIES, REPO_ROOT, SOURCE_LOCALE_FILE } from "./config";
+import {
+  isArgumentElement,
+  isLiteralElement,
+  isPluralElement,
+  isPoundElement,
+  isSelectElement,
+  isTagElement,
+  parse,
+  type MessageFormatElement,
+  type PluralElement,
+} from "@formatjs/icu-messageformat-parser";
+
+import { LOCALE_DIRECTORIES, REPO_ROOT, SERVER_LOCALE_DIRECTORY, SOURCE_LOCALE_FILE } from "./config";
 
 type MessageTree = { readonly [key: string]: string | MessageTree };
 
-/** A translated text that breaks a rule. */
+/** A text that breaks a rule. */
 export type LocaleProblem = {
   /** Locale file at fault, relative to the repository root, with forward slashes. */
   readonly file: string;
@@ -22,11 +35,17 @@ export type LocaleProblem = {
   readonly message: string;
 };
 
-/** A named parameter such as `{count}`, or a literal such as `{'@'}`. */
-const PARAMETER = /\{[^}]*\}/g;
+/** A parsed text, or why it does not parse. */
+type ParsedText = { readonly elements: MessageFormatElement[] } | { readonly error: string };
 
-/** Separator of the plural forms of vue-i18n. */
-const FORM_SEPARATOR = "|";
+/** What a locale file is checked against. */
+type FileRules = {
+  readonly locale: string;
+  readonly isServer: boolean;
+};
+
+/** A forced count of a plural, such as `=0`. */
+const EXACT_COUNT = /^=\d+$/u;
 
 function flatten(tree: MessageTree, prefix: string = ""): Map<string, string> {
   const texts = new Map<string, string>();
@@ -47,16 +66,99 @@ function readTexts(root: string, file: string): Map<string, string> {
   return flatten(JSON.parse(readFileSync(join(root, file), "utf8")));
 }
 
-/** Parameters of a text, each one once, in an order that does not depend on the sentence. */
-function parametersOf(text: string): string {
-  return [...new Set(text.match(PARAMETER))].toSorted().join(", ") || "none";
+function parseText(text: string): ParsedText {
+  try {
+    return { elements: parse(text, { ignoreTag: true }) };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : String(error) };
+  }
 }
 
-function formCountOf(text: string): number {
-  return text.split(FORM_SEPARATOR).length;
+/** Every element of a message, those inside the branches of its plurals and selects included. */
+function allElements(elements: readonly MessageFormatElement[]): MessageFormatElement[] {
+  return elements.flatMap((element) => {
+    if (isPluralElement(element) || isSelectElement(element)) {
+      return [element, ...Object.values(element.options).flatMap((option) => allElements(option.value))];
+    }
+
+    return [element];
+  });
 }
 
-function problemOf(source: string | undefined, translation: string): string | undefined {
+/** Arguments of a message, each one once, with how the message varies with it, in a stable order. */
+function argumentsOf(elements: readonly MessageFormatElement[]): string {
+  const kinds = new Map<string, string>();
+
+  for (const element of allElements(elements)) {
+    if (isLiteralElement(element) || isPoundElement(element) || isTagElement(element)) {
+      continue;
+    }
+
+    const kind = isPluralElement(element) ? " (plural)" : isSelectElement(element) ? " (select)" : "";
+
+    kinds.set(element.value, kind || (kinds.get(element.value) ?? ""));
+  }
+
+  return (
+    [...kinds]
+      .map(([name, kind]) => `${name}${kind}`)
+      .toSorted()
+      .join(", ") || "none"
+  );
+}
+
+function hasEmptyBranch(element: MessageFormatElement): boolean {
+  if (!isPluralElement(element) && !isSelectElement(element)) {
+    return false;
+  }
+
+  return Object.values(element.options).some(({ value }) =>
+    value.every((part) => isLiteralElement(part) && part.value.trim() === ""),
+  );
+}
+
+/** A branch that no count would ever choose in a locale, such as `zero` in French. */
+function unusedCategoryOf(element: PluralElement, locale: string): string | undefined {
+  const type = element.pluralType ?? "cardinal";
+  const categories: readonly string[] = new Intl.PluralRules(locale, { type }).resolvedOptions().pluralCategories;
+
+  return Object.keys(element.options).find((name) => !EXACT_COUNT.test(name) && !categories.includes(name));
+}
+
+/** What is wrong with a parsed text on its own. */
+function syntaxProblemOf(elements: readonly MessageFormatElement[], rules: FileRules): string | undefined {
+  const every = allElements(elements);
+
+  if (rules.isServer && !every.every((element) => isLiteralElement(element) || isArgumentElement(element))) {
+    return "uses more than {name} placeholders, which are all that the server reads.";
+  }
+
+  if (every.some((element) => isLiteralElement(element) && /[{}]/u.test(element.value))) {
+    return "has a brace that belongs to no argument, and would be shown.";
+  }
+
+  if (every.some(hasEmptyBranch)) {
+    return "has an empty branch, which would show nothing.";
+  }
+
+  for (const element of every.filter(isPluralElement)) {
+    const category = unusedCategoryOf(element, rules.locale);
+
+    if (category !== undefined) {
+      return `has the plural category ${category}, which ${rules.locale} never chooses: write =0 for zero.`;
+    }
+  }
+
+  return undefined;
+}
+
+function sourceProblemOf(source: string, rules: FileRules): string | undefined {
+  const parsed = parseText(source);
+
+  return "error" in parsed ? `is not a valid ICU message (${parsed.error}).` : syntaxProblemOf(parsed.elements, rules);
+}
+
+function translationProblemOf(source: string | undefined, translation: string, rules: FileRules): string | undefined {
   if (source === undefined) {
     return "does not exist in English.";
   }
@@ -65,49 +167,59 @@ function problemOf(source: string | undefined, translation: string): string | un
     return "is empty: remove the key to fall back to English.";
   }
 
-  const [expected, actual] = [parametersOf(source), parametersOf(translation)];
+  const parsed = parseText(translation);
 
-  if (expected !== actual) {
-    return `has other parameters than the English text (${actual} here, ${expected} there).`;
+  if ("error" in parsed) {
+    return `is not a valid ICU message (${parsed.error}).`;
   }
 
-  const [expectedForms, actualForms] = [formCountOf(source), formCountOf(translation)];
+  const problem = syntaxProblemOf(parsed.elements, rules);
+  const english = parseText(source);
 
-  if (expectedForms !== actualForms) {
-    return `has another number of plural forms than the English text (${actualForms} here, ${expectedForms} there).`;
+  if (problem !== undefined || "error" in english) {
+    return problem;
+  }
+
+  const [expected, actual] = [argumentsOf(english.elements), argumentsOf(parsed.elements)];
+
+  if (expected !== actual) {
+    return `has other arguments than the English text (${actual} here, ${expected} there).`;
   }
 
   return undefined;
 }
 
-function checkFile(root: string, file: string, sources: ReadonlyMap<string, string>): LocaleProblem[] {
-  return [...readTexts(root, file)].flatMap(([key, translation]): LocaleProblem[] => {
-    const problem = problemOf(sources.get(key), translation);
+function checkFile(root: string, directory: string, file: string): LocaleProblem[] {
+  const path = posix.join(directory, file);
+  const rules = { locale: basename(file, extname(file)), isServer: directory === SERVER_LOCALE_DIRECTORY };
+  const sources = readTexts(root, posix.join(directory, SOURCE_LOCALE_FILE));
 
-    return problem === undefined ? [] : [{ file, message: `The text ${key} ${problem}` }];
+  return [...readTexts(root, path)].flatMap(([key, text]): LocaleProblem[] => {
+    const problem =
+      file === SOURCE_LOCALE_FILE ? sourceProblemOf(text, rules) : translationProblemOf(sources.get(key), text, rules);
+
+    return problem === undefined ? [] : [{ file: path, message: `The text ${key} ${problem}` }];
   });
 }
 
 /**
- * Checks every translated text of the repository against its English source.
+ * Checks every text of the locale files of the repository, the translated ones against their English source.
  *
  * @param root - Absolute path of the repository root.
  */
 export function findLocaleProblems(root: string): LocaleProblem[] {
-  return LOCALE_DIRECTORIES.flatMap((directory) => {
-    const sources = readTexts(root, posix.join(directory, SOURCE_LOCALE_FILE));
-
-    return readdirSync(join(root, directory))
-      .filter((file) => extname(file) === ".json" && file !== SOURCE_LOCALE_FILE)
+  return LOCALE_DIRECTORIES.flatMap((directory) =>
+    readdirSync(join(root, directory))
+      .filter((file) => extname(file) === ".json")
       .toSorted()
-      .flatMap((file) => checkFile(root, posix.join(directory, file), sources));
-  });
+      .flatMap((file) => checkFile(root, directory, file)),
+  );
 }
 
 /**
  * Runs the check on a root and reports the result on the standard streams.
  *
- * @returns The process exit code: 0 when every translated text follows its English source, 1 otherwise.
+ * @returns The process exit code: 0 when every text follows the rules, 1 otherwise.
  */
 export function main(root: string): number {
   const problems = findLocaleProblems(root);
@@ -117,7 +229,7 @@ export function main(root: string): number {
   }
 
   if (problems.length > 0) {
-    process.stderr.write(`${problems.length} problem(s) in the translated texts.\n`);
+    process.stderr.write(`${problems.length} problem(s) in the texts of the locale files.\n`);
 
     return 1;
   }
