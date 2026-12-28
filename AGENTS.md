@@ -37,7 +37,7 @@ Playbooks in `docs/dev/playbooks/`: `check`, `new-endpoint`, `tests`, `i18n`, `r
 - Prefer platform APIs and libraries already in use over home-grown code (parsing, dates, escaping).
 - All user-visible text goes through i18n (English complete, the other languages optional); only the source language is edited unless asked.
 - The pages of the documentation site (`packages/site/docs`) are not covered by the rule above: every page is written in English and in French, and a change to a page changes both. Code blocks are identical in the two (`bun run check:translations`).
-- A database seeded for development or manual testing holds only the accounts `Dev N`, `dev-N@example.com`, password `spendid-dev-N` (N from 1): create them with `bun run db:seed`, never on a real instance. Automated tests keep their own accounts.
+- A database seeded for development or manual testing holds only the accounts `Dev N`, `dev-N@example.com`, password `spendid-dev-N` (N from 1): create them with `bun run db:seed`, never on a real instance. Automated tests keep their own accounts. Screenshots for the documentation are the exception: they show made-up people (such as `Alex`, `alex@example.com`), in a throwaway database.
 - Amounts: integers in minor units; the API is camelCase, the database snake_case.
 - Rules specific to a package live in its own `AGENTS.md` (`packages/<name>/AGENTS.md`), without repeating this one.
 
