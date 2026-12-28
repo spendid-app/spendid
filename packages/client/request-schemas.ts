@@ -1,11 +1,4 @@
-import {
-  SCHEMA_REF_PREFIX,
-  collectReferences,
-  listResponseSchemaNames,
-  operationsOf,
-  schemasOf,
-} from "./response-schemas";
-import type { JsonObject } from "./response-schemas";
+import { SCHEMA_REF_PREFIX, listSchemaNames, operationsOf, schemasOf } from "./openapi-document";
 
 /** Suffix of the copy of a shared schema that requests use, the one the API already gives to its request schemas. */
 const REQUEST_SCHEMA_SUFFIX = "Input";
@@ -15,18 +8,6 @@ const REQUEST_PARTS = ["parameters", "requestBody"] as const;
 
 /** Reference that a request uses in place of another one, by the reference it replaces. */
 type RequestReferences = ReadonlyMap<string, string>;
-
-function listRequestSchemaNames(operations: readonly JsonObject[], schemas: JsonObject): ReadonlySet<string> {
-  const names = new Set<string>();
-
-  for (const operation of operations) {
-    for (const part of REQUEST_PARTS) {
-      collectReferences(operation[part], schemas, names);
-    }
-  }
-
-  return names;
-}
 
 /** Copies a part of the document, where the references to shared schemas become those to their request copies. */
 function withRequestReferences(value: unknown, references: RequestReferences): unknown {
@@ -47,8 +28,8 @@ function withRequestReferences(value: unknown, references: RequestReferences): u
 export function splitSharedSchemas(document: object): void {
   const schemas = schemasOf(document);
   const operations = operationsOf(document);
-  const responseNames = listResponseSchemaNames(document);
-  const requestNames = listRequestSchemaNames(operations, schemas);
+  const responseNames = listSchemaNames(document, ["responses"]);
+  const requestNames = listSchemaNames(document, REQUEST_PARTS);
   const sharedNames = [...requestNames].filter((name) => responseNames.has(name));
   const references: RequestReferences = new Map(
     sharedNames.map((name) => [`${SCHEMA_REF_PREFIX}${name}`, `${SCHEMA_REF_PREFIX}${name}${REQUEST_SCHEMA_SUFFIX}`]),

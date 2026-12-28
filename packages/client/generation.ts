@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { $ } from "@hey-api/openapi-ts";
 import type { UserConfig } from "@hey-api/openapi-ts";
+import { listSchemaNames } from "./openapi-document";
 import { splitSharedSchemas } from "./request-schemas";
-import { listResponseSchemaNames } from "./response-schemas";
 
 /** OpenAPI document exported by the server, the only input of the generation. */
 const OPENAPI_DOCUMENT_PATH = fileURLToPath(new URL("openapi.json", import.meta.url));
@@ -41,7 +41,7 @@ type OpenEnumBase = "string" | "number";
 
 type PluginConfig = NonNullable<UserConfig["plugins"]>[number];
 
-const responseSchemaNames = listResponseSchemaNames(JSON.parse(readFileSync(OPENAPI_DOCUMENT_PATH, "utf8")));
+const responseSchemaNames = listSchemaNames(JSON.parse(readFileSync(OPENAPI_DOCUMENT_PATH, "utf8")), ["responses"]);
 
 /**
  * Tells whether a schema is read from a response, where a later server may send what this client does not know.

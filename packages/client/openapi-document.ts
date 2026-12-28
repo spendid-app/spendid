@@ -2,20 +2,17 @@
 export const SCHEMA_REF_PREFIX = "#/components/schemas/";
 
 /** Object of the document, whose content is not checked. */
-export type JsonObject = Record<string, unknown>;
+type JsonObject = Record<string, unknown>;
+
+/** Part of an operation that holds schemas. */
+type OperationPart = "parameters" | "requestBody" | "responses";
 
 function isObject(value: unknown): value is JsonObject {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/**
- * Collects the names of the components that a value of the document references, and theirs in turn.
- *
- * @param value - Any part of the document.
- * @param schemas - Schemas of the components, by name.
- * @param names - Names found so far, which receives the new ones.
- */
-export function collectReferences(value: unknown, schemas: JsonObject, names: Set<string>): void {
+/** Collects the names of the components that a value of the document references, and theirs in turn. */
+function collectReferences(value: unknown, schemas: JsonObject, names: Set<string>): void {
   if (Array.isArray(value)) {
     for (const item of value) {
       collectReferences(item, schemas, names);
@@ -72,20 +69,21 @@ export function schemasOf(document: unknown): JsonObject {
 }
 
 /**
- * Lists the components that a response of an OpenAPI document holds, directly or through other components.
- *
- * A component that a request holds too, such as an export that a group import sends back, is listed.
+ * Lists the components that some parts of the operations hold, directly or through other components.
  *
  * @param document - OpenAPI document.
+ * @param parts - Parts to read in every operation, such as `responses`.
  * @returns The names of those components.
  * @throws {Error} The document has no schemas.
  */
-export function listResponseSchemaNames(document: unknown): ReadonlySet<string> {
+export function listSchemaNames(document: unknown, parts: readonly OperationPart[]): ReadonlySet<string> {
   const schemas = schemasOf(document);
   const names = new Set<string>();
 
   for (const operation of operationsOf(document)) {
-    collectReferences(operation["responses"], schemas, names);
+    for (const part of parts) {
+      collectReferences(operation[part], schemas, names);
+    }
   }
 
   return names;
