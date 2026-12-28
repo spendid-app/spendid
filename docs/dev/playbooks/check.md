@@ -16,7 +16,7 @@ Follow it before declaring a change done, and before opening or updating a PR. C
    bun run format
    ```
 
-3. Run the full check (lint, format, types, dead code, agent pointers, Dart doc comments, ADRs, translations of the site, Markdown links):
+3. Run the full check (lint, format, types, dead code, agent pointers, Dart doc comments, ADRs, translations of the site, translated texts, Markdown links):
 
    ```sh
    bun run check
@@ -58,6 +58,7 @@ A surviving mutant is listed with its line: add the missing test, or simplify th
 | Dart doc comments | `bun run check:dart-docs`    |
 | ADRs              | `bun run check:adrs`         |
 | Site translations | `bun run check:translations` |
+| Translated texts  | `bun run check:locales`      |
 | Markdown links    | `bun run check:links`        |
 | Script tests      | `bun run test:scripts`       |
 | Package tests     | `bun run test`               |

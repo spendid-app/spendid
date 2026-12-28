@@ -109,6 +109,12 @@ export const SITE_DOCS_DIRECTORY = "packages/site/docs";
 /** Languages in which every page of the site is written: the source language, then its translation. */
 export const SITE_LANGUAGES = ["en", "fr"] as const;
 
+/** Directories of the locale files that people translate, one JSON file per locale, relative to the repository root. */
+export const LOCALE_DIRECTORIES: readonly string[] = ["packages/web/src/locales", "packages/server/src/locales"];
+
+/** Locale file written by hand, in each of {@link LOCALE_DIRECTORIES}; the others are translated from it. */
+export const SOURCE_LOCALE_FILE = "en-US.json";
+
 /** Root manifest whose `version` is the version of the server and of its image. */
 export const ROOT_MANIFEST_FILE = "package.json";
 
