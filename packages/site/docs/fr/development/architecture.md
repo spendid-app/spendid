@@ -156,7 +156,7 @@ fichiers.
 | `es-toolkit`                  | Utilitaires JavaScript                                | [Site](https://es-toolkit.dev) · [npm](https://www.npmjs.com/package/es-toolkit)                                                   |
 | `emojibase-data`              | Emojis du sélecteur d'emojis                          | [GitHub](https://github.com/milesj/emojibase) · [npm](https://www.npmjs.com/package/emojibase-data)                                |
 | `country-flag-emoji-polyfill` | Emojis de drapeaux là où le système n'en a pas        | [GitHub](https://github.com/talkjs/country-flag-emoji-polyfill) · [npm](https://www.npmjs.com/package/country-flag-emoji-polyfill) |
-| `qrcode`                      | QR code d'un lien d'invitation                        | [GitHub](https://github.com/soldair/node-qrcode) · [npm](https://www.npmjs.com/package/qrcode)                                     |
+| `qrcode`                      | code QR d'un lien d'invitation                        | [GitHub](https://github.com/soldair/node-qrcode) · [npm](https://www.npmjs.com/package/qrcode)                                     |
 
 ### Clients de l'API
 

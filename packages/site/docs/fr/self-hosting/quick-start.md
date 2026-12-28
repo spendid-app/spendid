@@ -59,7 +59,7 @@ Le premier démarrage télécharge l'image. La commande se termine quand le serv
 
 ## 5. Créer votre compte
 
-Ouvrez votre adresse dans un navigateur, `http://localhost:3000` par défaut, et choisissez **No account yet? Sign up**. Votre instance fonctionne : le [guide](../guide/) explique comment créer un premier groupe.
+Ouvrez votre adresse dans un navigateur, `http://localhost:3000` par défaut, et choisissez **Pas encore de compte ? S’inscrire**. Votre instance fonctionne : le [guide](../guide/) explique comment créer un premier groupe.
 
 ::: details Le port est pris, la page ne s'ouvre pas, ou l'inscription est refusée {.help}
 

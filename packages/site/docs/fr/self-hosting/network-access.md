@@ -40,7 +40,7 @@ Attribuez à cette machine une adresse fixe dans votre routeur, sans quoi l'adre
 Cet accès a des limites :
 
 - **Les échanges passent en clair.** Quiconque est sur le réseau peut lire les mots de passe, le cookie de session et les dépenses. Réservez-le à un réseau dont les appareils sont de confiance, ou à un VPN qui chiffre les échanges, comme WireGuard. N'ouvrez jamais le port sur internet.
-- **Les navigateurs réservent certains boutons au HTTPS.** Le QR code d'une invitation ne peut être ni copié ni partagé ; son lien peut être copié.
+- **Les navigateurs réservent certains boutons au HTTPS.** Le code QR d'une invitation ne peut être ni copié ni partagé ; son lien peut être copié.
 
 ## HTTPS avec Tailscale
 
