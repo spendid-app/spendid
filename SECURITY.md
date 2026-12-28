@@ -12,7 +12,7 @@ An acknowledgment is sent as soon as possible. The fix is prepared in private, t
 
 ## Supported versions
 
-The project is still being designed: only the latest released version receives fixes.
+spendid is in beta: only the latest released version receives fixes.
 
 ## Scope
 
