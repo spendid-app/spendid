@@ -91,6 +91,8 @@ export async function readSnapshotPages(target: GroupTarget): Promise<SnapshotPa
 /**
  * Sends a batch of mutations of a group.
  *
+ * The server judges each mutation: one that it cannot accept is rejected alone, and leaves the outbox.
+ *
  * @param target - The group and the account.
  * @param batch - The mutations, in their order.
  * @returns One result per mutation, in the order of the batch.
@@ -100,6 +102,8 @@ export async function sendBatch(target: GroupTarget, batch: readonly QueuedMutat
     path: { groupId: target.groupId },
     headers: accountHeaders(target.accountId),
     body: { mutations: batch.map((mutation) => toSentMutation(mutation)) },
+    /* The generated check would refuse the whole batch for one mutation, which the server rejects alone. */
+    requestValidator: undefined,
     throwOnError: true,
   });
 
