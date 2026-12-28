@@ -1,14 +1,7 @@
 name: Web Push
 
+# By hand only while the server sends no notification: #474 brings the automatic runs back.
 on:
-  push:
-    branches: [main]
-    paths:
-      - "packages/server/src/push/**"
-      - "packages/server/tests/push/**"
-      - ".github/workflows/web-push.yml"
-  schedule:
-    - cron: "29 7 * * 1"
   workflow_dispatch:
 
 permissions:

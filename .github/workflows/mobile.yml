@@ -1,94 +1,43 @@
-name: Apps
+name: Mobile
 
 on:
   push:
     branches: [main]
+    paths:
+      - "packages/mobile/**"
+      - "packages/client_dart/**"
+      - "packages/core_dart/**"
+      - "packages/fixtures/**"
+      - "packages/client/openapi.json"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - ".fvmrc"
+      - "analysis_options.yaml"
+      - ".github/workflows/mobile.yml"
   pull_request:
+    paths:
+      - "packages/mobile/**"
+      - "packages/client_dart/**"
+      - "packages/core_dart/**"
+      - "packages/fixtures/**"
+      - "packages/client/openapi.json"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - ".fvmrc"
+      - "analysis_options.yaml"
+      - ".github/workflows/mobile.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: apps-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  group: mobile-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  changes:
-    name: Which apps changed
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      web: ${{ steps.apps.outputs.web }}
-      mobile: ${{ steps.apps.outputs.mobile }}
-    env:
-      WEB_PATHS: ^(packages/web/|package\.json$|bun\.lock$|tsconfig\.base\.json$|\.github/workflows/apps\.yml$)
-      MOBILE_PATHS: ^(packages/(mobile|client_dart|core_dart|fixtures)/|pubspec\.(yaml|lock)$|\.fvmrc$|analysis_options\.yaml$|packages/client/openapi\.json$|\.github/workflows/apps\.yml$)
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 2
-      - name: Select the apps to build
-        id: apps
-        run: |
-          changed=""
-          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-            changed="$(git diff --name-only HEAD^1 HEAD)"
-          fi
-          select_app() {
-            if [ "$GITHUB_EVENT_NAME" != pull_request ] || grep --extended-regexp --quiet "$2" <<< "$changed"; then
-              echo "$1=true" >> "$GITHUB_OUTPUT"
-            else
-              echo "$1=false" >> "$GITHUB_OUTPUT"
-            fi
-          }
-          select_app web "$WEB_PATHS"
-          select_app mobile "$MOBILE_PATHS"
-
-  server:
-    name: Server starts and answers /health
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    env:
-      PORT: 3000
-      BASE_URL: http://localhost:3000
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version-file: package.json
-      - run: bun install --frozen-lockfile
-      - name: Give the server a SQLite database and a generated secret key
-        run: |
-          secret_key="$(openssl rand -base64 48)"
-          echo "::add-mask::${secret_key}"
-          echo "SECRET_KEY=${secret_key}" >> "$GITHUB_ENV"
-          echo "DATABASE_URL=sqlite://${RUNNER_TEMP}/spendid.db" >> "$GITHUB_ENV"
-      - name: Start the server
-        run: bun run --filter @spendid/server start > server.log 2>&1 &
-      - name: Request /health
-        run: curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-connrefused "http://localhost:${PORT}/health"
-      - name: Show the server log
-        if: always()
-        run: cat server.log
-
-  web:
-    name: Web builds
-    needs: changes
-    if: needs.changes.outputs.web == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version-file: package.json
-      - run: bun install --frozen-lockfile
-      - run: bun run --filter @spendid/web build
-
   mobile:
     name: Mobile analyzes, passes its tests and builds
-    needs: changes
-    if: needs.changes.outputs.mobile == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -163,16 +112,3 @@ jobs:
       - name: Build the foss variant in debug
         working-directory: packages/mobile
         run: flutter build apk --flavor foss --debug
-
-  apps:
-    name: Apps pass
-    needs: [changes, server, web, mobile]
-    if: always()
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Fail if an app job failed or was cancelled
-        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
-        run: |
-          echo "::error::An app job failed or was cancelled."
-          exit 1

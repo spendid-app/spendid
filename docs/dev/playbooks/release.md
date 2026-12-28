@@ -44,7 +44,7 @@ Until this is done, the links to <https://docs.spendid.maelchiotti.dev> of the R
 
    Verify (playbook `docs/dev/playbooks/check.md`) and have the PR merged.
 
-3. Check that the workflows of that commit are green on `main`: the publication runs the tests of the image and of the installation pages, not the rest of the suite.
+3. Check that the workflows of that commit are green on `main`, and so is the last run on `main` of each workflow that starts only when some paths change, such as `Mobile`: the publication runs the tests of the image and of the installation pages, not the rest of the suite.
 4. Push the tag on that commit, which starts the workflow "Publish image":
 
    ```sh

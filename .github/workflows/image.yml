@@ -19,18 +19,15 @@ env:
 jobs:
   image:
     name: ${{ matrix.variant }} image builds on ${{ matrix.arch }} and the minimal compose serves an empty database
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        arch: [amd64, arm64]
+        # A pull request builds amd64 only: arm64 is built on main, at a release and by hand.
+        arch: ${{ fromJSON(github.event_name == 'pull_request' && '["amd64"]' || '["amd64", "arm64"]') }}
         variant: [default, distroless]
         include:
-          - arch: amd64
-            runner: ubuntu-24.04
-          - arch: arm64
-            runner: ubuntu-24.04-arm
           - variant: default
             target: runtime
             suffix: ""
