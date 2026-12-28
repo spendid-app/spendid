@@ -31,7 +31,7 @@ Playbooks in `docs/dev/playbooks/`: `check`, `new-endpoint`, `tests`, `i18n`, `r
 - Code quality (names, functions, comments, error handling, tests) follows the `clean-code` skill (`wondelai/skills@clean-code`).
 - Formatting width: 120 columns. In Dart, a trailing comma keeps a collection or an argument list expanded.
 - The repository's own lint rules live in `scripts/oxlint-plugin.ts`, their limits in `scripts/config.ts`.
-- In tests, `expect(...).rejects` is not awaited (its type is `void`): use `rejectionOf` (`packages/server/tests/support/rejection.ts`).
+- In tests, use `rejectionOf` (`packages/server/tests/support/rejection.ts`) to check a rejection, not `expect(...).rejects`.
 - Blank line before `return`, `if`, `for`, `switch`, `try`; log and error messages are full sentences ending with a period.
 - No hard-coded configuration value (URL, limit, label): declare it in one central place and read it from there.
 - Prefer platform APIs and libraries already in use over home-grown code (parsing, dates, escaping).

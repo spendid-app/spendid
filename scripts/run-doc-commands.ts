@@ -62,7 +62,13 @@ function runInFolder(script: string, page: string, files: readonly PageFile[]): 
       createPageFiles(folder, page, files);
     }
 
-    return Bun.spawnSync(["bash", "-c", script], { cwd: folder, stdio: ["ignore", "inherit", "inherit"] }).exitCode;
+    const { exitCode } = Bun.spawnSync(["bash", "-c", script], {
+      cwd: folder,
+      stdio: ["ignore", "inherit", "inherit"],
+    });
+
+    // No exit code means that a signal ended the script before its end.
+    return exitCode ?? 1;
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }

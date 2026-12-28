@@ -13,6 +13,11 @@ updates:
     groups:
       bun:
         update-types: [minor, patch]
+    # vue-tsc and hey-api do not work with TypeScript 7, so web and client stay on TypeScript 6: lift with #592.
+    # Dependabot cannot ignore a dependency in a single workspace, and it put 6.0.3 -> 7.1.2 in the minor and patch
+    # group: the rule also freezes the version of the root, updated by hand until then.
+    ignore:
+      - dependency-name: typescript
 
   - package-ecosystem: pub
     directory: /

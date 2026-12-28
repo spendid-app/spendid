@@ -2,7 +2,7 @@
 # the web client. Build from the repository root: docker build --file docker/Dockerfile .
 
 # Builds the web client. Its files are the same on every platform, so it is built once, on the platform of the build.
-FROM --platform=$BUILDPLATFORM oven/bun:1.4.5-slim@sha256:b780593f3e10918cbdaec3d5a08d52224b9198069a65eb47812085c2ec007643 AS web
+FROM --platform=$BUILDPLATFORM oven/bun:1.5.0-slim@sha256:87bb0c95059d336a4f0eeb75385e4035a6027e7323ac0d91587c2fa83e44123d AS web
 
 WORKDIR /app
 
@@ -11,7 +11,7 @@ RUN bun install --frozen-lockfile --ignore-scripts --filter @spendid/web
 RUN bun run --filter @spendid/web build
 
 # Installs the production dependencies of the server, copies its sources and the build of the web client.
-FROM oven/bun:1.4.5-slim@sha256:b780593f3e10918cbdaec3d5a08d52224b9198069a65eb47812085c2ec007643 AS build
+FROM oven/bun:1.5.0-slim@sha256:87bb0c95059d336a4f0eeb75385e4035a6027e7323ac0d91587c2fa83e44123d AS build
 
 WORKDIR /app
 
@@ -30,7 +30,7 @@ RUN lib="/usr/lib/$(uname -m)-linux-gnu" \
 
 # Variant built with --target runtime-distroless: the same server on a distroless base, smaller, with no shell and
 # no package manager. Runs as an unprivileged user.
-FROM oven/bun:1.4.5-distroless@sha256:3a210956422ad81cf7532e1fc1f2eb9275d6ef4c2337a9d25d530f798e80726a AS runtime-distroless
+FROM oven/bun:1.5.0-distroless@sha256:68cb4fac8a13b70a8f4921ef471fef7978959debf5b7381210665a873b354df2 AS runtime-distroless
 
 LABEL org.opencontainers.image.title="spendid" \
       org.opencontainers.image.description="Free and open source alternative to Tricount: groups, expenses, balances." \

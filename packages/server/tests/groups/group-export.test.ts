@@ -23,6 +23,11 @@ function exportClock(): number {
   return EXPORT_NOW;
 }
 
+/** Reads a CSV file as it is sent, with the byte order mark that `Response.text()` drops. */
+async function csvTextOf(response: Response): Promise<string> {
+  return new TextDecoder("utf-8", { ignoreBOM: true }).decode(await response.arrayBuffer());
+}
+
 describe.each(DATABASE_KINDS)("group exports on %s", (kind) => {
   let database: TestDatabase;
   let app: OpenAPIHono;
@@ -162,7 +167,7 @@ describe.each(DATABASE_KINDS)("group exports on %s", (kind) => {
     expect(response.headers.get("content-type")).toBe("text/csv; charset=utf-8");
     expect(response.headers.get("content-disposition")).toBe(`attachment; filename="spendid-group-${group.id}.csv"`);
     expect(response.headers.get("x-content-type-options")).toBe("nosniff");
-    expect(await response.text()).toBe(
+    expect(await csvTextOf(response)).toBe(
       [
         "﻿Date,Title,Type,Category,Description,Amount,Currency,Paid by Owner,Owed by Owner,Paid by Zoe,Owed by Zoe",
         "2026-05-01,'=1+2,Expense,'-Trips,'@SUM(A1),10.50,EUR,10.50,5.25,,5.25",
@@ -199,7 +204,7 @@ describe.each(DATABASE_KINDS)("group exports on %s", (kind) => {
     ]);
 
     expect(results.map(({ status }) => status)).toEqual(["applied", "applied", "applied"]);
-    expect(await (await requestExport(group.id, "csv")).text()).toBe(
+    expect(await csvTextOf(await requestExport(group.id, "csv"))).toBe(
       [
         "﻿Date,Title,Type,Category,Description,Amount,Currency,Paid by Eve;'=1+1,Owed by Eve;'=1+1,Paid by Owner," +
           "Owed by Owner",
@@ -213,7 +218,7 @@ describe.each(DATABASE_KINDS)("group exports on %s", (kind) => {
     const [group] = await ownerGroup(app, database.db, owner, nextId());
     const response = await requestExport(group.id, "csv");
 
-    expect(await response.text()).toBe(
+    expect(await csvTextOf(response)).toBe(
       "﻿Date,Title,Type,Category,Description,Amount,Currency,Paid by Owner,Owed by Owner\r\n",
     );
   });
