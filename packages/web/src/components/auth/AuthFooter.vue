@@ -37,6 +37,7 @@
         variant="ghost"
         :icon="appIcons.documentation"
         :to="documentationUrl(preferences.locale)"
+        data-test="documentation"
         target="_blank"
         :tooltip="t('auth.documentation')"
       />

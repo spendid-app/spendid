@@ -133,16 +133,16 @@ async function fillDate(form: Locator, date: string): Promise<void> {
   await keyboard.type(day);
 }
 
-/** Fills fields of the expense form. */
+/** Fills fields of the expense form, found by their test identifiers so that a form in any language can be filled. */
 export async function fillExpense(form: Locator, fields: ExpenseFields): Promise<void> {
   const page = form.page();
 
   if (fields.title !== undefined) {
-    await field(form, text("expenseForm.fields.title")).fill(fields.title);
+    await form.getByTestId("title").fill(fields.title);
   }
 
   if (fields.amount !== undefined) {
-    await field(form, text("expenseForm.fields.amount")).fill(fields.amount);
+    await form.getByTestId("amount").fill(fields.amount);
   }
 
   if (fields.date !== undefined) {
@@ -158,7 +158,7 @@ export async function fillExpense(form: Locator, fields: ExpenseFields): Promise
   }
 
   if (fields.description !== undefined) {
-    await field(form, text("expenseForm.fields.description")).fill(fields.description);
+    await form.getByTestId("description").fill(fields.description);
   }
 }
 

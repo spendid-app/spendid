@@ -1,5 +1,6 @@
 import { createI18n, type I18n } from "vue-i18n";
 import { APP_LOCALES, SOURCE_LOCALE, type AppLocale } from "./config/i18n";
+import { compileIcuMessage } from "./lib/icuMessage";
 import enUS from "./locales/en-US.json";
 import frFR from "./locales/fr-FR.json";
 
@@ -30,7 +31,13 @@ export type AppI18n = I18n<AppMessages, NoFormats, NoFormats, AppLocale, false>;
 export function createAppI18n(): AppI18n {
   const messages: AppMessages = { "en-US": enUS, "fr-FR": frFR };
 
-  return createI18n({ legacy: false, locale: SOURCE_LOCALE, fallbackLocale: SOURCE_LOCALE, messages });
+  return createI18n({
+    legacy: false,
+    locale: SOURCE_LOCALE,
+    fallbackLocale: SOURCE_LOCALE,
+    messages,
+    messageCompiler: compileIcuMessage,
+  });
 }
 
 /** Tells whether a string names a locale the application ships messages for. */

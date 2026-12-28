@@ -38,7 +38,7 @@
     "archivedGroups": "Archived groups",
     "noMatch": "No group matches these filters.",
     "filters": {
-      "show": "Show {count} groups | Show {count} group | Show {count} groups",
+      "show": "{count, plural, one {Show # group} other {Show # groups}}",
       "currency": "Currency",
       "balance": "Balance",
       "balances": {
@@ -57,10 +57,10 @@
     "owed": "I am owed",
     "owe": "I owe",
     "net": "Net {amount}",
-    "groupCount": "{count} group | {count} groups",
+    "groupCount": "{count, plural, one {# group} other {# groups}}",
     "totals": {
-      "owed": "Show the group where I am owed {amount} | Show the {count} groups where I am owed {amount}",
-      "owe": "Show the group where I owe {amount} | Show the {count} groups where I owe {amount}",
+      "owed": "{count, plural, one {Show the group where I am owed {amount}} other {Show the # groups where I am owed {amount}}}",
+      "owe": "{count, plural, one {Show the group where I owe {amount}} other {Show the # groups where I owe {amount}}}",
       "clear": "Show all groups"
     },
     "archive": "Archive",
@@ -82,7 +82,7 @@
     "activity": {
       "paidByOne": "{payer} paid {amount} for “{title}” on {date}",
       "paidByTwo": "{first} and {second} paid {amount} for “{title}” on {date}",
-      "paidByMore": "{first} and {count} other paid {amount} for “{title}” on {date} | {first} and {count} others paid {amount} for “{title}” on {date}",
+      "paidByMore": "{count, plural, one {{first} and # other paid {amount} for “{title}” on {date}} other {{first} and # others paid {amount} for “{title}” on {date}}}",
       "reimbursed": "{payer} reimbursed {payee} {amount} on {date}",
       "expenseAdded": "{actor} added “{title}” ({amount}) on {date}",
       "expenseEdited": "{actor} edited “{title}” ({amount}) on {date}",
@@ -130,7 +130,7 @@
       "settings": "Settings"
     },
     "more": "More",
-    "participants": "No participants | {count} participant | {count} participants",
+    "participants": "{count, plural, =0 {No participants} one {# participant} other {# participants}}",
     "invite": "Invite",
     "addExpense": "Add an expense",
     "addReimbursement": "Add a reimbursement",
@@ -149,11 +149,11 @@
       "duplicate": "{payer} paid {recipient} {amount} on {date}.",
       "duplicateUnnamed": "It was for {amount}, on {date}."
     },
-    "unsentEntities": "It concerned {entities}. | They concerned {entities}.",
+    "unsentEntities": "{count, plural, one {It concerned {entities}.} other {They concerned {entities}.}}",
     "moreEntities": "{count} more",
     "duplicate": "Someone else recorded the same reimbursement at the same time: yours was not added.",
-    "unsent": "{count} change to this group was never sent. | {count} changes to this group were never sent.",
-    "dropped": "Your later change to it was dropped too. | Your {count} later changes to it were dropped too.",
+    "unsent": "{count, plural, one {# change to this group was never sent.} other {# changes to this group were never sent.}}",
+    "dropped": "{count, plural, one {Your later change to it was dropped too.} other {Your # later changes to it were dropped too.}}",
     "gone": "This group is no longer available.",
     "goneDescription": "It was deleted, or you are no longer a member of it.",
     "unreadable": "This group cannot be read on this device.",
@@ -369,15 +369,15 @@
     "repository": "Source code on GitHub",
     "documentation": "Documentation",
     "placeholders": {
-      "email": "email{'@'}example.com",
+      "email": "email@example.com",
       "password": "************",
       "name": "Alex"
     }
   },
   "signOut": {
     "pending": "Signing out…",
-    "title": "Sign out and lose {count} change? | Sign out and lose {count} changes?",
-    "description": "It is saved on this device only: the server has not received it yet. Signing out deletes it. To keep it, stay signed in and reconnect to the server: it will then be sent. | They are saved on this device only: the server has not received them yet. Signing out deletes them. To keep them, stay signed in and reconnect to the server: they will then be sent."
+    "title": "{count, plural, one {Sign out and lose # change?} other {Sign out and lose # changes?}}",
+    "description": "{count, plural, one {It is saved on this device only: the server has not received it yet. Signing out deletes it. To keep it, stay signed in and reconnect to the server: it will then be sent.} other {They are saved on this device only: the server has not received them yet. Signing out deletes them. To keep them, stay signed in and reconnect to the server: they will then be sent.}}"
   },
   "errors": {
     "unreachable": "The server cannot be reached. Check your connection and try again.",
@@ -422,16 +422,16 @@
     },
     "changesKept": {
       "title": "Saved on this device",
-      "description": "{count} change is not sent yet. It will be sent once the server answers again. | {count} changes are not sent yet. They will be sent once the server answers again."
+      "description": "{count, plural, one {# change is not sent yet. It will be sent once the server answers again.} other {# changes are not sent yet. They will be sent once the server answers again.}}"
     },
     "changesRefused": {
-      "title": "Change not applied in “{group}” | {count} changes not applied in “{group}”",
+      "title": "{count, plural, one {Change not applied in “{group}”} other {# changes not applied in “{group}”}}",
       "description": "Open the group to see what happened to them.",
       "open": "Open the group"
     },
     "changesLost": {
-      "title": "Change lost | Changes lost",
-      "description": "{count} change to “{group}” was never sent: this group is no longer available. | {count} changes to “{group}” were never sent: this group is no longer available."
+      "title": "{count, plural, one {Change lost} other {Changes lost}}",
+      "description": "{count, plural, one {# change to “{group}” was never sent: this group is no longer available.} other {# changes to “{group}” were never sent: this group is no longer available.}}"
     },
     "expenseHidden": {
       "title": "The expense is saved, but the filters hide it",
@@ -457,7 +457,7 @@
       "amounts": "Split by amounts",
       "percentages": "Split by percentages"
     },
-    "weight": "{count} share | {count} share | {count} shares",
+    "weight": "{count, plural, =0 {# share} one {# share} other {# shares}}",
     "addedBy": "Added by {name} on {date}",
     "addedOn": "Added on {date}",
     "editedBy": "Edited by {name} on {date}",
@@ -679,9 +679,9 @@
     "search": "Search the expenses",
     "searchPlaceholder": "Search an expense",
     "noMatch": "No expense matches these filters.",
-    "count": "{count} expense | {count} expenses",
+    "count": "{count, plural, one {# expense} other {# expenses}}",
     "filters": {
-      "show": "Show {count} expenses | Show {count} expense | Show {count} expenses",
+      "show": "{count, plural, one {Show # expense} other {Show # expenses}}",
       "category": "Category",
       "participant": "Participant",
       "period": "Period",
@@ -727,14 +727,14 @@
     "categories": "Categories",
     "newCategory": "Name of the new category",
     "categoryPlaceholder": "Category",
-    "categoryExpenses": "No expenses | {count} expense | {count} expenses",
+    "categoryExpenses": "{count, plural, =0 {No expenses} one {# expense} other {# expenses}}",
     "categoryIcon": "Icon of the category",
     "addCategory": "Add",
     "editCategory": "Edit {name}",
     "renameCategory": "Name of the category {name}",
     "deleteCategory": "Delete {name}",
     "deleteCategoryTitle": "Delete “{name}”?",
-    "deleteCategoryDescription": "It has no expenses. | Its expense stays in the group, without a category. | Its {count} expenses stay in the group, without a category.",
+    "deleteCategoryDescription": "{count, plural, =0 {It has no expenses.} one {Its expense stays in the group, without a category.} other {Its # expenses stay in the group, without a category.}}",
     "categoriesFull": "A group has at most {max} categories.",
     "actions": "Actions",
     "offline": "Not available offline.",
