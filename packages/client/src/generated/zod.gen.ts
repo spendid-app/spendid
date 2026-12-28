@@ -4,16 +4,6 @@ import * as z from 'zod';
 
 export const zCurrencyCode = z.string().regex(/^[A-Z]{3}$/);
 
-export const zGroupUpdateMutation = z.object({
-    type: z.enum(['group.update']),
-    mutationId: z.uuid(),
-    baseRev: z.int().gte(1),
-    title: z.string().min(1).max(80).optional(),
-    description: z.string().min(1).max(1024).nullish(),
-    icon: z.string().min(1).max(32).nullish(),
-    currencyCode: zCurrencyCode.optional()
-});
-
 export const zParticipantUpsertMutation = z.object({
     type: z.enum(['participant.upsert']),
     mutationId: z.uuid(),
@@ -56,56 +46,12 @@ export const zPayer = z.object({
 
 export const zMinorUnits = z.int();
 
-export const zShareInput = z.object({
-    participantId: z.uuid(),
-    weight: z.int().gte(1).lte(1000).optional(),
-    basisPoints: z.int().gte(1).lte(10000).optional(),
-    amountMinor: zMinorUnits.optional()
-});
-
-export const zExpenseInput = z.object({
-    type: z.enum(['expense', 'reimbursement']),
-    title: z.string().min(1).max(128),
-    description: z.string().min(1).max(1024).nullish().default(null),
-    date: z.iso.date(),
-    amountMinor: zPositiveMinorUnits,
-    currencyCode: zCurrencyCode,
-    splitMethod: z.enum([
-        'even',
-        'shares',
-        'amounts',
-        'percentages'
-    ]),
-    categoryId: z.uuid().nullish().default(null),
-    payers: z.array(zPayer).min(1),
-    shares: z.array(zShareInput).min(1)
-});
-
-export const zExpenseUpsertMutation = z.object({
-    type: z.enum(['expense.upsert']),
-    mutationId: z.uuid(),
-    entityId: z.uuid(),
-    baseRev: z.int().gte(1).nullish(),
-    baseSeq: z.int().gte(0).optional(),
-    expense: zExpenseInput
-});
-
 export const zExpenseDeleteMutation = z.object({
     type: z.enum(['expense.delete']),
     mutationId: z.uuid(),
     entityId: z.uuid(),
     baseRev: z.int().gte(1)
 });
-
-export const zMutation = z.discriminatedUnion('type', [
-    zGroupUpdateMutation.extend({ type: z.literal('group.update') }),
-    zParticipantUpsertMutation.extend({ type: z.literal('participant.upsert') }),
-    zParticipantDeleteMutation.extend({ type: z.literal('participant.delete') }),
-    zCategoryUpsertMutation.extend({ type: z.literal('category.upsert') }),
-    zCategoryDeleteMutation.extend({ type: z.literal('category.delete') }),
-    zExpenseUpsertMutation.extend({ type: z.literal('expense.upsert') }),
-    zExpenseDeleteMutation.extend({ type: z.literal('expense.delete') })
-]);
 
 /**
  * Stable business code. HTTP errors (ErrorBody), with their HTTP status: name_taken (409), limit_reached (409), participant_taken (409), already_member (409), ownership_transfer_required (409), group_deleted (410), account_mismatch (412), client_too_old (426), invalid_request (400), unauthenticated (401), forbidden (403), origin_not_allowed (403), not_found (404), payload_too_large (413), rate_limited (429), internal_error (500). Mutation results (MutationResult), with their status: name_taken (rejected), invalid_reference (rejected), possible_duplicate (conflict), limit_reached (rejected), currency_mismatch (rejected), currency_locked (rejected), participant_in_use (rejected), invalid_mutation (rejected).
@@ -308,24 +254,6 @@ export const zGroupPage = z.object({
 export const zGroupCreateParticipant = z.object({
     id: z.uuid(),
     name: z.string().min(1).max(60)
-});
-
-export const zGroupCreate = z.object({
-    id: z.uuid(),
-    title: z.string().min(1).max(80),
-    description: z.string().min(1).max(1024).nullish().default(null),
-    icon: z.string().min(1).max(32).nullish().default(null),
-    currencyCode: zCurrencyCode,
-    participants: z.array(zGroupCreateParticipant).max(1000),
-    participantId: z.uuid().optional(),
-    withoutParticipant: z.boolean().optional()
-});
-
-export const zGroupImport = z.object({
-    export: zGroupExport,
-    participantId: z.uuid().optional(),
-    newParticipantName: z.string().min(1).max(60).optional(),
-    withoutParticipant: z.boolean().optional()
 });
 
 export const zInvitationToken = z.object({
@@ -731,6 +659,145 @@ export const zAuthSession = z.object({
 
 export const zSessionRevocation = z.object({
     token: z.string()
+});
+
+export const zCurrencyCodeInput = z.string().regex(/^[A-Z]{3}$/);
+
+export const zGroupUpdateMutation = z.object({
+    type: z.enum(['group.update']),
+    mutationId: z.uuid(),
+    baseRev: z.int().gte(1),
+    title: z.string().min(1).max(80).optional(),
+    description: z.string().min(1).max(1024).nullish(),
+    icon: z.string().min(1).max(32).nullish(),
+    currencyCode: zCurrencyCodeInput.optional()
+});
+
+export const zGroupCreate = z.object({
+    id: z.uuid(),
+    title: z.string().min(1).max(80),
+    description: z.string().min(1).max(1024).nullish().default(null),
+    icon: z.string().min(1).max(32).nullish().default(null),
+    currencyCode: zCurrencyCodeInput,
+    participants: z.array(zGroupCreateParticipant).max(1000),
+    participantId: z.uuid().optional(),
+    withoutParticipant: z.boolean().optional()
+});
+
+export const zExportedGroupInput = z.object({
+    title: z.string().min(1).max(80),
+    description: z.string().min(1).max(1024).nullable(),
+    icon: z.string().min(1).max(32).nullable(),
+    currencyCode: zCurrencyCodeInput
+});
+
+export const zExportedParticipantInput = z.object({
+    id: z.uuid(),
+    name: z.string().min(1).max(60),
+    archived: z.boolean()
+});
+
+export const zExportedCategoryInput = z.object({
+    id: z.uuid(),
+    name: z.string().min(1).max(40),
+    icon: z.string().min(1).max(32),
+    position: z.int().gte(0).lte(2147483647)
+});
+
+export const zPositiveMinorUnitsInput = z.int().gte(1).lte(1000000000000);
+
+export const zPayerInput = z.object({
+    participantId: z.uuid(),
+    amountMinor: zPositiveMinorUnitsInput
+});
+
+export const zMinorUnitsInput = z.int().gte(0).lte(1000000000000);
+
+export const zShareInput = z.object({
+    participantId: z.uuid(),
+    weight: z.int().gte(1).lte(1000).optional(),
+    basisPoints: z.int().gte(1).lte(10000).optional(),
+    amountMinor: zMinorUnitsInput.optional()
+});
+
+export const zExpenseInput = z.object({
+    type: z.enum(['expense', 'reimbursement']),
+    title: z.string().min(1).max(128),
+    description: z.string().min(1).max(1024).nullish().default(null),
+    date: z.iso.date(),
+    amountMinor: zPositiveMinorUnitsInput,
+    currencyCode: zCurrencyCodeInput,
+    splitMethod: z.enum([
+        'even',
+        'shares',
+        'amounts',
+        'percentages'
+    ]),
+    categoryId: z.uuid().nullish().default(null),
+    payers: z.array(zPayerInput).min(1),
+    shares: z.array(zShareInput).min(1)
+});
+
+export const zExpenseUpsertMutation = z.object({
+    type: z.enum(['expense.upsert']),
+    mutationId: z.uuid(),
+    entityId: z.uuid(),
+    baseRev: z.int().gte(1).nullish(),
+    baseSeq: z.int().gte(0).optional(),
+    expense: zExpenseInput
+});
+
+export const zMutation = z.discriminatedUnion('type', [
+    zGroupUpdateMutation.extend({ type: z.literal('group.update') }),
+    zParticipantUpsertMutation.extend({ type: z.literal('participant.upsert') }),
+    zParticipantDeleteMutation.extend({ type: z.literal('participant.delete') }),
+    zCategoryUpsertMutation.extend({ type: z.literal('category.upsert') }),
+    zCategoryDeleteMutation.extend({ type: z.literal('category.delete') }),
+    zExpenseUpsertMutation.extend({ type: z.literal('expense.upsert') }),
+    zExpenseDeleteMutation.extend({ type: z.literal('expense.delete') })
+]);
+
+export const zExportedShareInput = z.object({
+    participantId: z.uuid(),
+    shareMinor: zMinorUnitsInput,
+    weight: z.int().gte(1).lte(1000).optional(),
+    basisPoints: z.int().gte(1).lte(10000).optional(),
+    inputAmountMinor: zMinorUnitsInput.optional()
+});
+
+export const zExportedExpenseInput = z.object({
+    id: z.uuid(),
+    type: z.enum(['expense', 'reimbursement']),
+    title: z.string().min(1).max(128),
+    description: z.string().min(1).max(1024).nullable(),
+    date: z.iso.date(),
+    amountMinor: zPositiveMinorUnitsInput,
+    splitMethod: z.enum([
+        'even',
+        'shares',
+        'amounts',
+        'percentages'
+    ]),
+    categoryId: z.uuid().nullable(),
+    payers: z.array(zPayerInput).min(1).max(1000),
+    shares: z.array(zExportedShareInput).min(1).max(1000)
+});
+
+export const zGroupExportInput = z.object({
+    format: z.enum(['spendid.group']),
+    version: z.literal(1),
+    exportedAt: z.iso.datetime(),
+    group: zExportedGroupInput,
+    participants: z.array(zExportedParticipantInput).max(1000),
+    categories: z.array(zExportedCategoryInput),
+    expenses: z.array(zExportedExpenseInput).max(1000000)
+});
+
+export const zGroupImport = z.object({
+    export: zGroupExportInput,
+    participantId: z.uuid().optional(),
+    newParticipantName: z.string().min(1).max(60).optional(),
+    withoutParticipant: z.boolean().optional()
 });
 
 /**

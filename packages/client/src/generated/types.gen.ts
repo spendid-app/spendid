@@ -27,7 +27,7 @@ export type GroupUpdateMutation = {
     title?: string;
     description?: string | null;
     icon?: string | null;
-    currencyCode?: CurrencyCode;
+    currencyCode?: CurrencyCodeInput;
 };
 
 export type CurrencyCode = string;
@@ -79,11 +79,11 @@ export type ExpenseInput = {
     title: string;
     description?: string | null;
     date: string;
-    amountMinor: PositiveMinorUnits;
-    currencyCode: CurrencyCode;
+    amountMinor: PositiveMinorUnitsInput;
+    currencyCode: CurrencyCodeInput;
     splitMethod: 'even' | 'shares' | 'amounts' | 'percentages';
     categoryId?: string | null;
-    payers: Array<Payer>;
+    payers: Array<PayerInput>;
     shares: Array<ShareInput>;
 };
 
@@ -98,7 +98,7 @@ export type ShareInput = {
     participantId: string;
     weight?: number;
     basisPoints?: number;
-    amountMinor?: MinorUnits;
+    amountMinor?: MinorUnitsInput;
 };
 
 export type MinorUnits = number;
@@ -280,7 +280,7 @@ export type GroupCreate = {
     title: string;
     description?: string | null;
     icon?: string | null;
-    currencyCode: CurrencyCode;
+    currencyCode: CurrencyCodeInput;
     participants: Array<GroupCreateParticipant>;
     participantId?: string;
     withoutParticipant?: boolean;
@@ -292,7 +292,7 @@ export type GroupCreateParticipant = {
 };
 
 export type GroupImport = {
-    export: GroupExport;
+    export: GroupExportInput;
     participantId?: string;
     newParticipantName?: string;
     withoutParticipant?: boolean;
@@ -653,6 +653,68 @@ export type SessionRevocation = {
      */
     token: string;
 };
+
+export type CurrencyCodeInput = string;
+
+export type GroupExportInput = {
+    format: 'spendid.group';
+    version: 1;
+    exportedAt: string;
+    group: ExportedGroupInput;
+    participants: Array<ExportedParticipantInput>;
+    categories: Array<ExportedCategoryInput>;
+    expenses: Array<ExportedExpenseInput>;
+};
+
+export type ExportedGroupInput = {
+    title: string;
+    description: string | null;
+    icon: string | null;
+    currencyCode: CurrencyCodeInput;
+};
+
+export type ExportedParticipantInput = {
+    id: string;
+    name: string;
+    archived: boolean;
+};
+
+export type ExportedCategoryInput = {
+    id: string;
+    name: string;
+    icon: string;
+    position: number;
+};
+
+export type ExportedExpenseInput = {
+    id: string;
+    type: 'expense' | 'reimbursement';
+    title: string;
+    description: string | null;
+    date: string;
+    amountMinor: PositiveMinorUnitsInput;
+    splitMethod: 'even' | 'shares' | 'amounts' | 'percentages';
+    categoryId: string | null;
+    payers: Array<PayerInput>;
+    shares: Array<ExportedShareInput>;
+};
+
+export type PositiveMinorUnitsInput = number;
+
+export type PayerInput = {
+    participantId: string;
+    amountMinor: PositiveMinorUnitsInput;
+};
+
+export type ExportedShareInput = {
+    participantId: string;
+    shareMinor: MinorUnitsInput;
+    weight?: number;
+    basisPoints?: number;
+    inputAmountMinor?: MinorUnitsInput;
+};
+
+export type MinorUnitsInput = number;
 
 export type DeleteAccountData = {
     body?: never;

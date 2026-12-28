@@ -1,7 +1,9 @@
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { $ } from "@hey-api/openapi-ts";
 import type { UserConfig } from "@hey-api/openapi-ts";
-import { readResponseSchemaNames } from "./response-schemas";
+import { listSchemaNames } from "./openapi-document";
+import { splitSharedSchemas } from "./request-schemas";
 
 /** OpenAPI document exported by the server, the only input of the generation. */
 const OPENAPI_DOCUMENT_PATH = fileURLToPath(new URL("openapi.json", import.meta.url));
@@ -39,7 +41,7 @@ type OpenEnumBase = "string" | "number";
 
 type PluginConfig = NonNullable<UserConfig["plugins"]>[number];
 
-const responseSchemaNames = readResponseSchemaNames(OPENAPI_DOCUMENT_PATH);
+const responseSchemaNames = listSchemaNames(JSON.parse(readFileSync(OPENAPI_DOCUMENT_PATH, "utf8")), ["responses"]);
 
 /**
  * Tells whether a schema is read from a response, where a later server may send what this client does not know.
@@ -115,7 +117,8 @@ function typesPlugin(): PluginConfig {
  * Builds the plugin of the zod schemas, which read a response as openly as the types say.
  *
  * The enums of a response admit any value of their type, and its lengths, ranges and numbers of items are left
- * unchecked, so that a later server never makes this client fail to read it. Requests keep every check.
+ * unchecked, so that a later server never makes this client fail to read it. Requests keep every check, through their
+ * own copy of the schemas that a response holds too.
  */
 function zodPlugin(): PluginConfig {
   return {
@@ -170,6 +173,7 @@ export function generationConfig(outputPath: string): UserConfig {
     input: OPENAPI_DOCUMENT_PATH,
     output: outputPath,
     logs: { level: "silent" },
+    parser: { patch: { input: splitSharedSchemas } },
     plugins: [
       "@hey-api/client-ofetch",
       typesPlugin(),
