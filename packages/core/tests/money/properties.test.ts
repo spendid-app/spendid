@@ -10,8 +10,8 @@ const money = fc
   .map(([value, currency]) => fromMinorUnits(value, currency));
 
 describe("money properties", () => {
-  test("parse(format(x)) = x for every currency", () => {
-    fc.assert(
+  test("parse(format(x)) = x for every currency", async () => {
+    await fc.assert(
       fc.property(money, (a) => {
         expect(parseMoney(formatMoney(a), a.currency)).toEqual(a);
       }),

@@ -172,13 +172,13 @@ function expectedFirst(parties: readonly ParticipantBalance[]): ParticipantBalan
 }
 
 describe("balance properties", () => {
-  test("the balances sum to zero", () => {
-    fc.assert(
+  test("the balances sum to zero", async () => {
+    await fc.assert(
       fc.property(group, (base) => {
         expect(sumOf(balancesOf(base))).toBe(0n);
       }),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(largeGroup, (base) => {
         const balances = balancesOf(base);
 
@@ -189,8 +189,8 @@ describe("balance properties", () => {
     );
   });
 
-  test("each balance is what the participant paid minus what they owe", () => {
-    fc.assert(
+  test("each balance is what the participant paid minus what they owe", async () => {
+    await fc.assert(
       fc.property(fc.oneof(group, largeGroup), (base) => {
         const balances = balancesOf(base);
 
@@ -202,8 +202,8 @@ describe("balance properties", () => {
     );
   });
 
-  test("the result is the same whatever the order of the expenses, payers and shares", () => {
-    fc.assert(
+  test("the result is the same whatever the order of the expenses, payers and shares", async () => {
+    await fc.assert(
       fc.property(
         group.chain((base) => shuffled(base).map((other) => [base, other] as const)),
         ([base, other]) => {
@@ -224,8 +224,8 @@ describe("settlement properties", () => {
     { arbitrary: settledList, weight: 1 },
   );
 
-  test("applying the plan sets every balance to zero", () => {
-    fc.assert(
+  test("applying the plan sets every balance to zero", async () => {
+    await fc.assert(
       fc.property(anyBalances, (balances) => {
         const left = settle(balances, computeSettlementPlan(balances));
 
@@ -234,16 +234,16 @@ describe("settlement properties", () => {
     );
   });
 
-  test("the plan has at most n - 1 transfers for n non-zero balances", () => {
-    fc.assert(
+  test("the plan has at most n - 1 transfers for n non-zero balances", async () => {
+    await fc.assert(
       fc.property(anyBalances, (balances) => {
         expect(computeSettlementPlan(balances).length).toBeLessThanOrEqual(Math.max(nonZeroCount(balances) - 1, 0));
       }),
     );
   });
 
-  test("every transfer goes from a debtor to a creditor, for a positive amount", () => {
-    fc.assert(
+  test("every transfer goes from a debtor to a creditor, for a positive amount", async () => {
+    await fc.assert(
       fc.property(anyBalances, (balances) => {
         const start = new Map(balances.map(({ participantId, amount }) => [participantId, amount]));
 
@@ -257,8 +257,8 @@ describe("settlement properties", () => {
     );
   });
 
-  test("the plan is the same whatever the order of the balances", () => {
-    fc.assert(
+  test("the plan is the same whatever the order of the balances", async () => {
+    await fc.assert(
       fc.property(
         balanceList.chain((balances) => permutation(balances).map((other) => [balances, other] as const)),
         ([balances, other]) => {
@@ -268,16 +268,16 @@ describe("settlement properties", () => {
     );
   });
 
-  test("identical inputs give identical plans", () => {
-    fc.assert(
+  test("identical inputs give identical plans", async () => {
+    await fc.assert(
       fc.property(anyBalances, (balances) => {
         expect(computeSettlementPlan(balances.map((entry) => ({ ...entry })))).toEqual(computeSettlementPlan(balances));
       }),
     );
   });
 
-  test("each transfer pairs the largest creditor and debtor left, ties to the smallest identifier", () => {
-    fc.assert(
+  test("each transfer pairs the largest creditor and debtor left, ties to the smallest identifier", async () => {
+    await fc.assert(
       fc.property(anyBalances, (balances) => {
         let left = settle(balances, []);
 
@@ -302,8 +302,8 @@ describe("settlement properties", () => {
     );
   });
 
-  test("the transfer amounts never increase", () => {
-    fc.assert(
+  test("the transfer amounts never increase", async () => {
+    await fc.assert(
       fc.property(anyBalances, (balances) => {
         const amounts = computeSettlementPlan(balances).map(({ amount }) => amount);
 
