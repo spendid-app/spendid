@@ -23,10 +23,7 @@ A free, open-source and self-hostable alternative to Tricount.
 
 </div>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/group-dark.webp">
-  <img src="docs/images/readme/group-light.webp" alt="A group on a wide screen: its expenses, the balance of each participant and the reimbursements to make.">
-</picture>
+<img src="docs/images/readme/group.webp" alt="A group on a wide screen, half in the light theme and half in the dark one: its expenses, the balance of each participant and the reimbursements to make.">
 
 ## What it does
 
