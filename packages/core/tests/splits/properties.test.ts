@@ -100,16 +100,16 @@ function shareById(shares: readonly ParticipantShare[]): Map<string, bigint> {
 }
 
 describe("split properties", () => {
-  test("the shares sum to the total (rounded methods)", () => {
-    fc.assert(
+  test("the shares sum to the total (rounded methods)", async () => {
+    await fc.assert(
       fc.property(weightedSplit, (split) => {
         expect(sumOf(sharesOf(split))).toBe(BigInt(split.total));
       }),
     );
   });
 
-  test("the shares sum to the total (amounts)", () => {
-    fc.assert(
+  test("the shares sum to the total (amounts)", async () => {
+    await fc.assert(
       fc.property(amountsSplit, (split) => {
         const inputs = split.ids.map((participantId, index) => ({
           participantId,
@@ -121,8 +121,8 @@ describe("split properties", () => {
     );
   });
 
-  test("each share is within one minor unit of the exact rational share", () => {
-    fc.assert(
+  test("each share is within one minor unit of the exact rational share", async () => {
+    await fc.assert(
       fc.property(weightedSplit, (split) => {
         const weightSum = split.weights.reduce((sum, weight) => sum + BigInt(weight), 0n);
         const shares = shareById(sharesOf(split));
@@ -138,8 +138,8 @@ describe("split properties", () => {
     );
   });
 
-  test("permuting the inputs gives the same result", () => {
-    fc.assert(
+  test("permuting the inputs gives the same result", async () => {
+    await fc.assert(
       fc.property(
         weightedSplit.chain((split) =>
           fc
@@ -162,16 +162,16 @@ describe("split properties", () => {
     );
   });
 
-  test("identical inputs give identical results", () => {
-    fc.assert(
+  test("identical inputs give identical results", async () => {
+    await fc.assert(
       fc.property(weightedSplit, (split) => {
         expect(sharesOf(split)).toEqual(sharesOf({ ...split, ids: [...split.ids] }));
       }),
     );
   });
 
-  test("returns one share per participant, sorted by identifier", () => {
-    fc.assert(
+  test("returns one share per participant, sorted by identifier", async () => {
+    await fc.assert(
       fc.property(weightedSplit, (split) => {
         const returned = sharesOf(split).map(({ participantId }) => participantId);
 
@@ -180,8 +180,8 @@ describe("split properties", () => {
     );
   });
 
-  test("a larger weight never gets a smaller share", () => {
-    fc.assert(
+  test("a larger weight never gets a smaller share", async () => {
+    await fc.assert(
       fc.property(weightedSplit, (split) => {
         const shares = shareById(sharesOf(split));
 
@@ -196,8 +196,8 @@ describe("split properties", () => {
     );
   });
 
-  test("on equal weights, the smaller identifier never gets less, and at most one unit more", () => {
-    fc.assert(
+  test("on equal weights, the smaller identifier never gets less, and at most one unit more", async () => {
+    await fc.assert(
       fc.property(weightedSplit, (split) => {
         const shares = shareById(sharesOf(split));
 
@@ -214,8 +214,8 @@ describe("split properties", () => {
     );
   });
 
-  test("the extra units go to the largest remainders, then to the smallest identifiers", () => {
-    fc.assert(
+  test("the extra units go to the largest remainders, then to the smallest identifiers", async () => {
+    await fc.assert(
       fc.property(weightedSplit, (split) => {
         const weightSum = split.weights.reduce((sum, weight) => sum + BigInt(weight), 0n);
         const shares = shareById(sharesOf(split));
