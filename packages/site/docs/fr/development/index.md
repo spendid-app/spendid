@@ -7,7 +7,7 @@ spendid est un monorepo : des workspaces Bun pour les paquets TypeScript (`packa
 | Outil               | Pour                                                                            |
 | ------------------- | ------------------------------------------------------------------------------- |
 | Bun 1.4.5           | tout le TypeScript (version dans le `packageManager` de `package.json`)         |
-| Docker              | le PostgreSQL de test, l'image du serveur et le test de fumée des reverse proxy |
+| Docker              | le PostgreSQL de test, l’image du serveur et le test de fumée des reverse proxy |
 | Flutter via FVM     | les paquets Dart seulement (version dans `.fvmrc`)                              |
 | Linux, macOS ou WSL | les tests de mutation de `core` seulement                                       |
 
@@ -30,7 +30,7 @@ bun run check
 
 ## Tester
 
-Les tests du serveur tournent sur SQLite et sur PostgreSQL. Démarrez d'abord le PostgreSQL de test :
+Les tests du serveur tournent sur SQLite et sur PostgreSQL. Démarrez d’abord le PostgreSQL de test :
 
 ```sh
 bun run db:test:up
@@ -39,14 +39,14 @@ bun run test
 bun run db:test:down
 ```
 
-- `bun run db:test:up` démarre PostgreSQL 19 sur le port 5433 avec Docker et attend qu'il réponde ; il tourne jusqu'à `bun run db:test:down`, qui efface aussi ses données. Chaque fichier de test y crée sa propre base, donc plusieurs exécutions peuvent le partager.
+- `bun run db:test:up` démarre PostgreSQL 19 sur le port 5433 avec Docker et attend qu’il réponde ; il tourne jusqu’à `bun run db:test:down`, qui efface aussi ses données. Chaque fichier de test y crée sa propre base, donc plusieurs exécutions peuvent le partager.
 - Pour utiliser un autre serveur, définissez `TEST_DATABASE_URL` (`postgres://user:password@host:port/<nom>_test`, avec un utilisateur autorisé à créer des bases).
 - `bun run test:scripts` teste les scripts et les règles de lint du dépôt ; `bun run test` lance le script `test` de chaque paquet.
 - `bun run mutation` lance les tests de mutation de `core` (environ deux minutes, chaque mutant doit être tué). Lancez-le après une modification de `core`, `shared` ou `fixtures`.
 
 ## Docker
 
-[Construire l'image](./build-image) explique comment construire l'image du serveur et la démarrer.
+[Construire l’image](./build-image) explique comment construire l’image du serveur et la démarrer.
 
 `bun run smoke:sse-proxy` (environ deux minutes) fait passer le flux temps réel par Caddy, nginx et Traefik, le coupe et vérifie que les clients reprennent, avec les configurations du [guide des reverse proxy](../self-hosting/reverse-proxy).
 
@@ -62,6 +62,6 @@ bun run db:test:down
 | `core_dart`, `client_dart` | dans le dossier du paquet : `fvm dart test`, `fvm flutter analyze`, `fvm dart format --set-exit-if-changed .`                                                 |
 | `mobile`                   | dans `packages/mobile` : `fvm flutter test`, `fvm flutter analyze`, `fvm dart format --set-exit-if-changed .`                                                 |
 
-Le serveur de développement de `web` (port 5173) transmet `/v1` et `/auth` au serveur sur `http://localhost:3000`, ou à celui que nomme `SPENDID_API_URL` : la page et l'API partagent ainsi une origine, et le cookie de session circule. Le serveur n'accepte les écritures de cette page que si `WEB_URLS` liste `http://localhost:5173`, comme le fait `packages/server/.env.example`.
+Le serveur de développement de `web` (port 5173) transmet `/v1` et `/auth` au serveur sur `http://localhost:3000`, ou à celui que nomme `SPENDID_API_URL` : la page et l’API partagent ainsi une origine, et le cookie de session circule. Le serveur n’accepte les écritures de cette page que si `WEB_URLS` liste `http://localhost:5173`, comme le fait `packages/server/.env.example`.
 
 Chaque paquet qui a ses propres règles a un `AGENTS.md` à côté de son `package.json` ou de son `pubspec.yaml`.

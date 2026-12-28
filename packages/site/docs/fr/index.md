@@ -22,7 +22,7 @@ hero:
 features:
   - icon: lucide:users
     title: Groupes et invitations
-    details: Un groupe par voyage, colocation ou événement. Invitez les autres avec un lien ou un code QR ; ceux qui n'ont pas de compte y participent aussi.
+    details: Un groupe par voyage, colocation ou événement. Invitez les autres avec un lien ou un code QR ; ceux qui n’ont pas de compte y participent aussi.
   - icon: lucide:receipt-text
     title: Dépenses et répartitions
     details: Répartissez à parts égales, par parts, montants ou pourcentages, avec un ou plusieurs payeurs. Les changements faits sans réseau partent à son retour.

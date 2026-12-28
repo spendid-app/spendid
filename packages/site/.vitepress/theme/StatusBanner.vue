@@ -7,7 +7,7 @@
 
   /** Texts of the other locales, by their key in the configuration of the site. */
   const TRANSLATIONS: Record<string, string> = {
-    fr: "spendid est en bêta. Ne l'exposez pas sur internet sans protection. Avec de vraies données, les sauvegardes automatiques sont recommandées.",
+    fr: "spendid est en bêta. Ne l’exposez pas sur internet sans protection. Avec de vraies données, les sauvegardes automatiques sont recommandées.",
   };
 
   const { localeIndex } = useData();
