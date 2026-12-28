@@ -65,7 +65,7 @@ curl --fail http://localhost:3000/ready
 
 ## 5. Créer votre compte
 
-Ouvrez votre adresse dans un navigateur et choisissez **No account yet? Sign up**. Suivez ensuite [la fin du démarrage rapide](./quick-start#ensuite).
+Ouvrez votre adresse dans un navigateur et choisissez **Pas encore de compte ? S’inscrire**. Suivez ensuite [la fin du démarrage rapide](./quick-start#ensuite).
 
 `docker compose down` arrête les deux conteneurs et garde leurs données.
 
