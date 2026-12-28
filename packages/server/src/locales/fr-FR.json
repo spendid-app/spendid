@@ -1,12 +1,12 @@
 {
   "emails": {
     "verification": {
-      "subject": "Confirmez votre adresse email pour spendid",
-      "body": "Bonjour,\n\nPour finir de créer votre compte spendid, confirmez votre adresse email en ouvrant ce lien :\n\n{url}\n\nSi vous n'avez pas créé de compte spendid, vous pouvez ignorer cet email."
+      "subject": "Confirmez votre adresse e-mail pour spendid",
+      "body": "Bonjour,\n\nPour finir de créer votre compte spendid, confirmez votre adresse e-mail en ouvrant ce lien :\n\n{url}\n\nSi vous n’avez pas créé de compte spendid, vous pouvez ignorer cet e-mail."
     },
     "passwordReset": {
-      "subject": "Réinitialiser votre mot de passe spendid",
-      "body": "Bonjour,\n\nPour choisir un nouveau mot de passe pour votre compte spendid, ouvrez ce lien :\n\n{url}\n\nModifier votre mot de passe déconnecte tous les autres appareils. Si vous n'avez pas demandé à réinitialiser votre mot de passe, vous pouvez ignorer cet email : votre mot de passe ne change pas."
+      "subject": "Réinitialisez votre mot de passe spendid",
+      "body": "Bonjour,\n\nPour choisir un nouveau mot de passe pour votre compte spendid, ouvrez ce lien :\n\n{url}\n\nModifier votre mot de passe déconnecte tous les autres appareils. Si vous n’avez pas demandé à réinitialiser votre mot de passe, vous pouvez ignorer cet e-mail : votre mot de passe ne change pas."
     }
   },
   "categories": {
@@ -15,7 +15,7 @@
     "housing": "Logement",
     "transport": "Transport",
     "travel": "Voyage",
-    "leisure": "Loisir",
+    "leisure": "Loisirs",
     "health": "Santé",
     "gifts": "Cadeaux",
     "bills": "Factures",
