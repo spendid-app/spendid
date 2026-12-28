@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readdirSync } from "node:fs";
 import { basename, join } from "node:path";
 import enUS from "../../src/locales/en-US.json";
+import frFR from "../../src/locales/fr-FR.json";
 import { SERVER_LOCALES, SOURCE_LOCALE, translate } from "../../src/utils/i18n";
 
 const PARAMETERS = { name: "Alice", url: "https://spendid.example.com/auth/verify-email?token=abc" };
@@ -15,6 +16,13 @@ test("every locale file of the server is loaded", () => {
 describe("translate", () => {
   test("reads an English text by its dotted key", () => {
     expect(translate(SOURCE_LOCALE, "emails.verification.subject")).toBe(enUS.emails.verification.subject);
+  });
+
+  test("gives a French reader the French text", () => {
+    const subject = translate("fr-FR", "emails.verification.subject");
+
+    expect(subject).toBe(frFR.emails.verification.subject);
+    expect(subject).not.toBe(enUS.emails.verification.subject);
   });
 
   test("fills the placeholders with their values", () => {
