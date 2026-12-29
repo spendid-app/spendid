@@ -110,7 +110,7 @@ Chaque appareil d’un compte garde un flux d’événements, qui le prévient q
 
 Le serveur réencode chaque image envoyée, photo de reçu ou photo de profil, avant de la stocker, et décoder la plus grande image acceptée prend plus d’une centaine de Mio. Il réencode au plus `IMAGE_ENCODES` images à la fois, et les autres envois attendent leur tour : abaissez-la à 1 sur un serveur qui a peu de mémoire, augmentez-la sur un serveur qui a de la mémoire et des cœurs en réserve.
 
-Au plus 16 envois sont en cours à la fois, 2 par compte, y compris ceux qui attendent. Le serveur répond à un envoi de plus par un 429 avec un en-tête `retry-after`, avant de lire l’image, et abandonne une image qui met plus de 2 minutes à arriver.
+Au plus 16 envois sont en cours à la fois, 2 par compte, y compris ceux qui attendent. Le serveur répond à un envoi de plus par un 429 avec un en-tête `retry-after`, avant de lire l’image, et abandonne une image qui met plus de 2 minutes à arriver. Les images en cours d’envoi sont gardées en mémoire : jusqu’à 16 fois `LIMIT_PHOTO_MB`, et parfois davantage.
 
 Les fichiers Compose, et le [service de sauvegarde](./backup#sauvegarder-chaque-jour), fixent `STORAGE_DIR` à `/data/media` : une valeur dans `.env` n’y a donc aucun effet. Pour garder les photos ailleurs, montez un volume sur `/data/media` dans les deux services `spendid` et `backup`, accessible en écriture à l’utilisateur `65532`. Avec l’image et votre propre configuration, gardez `STORAGE_DIR` sous `/data`, le volume : un dossier ailleurs est perdu quand le conteneur est recréé.
 

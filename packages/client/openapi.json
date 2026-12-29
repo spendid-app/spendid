@@ -3020,7 +3020,7 @@
             }
           },
           "400": {
-            "description": "The file is missing, or is not a jpeg, png or webp image (code invalid_request).",
+            "description": "The file is missing, or is not a jpeg, png or webp image, or the body did not arrive within the maximum duration of its reception (code invalid_request).",
             "content": {
               "application/json": {
                 "schema": {
@@ -5941,7 +5941,7 @@
             }
           },
           "400": {
-            "description": "The file is missing, or is not a jpeg, png or webp image (code invalid_request).",
+            "description": "The file is missing, or is not a jpeg, png or webp image, or the body did not arrive within the maximum duration of its reception (code invalid_request).",
             "content": {
               "application/json": {
                 "schema": {

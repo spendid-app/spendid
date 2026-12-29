@@ -15,7 +15,7 @@ import { deleteAttachment, listAttachments, readAttachmentFile } from "../servic
 import type { AttachmentDependencies } from "../services/expenses/attachments";
 import { createRouter } from "../utils/router";
 import { defineRoute } from "./route-policy";
-import { errorResponse } from "./responses";
+import { errorResponse, invalidUploadResponse } from "./responses";
 import { NOSNIFF_HEADERS, attachmentDisposition } from "./response-headers";
 
 /**
@@ -56,7 +56,7 @@ const uploadAttachmentRoute = defineRoute(
         description: "The stored photo, or the one an earlier upload of the same bytes stored.",
         content: { "application/json": { schema: mediaSchema } },
       },
-      400: errorResponse("The file is missing, or is not a jpeg, png or webp image (code invalid_request)."),
+      400: invalidUploadResponse,
       404: expenseNotFoundResponse,
       409: errorResponse("The expense already has the maximum number of photos (code limit_reached)."),
       413: errorResponse("Larger than the photo limit of the instance, LIMIT_PHOTO_MB (code payload_too_large)."),

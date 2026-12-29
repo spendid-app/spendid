@@ -13,7 +13,7 @@ import type { AvatarDependencies } from "../services/accounts/avatars";
 import { createRouter } from "../utils/router";
 import { NOSNIFF_HEADERS, attachmentDisposition } from "./response-headers";
 import { defineRoute } from "./route-policy";
-import { errorResponse } from "./responses";
+import { errorResponse, invalidUploadResponse } from "./responses";
 
 const AVATAR_PATH = "/users/me/avatar";
 
@@ -69,7 +69,7 @@ const replaceAvatarRoute = defineRoute(
     },
     responses: {
       200: { description: "The profile after the change.", content: { "application/json": { schema: userSchema } } },
-      400: errorResponse("The file is missing, or is not a jpeg, png or webp image (code invalid_request)."),
+      400: invalidUploadResponse,
       413: errorResponse(`Larger than ${AVATAR_MAX_BYTES} bytes (code payload_too_large).`),
     },
   },

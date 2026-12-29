@@ -935,7 +935,7 @@ export type ReplaceAvatarData = {
 
 export type ReplaceAvatarErrors = {
     /**
-     * The file is missing, or is not a jpeg, png or webp image (code invalid_request).
+     * The file is missing, or is not a jpeg, png or webp image, or the body did not arrive within the maximum duration of its reception (code invalid_request).
      */
     400: ErrorBody;
     /**
@@ -2399,7 +2399,7 @@ export type UploadAttachmentData = {
 
 export type UploadAttachmentErrors = {
     /**
-     * The file is missing, or is not a jpeg, png or webp image (code invalid_request).
+     * The file is missing, or is not a jpeg, png or webp image, or the body did not arrive within the maximum duration of its reception (code invalid_request).
      */
     400: ErrorBody;
     /**
