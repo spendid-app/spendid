@@ -47,10 +47,11 @@ Finish the work of the security review in version 0.1.1.
 
 ## Take it on Android <Badge type="info" text="Later" />
 
-A first app made for the phone, to run a group wherever you are.
+An app made for the phone, with everything the web app does.
 
 - Connects to your own instance
-- Expenses, balances and reimbursements
+- Groups, expenses, balances and reimbursements
+- Search, filters, your profile and your settings
 - Works offline
 - Installed from the file published with each version
 
@@ -85,13 +86,13 @@ Keep more with each expense, and get more out of a group.
 
 <div class="roadmap-step later">
 
-## A complete Android app <Badge type="info" text="Later" />
+## A richer Android app <Badge type="info" text="Later" />
 
-On the phone, everything the web app does.
+The phone app catches up with what the web app gained, and makes more of the phone.
 
-- Receipt photos, search and filters
 - Notifications
-- Available outside the Play Store
+- Updates in the background
+- Available from F-Droid or IzzyOnDroid
 
 </div>
 

@@ -47,10 +47,11 @@ Terminer le travail de la revue de sécurité dans la version 0.1.1.
 
 ## L’emporter sur Android <Badge type="info" text="Plus tard" />
 
-Une première application faite pour le téléphone, pour gérer un groupe où que vous soyez.
+Une application faite pour le téléphone, avec tout ce que fait l’application web.
 
 - Se connecte à votre propre instance
-- Dépenses, soldes et remboursements
+- Groupes, dépenses, soldes et remboursements
+- Recherche, filtres, votre profil et vos réglages
 - Fonctionne hors ligne
 - Installée depuis le fichier publié avec chaque version
 
@@ -85,13 +86,13 @@ Ajoutez plus d’informations à chaque dépense, et tirez davantage d’un grou
 
 <div class="roadmap-step later">
 
-## Une application Android complète <Badge type="info" text="Plus tard" />
+## Une application Android plus riche <Badge type="info" text="Plus tard" />
 
-Sur le téléphone, tout ce que fait l’application web.
+L’application mobile rattrape les nouveautés du web, et tire davantage parti du téléphone.
 
-- Photos de reçus, recherche et filtres
 - Notifications
-- Disponible en dehors du Play Store
+- Mises à jour en arrière-plan
+- Disponible sur F-Droid ou IzzyOnDroid
 
 </div>
 
