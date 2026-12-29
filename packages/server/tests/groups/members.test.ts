@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { migrateToLatest } from "../../src/db/migrator";
 import type { ActivityEntry } from "../../src/models/activity";
-import { groupPageSchema } from "../../src/models/groups";
+import { groupPageSchema, groupSchema } from "../../src/models/groups";
 import type { LinkedGroup } from "../support/group-api";
 import { memberProfileListSchema } from "../../src/models/members";
 import type { MemberProfile } from "../../src/models/members";
@@ -15,6 +15,7 @@ import type { TestDatabase } from "../db/databases";
 import { errorCode } from "../support/error-body";
 import { groupPath, groupWithMembers, joinTokenOf, readLog, roles } from "../support/group-api";
 import { fixedIdSequence } from "../support/ids";
+import { joinPath } from "../support/invitation-api";
 import { captureLogs, stopCapturingLogs } from "../support/logs";
 import { LONG_SETUP_TIMEOUT_MS } from "../support/timeouts";
 
@@ -298,6 +299,12 @@ describe.each(DATABASE_KINDS)("members of a group on %s", (kind) => {
       expect(await participantState(group.id, participantId)).toEqual([false, false]);
       expect(log).toMatchObject([
         {
+          entity: "group",
+          entity_id: group.id,
+          op: "upsert",
+          summary: JSON.stringify({ fields: ["invitationToken"] }),
+        },
+        {
           entity: "membership",
           entity_id: bruno.userId,
           op: "delete",
@@ -307,6 +314,22 @@ describe.each(DATABASE_KINDS)("members of a group on %s", (kind) => {
       ]);
       expect(afterwards.status).toBe(404);
       expect(await errorCode(afterwards)).toBe("not_found");
+      expect(await latestActivity(group.id, carol)).toMatchObject({ entity: "membership", op: "delete" });
+    });
+
+    test("replaces the invitation link, so that the removed account cannot join again with the former one", async () => {
+      const { group } = await sharedGroup([bruno, carol]);
+      const formerToken = await joinTokenOf(database.db, group.id);
+
+      await remove(group.id, owner, bruno.userId);
+
+      const rejoin = await requestAs(app, "POST", joinPath(formerToken), bruno.token, { withoutParticipant: true });
+      const { invitationToken } = groupSchema.parse(await (await readGroup(group.id, carol)).json());
+
+      expect(rejoin.status).toBe(404);
+      expect(await errorCode(rejoin)).toBe("not_found");
+      expect(invitationToken).not.toBe(formerToken);
+      expect(invitationToken).toBe(await joinTokenOf(database.db, group.id));
     });
 
     test("refuses an account that is not a member with 404 not_found, and the owner itself with 400", async () => {

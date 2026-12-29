@@ -4197,7 +4197,7 @@
       "delete": {
         "operationId": "removeMember",
         "summary": "Remove a member",
-        "description": "Remove an account from the group (owner only; its participant stays, unlinked).",
+        "description": "Remove an account from the group (owner only; its participant stays, unlinked). The invitation link, which the account could read, is replaced: the previous one stops working.",
         "tags": [
           "Members and invitations"
         ],

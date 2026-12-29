@@ -14,7 +14,7 @@ Ouvrez le lien d’invitation, ou scannez son code QR. Déjà dans l’applicati
 
 Dites ensuite qui vous êtes : l’un des participants sans compte, **Quelqu’un d’autre** pour ajouter un participant à votre nom, ou **Personne** pour gérer le groupe sans partager ses dépenses. **Rejoindre** ouvre le groupe. Si une autre personne a pris le même participant entre-temps, choisissez de nouveau. Un membre qui ouvre le lien arrive directement dans le groupe.
 
-Un lien qui ne fonctionne plus a été remplacé par le propriétaire du groupe : demandez le lien actuel à un membre.
+Un lien qui ne fonctionne plus a été remplacé, par le propriétaire du groupe ou parce qu’un compte en a été retiré : demandez le lien actuel à un membre.
 
 ## Gérer les participants
 
@@ -27,6 +27,6 @@ Un lien qui ne fonctionne plus a été remplacé par le propriétaire du groupe 
 
 ## Lier les participants et les comptes
 
-Un participant lié à un compte n’est ni archivé ni supprimé. Le propriétaire du groupe peut choisir **Dissocier le compte** : le membre garde son accès, sans être l’un des participants. **Retirer le compte** lui retire son accès : le compte quitte le groupe et n’y a plus accès, et son participant reste, sans compte. Ce changement demande une connexion, tout comme **Ce n’est pas moi** et **C’est moi** ci-dessous ; les autres changements des participants se font aussi hors ligne, et partent avec la synchronisation suivante.
+Un participant lié à un compte n’est ni archivé ni supprimé. Le propriétaire du groupe peut choisir **Dissocier le compte** : le membre garde son accès, sans être l’un des participants. **Retirer le compte** lui retire son accès : le compte quitte le groupe et n’y a plus accès, et son participant reste, sans compte. Le lien d’invitation du groupe change en même temps, pour que le compte ne puisse pas revenir avec l’ancien : partagez le nouveau lien avec les personnes qui n’ont pas encore rejoint le groupe. Une personne qui quitte le groupe d’elle-même, même juste avant que le propriétaire la retire, garde un lien qui fonctionne : le propriétaire peut le [régénérer](#inviter-dans-le-groupe). Retirer le compte demande une connexion, tout comme **Ce n’est pas moi** et **C’est moi** ci-dessous ; les autres changements des participants se font aussi hors ligne, et partent avec la synchronisation suivante.
 
 Vous n’êtes pas obligé d’être l’un des participants. **Ce n’est pas moi**, sur votre propre participant, le laisse dans le groupe avec ses dépenses et sans compte ; vous restez membre, avec les mêmes droits. **C’est moi**, sur un participant actif sans compte, en fait le vôtre. **Autres membres**, sous les participants, liste les membres qui n’en sont aucun, sous le nom de leur compte. Dans la vue d’ensemble, un tiret remplace votre solde dans un groupe où vous n’êtes pas participant, et le groupe ne compte dans aucun total.

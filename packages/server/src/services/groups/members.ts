@@ -8,6 +8,7 @@ import { deleteMembership, setMemberParticipant, setMemberRole } from "../../rep
 import { ApiError } from "../../utils/errors";
 import { createLogger } from "../../utils/logger";
 import { runGroupWrite } from "./group-writes";
+import { replaceInvitation } from "./invitation-regeneration";
 import { appendLogEntries } from "./log-entries";
 import { membershipLogEntry } from "./membership-log";
 
@@ -133,7 +134,8 @@ export async function transferOwnership(
 /**
  * Removes an account from a group: its membership goes, its participant stays, linked to no account.
  *
- * The removed account gets 404 on the group from then on, as if it had never joined.
+ * The removed account gets 404 on the group from then on, as if it had never joined. It read the invitation link as a
+ * member, so the link is replaced in the same transaction: the former one would let it join again.
  *
  * @param now - Time of the removal, in milliseconds since the epoch.
  * @param onGroupLogAdvanced - Told after the commit, the removed account included.
@@ -158,6 +160,8 @@ export async function removeMember(
         const removed = await readOtherMember(scope.trx, membership, memberId);
 
         await deleteMembership(scope.trx, group.id, memberId);
+        // Logged first: the list of groups describes a group by its newest row, which must tell the removal.
+        await replaceInvitation(scope);
         await appendLogEntries(scope.trx, group.id, [
           membershipLogEntry(memberId, { op: "delete", participantId: removed.participantId }, scope.log),
         ]);

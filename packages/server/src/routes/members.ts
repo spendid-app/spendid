@@ -130,7 +130,9 @@ const removeMemberRoute = defineRoute(
     operationId: "removeMember",
     path: "/groups/{groupId}/members/{userId}",
     summary: "Remove a member",
-    description: "Remove an account from the group (owner only; its participant stays, unlinked).",
+    description:
+      "Remove an account from the group (owner only; its participant stays, unlinked). The invitation link, which the " +
+      "account could read, is replaced: the previous one stops working.",
     tags: [API_TAGS.members.name],
     request: { params: memberParamsSchema },
     responses: {

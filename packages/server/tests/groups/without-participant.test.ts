@@ -441,8 +441,9 @@ describe.each(DATABASE_KINDS)("members who are none of the participants on %s", 
 
       const sam = { id: null, name: "Sam" };
 
-      expect((await entriesOf(group.id, first)).slice(0, 3)).toMatchObject([
+      expect((await entriesOf(group.id, first)).slice(0, 4)).toMatchObject([
         { op: "delete", actor: sam, member: sam, bySomeoneElse: true },
+        { entity: "group", op: "upsert", actor: sam },
         { op: "delete", actor: sam, member: sam, bySomeoneElse: false },
         { op: "upsert", actor: sam, member: sam, bySomeoneElse: false },
       ]);

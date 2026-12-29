@@ -14,7 +14,7 @@ Open the invitation link, or scan its QR code. Already in the application, you c
 
 Then say who you are: one of the participants without an account, **Someone else** to add a participant under your name, or **No one** to manage the group without sharing its expenses. **Join** opens the group. If another person took the same participant in the meantime, choose again. A member who opens the link goes straight to the group.
 
-A link that no longer works was replaced by the owner of the group: ask a member for the current one.
+A link that no longer works was replaced, by the owner of the group or because an account was removed from it: ask a member for the current one.
 
 ## Manage the participants
 
@@ -27,6 +27,6 @@ A link that no longer works was replaced by the owner of the group: ask a member
 
 ## Link participants and accounts
 
-A participant linked to an account is neither archived nor deleted. The owner of the group can **Unlink the account**: the member keeps their access, without being one of the participants. **Remove the account** takes their access away: the account leaves the group and loses access to it, and its participant stays, with no account. This change needs a connection, as do **This is not me** and **This is me** below; the other changes to the participants are made offline too, and sent with the next synchronization.
+A participant linked to an account is neither archived nor deleted. The owner of the group can **Unlink the account**: the member keeps their access, without being one of the participants. **Remove the account** takes their access away: the account leaves the group and loses access to it, and its participant stays, with no account. The invitation link of the group changes at the same time, so that the account cannot come back with the former one: share the new link with the people who have not joined yet. Someone who leaves the group on their own, even just before the owner removes them, keeps a working link, which the owner can [regenerate](#invite-to-the-group). Removing the account needs a connection, as do **This is not me** and **This is me** below; the other changes to the participants are made offline too, and sent with the next synchronization.
 
 You do not have to be one of the participants. **This is not me**, on your own participant, leaves it in the group with its expenses and no account; you stay a member, with the same rights. **This is me**, on an active participant without an account, makes it yours. **Other members**, below the participants, lists the members who are none of them, under the names of their accounts. In the overview, a dash stands for your balance in a group where you are no participant, and the group counts in no total.
