@@ -11,5 +11,12 @@ export function isNestedDeeperThan(value: unknown, maxDepth: number): boolean {
     return false;
   }
 
-  return maxDepth === 0 || Object.values(value).some((child) => isNestedDeeperThan(child, maxDepth - 1));
+  if (maxDepth === 0) {
+    return true;
+  }
+
+  // An array is walked as it is: Object.values is very slow on a wide one in Bun.
+  const children: readonly unknown[] = Array.isArray(value) ? value : Object.values(value);
+
+  return children.some((child) => isNestedDeeperThan(child, maxDepth - 1));
 }
