@@ -35,6 +35,7 @@ import { rejectForeignOrigins } from "./middlewares/origin";
 import { logRequests } from "./middlewares/request-log";
 import { sendSecurityHeaders } from "./middlewares/security-headers";
 import { checkNamedAccount, identifyAccount, requireAccount } from "./middlewares/session";
+import { UploadAdmission } from "./middlewares/upload-admission";
 import { errorBodySchema } from "./models/error";
 import { createArchiveRouter } from "./routes/archive";
 import { createAttachmentsRouter } from "./routes/attachments";
@@ -218,9 +219,11 @@ function mountAccountRoutes(
   const paymentMethodDependencies = { ...groupDependencies, keys: paymentMethodKeysOf(config) };
 
   const accountLimiter = new RateLimiter(now);
+  const uploadAdmission = new UploadAdmission((c) => policyOf(c)?.rate === "upload");
 
   api.use("*", requireAccount(accounts.auth, accessOf));
   api.use("*", requireMembership(db, policyOf));
+  api.use("*", uploadAdmission.holdPlace());
   api.use(
     "*",
     limitAccountRequests((c) => policyOf(c)?.rate, {
@@ -230,6 +233,7 @@ function mountAccountRoutes(
     }),
   );
   api.use(INVITATION_PATH, requireInvitation(db));
+  api.use("*", uploadAdmission.receiveBody());
   api.use("*", limitRaisedBodies);
   api.use("*", requireOwner(accessOf));
   api.route("/", createUsersRouter({ db, writeAccount: accounts.writeAccount, now, userStreams }));

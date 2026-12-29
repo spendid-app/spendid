@@ -935,7 +935,7 @@ export type ReplaceAvatarData = {
 
 export type ReplaceAvatarErrors = {
     /**
-     * The file is missing, or is not a jpeg, png or webp image (code invalid_request).
+     * The file is missing, or is not a jpeg, png or webp image, or the body did not arrive within the maximum duration of its reception (code invalid_request).
      */
     400: ErrorBody;
     /**
@@ -955,7 +955,7 @@ export type ReplaceAvatarErrors = {
      */
     413: ErrorBody;
     /**
-     * Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).
+     * Too many requests from this account or address, or too many uploads in progress, of this account or of the server; retry after the delay of retry-after (code rate_limited).
      */
     429: ErrorBody;
 };
@@ -2399,7 +2399,7 @@ export type UploadAttachmentData = {
 
 export type UploadAttachmentErrors = {
     /**
-     * The file is missing, or is not a jpeg, png or webp image (code invalid_request).
+     * The file is missing, or is not a jpeg, png or webp image, or the body did not arrive within the maximum duration of its reception (code invalid_request).
      */
     400: ErrorBody;
     /**
@@ -2431,7 +2431,7 @@ export type UploadAttachmentErrors = {
      */
     413: ErrorBody;
     /**
-     * Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).
+     * Too many requests from this account or address, or too many uploads in progress, of this account or of the server; retry after the delay of retry-after (code rate_limited).
      */
     429: ErrorBody;
 };

@@ -19,7 +19,7 @@ A variable is read in a single module (`utils/vars.ts`), validated by zod at sta
 | `LIMIT_PARTICIPANTS`, `LIMIT_EXPENSES`       | no          | Per-group limits, the first one for the members too (defaults: 100 and 10,000; maximums: 1,000 and 1,000,000, so that a balance stays below 2^63) |
 | `LIMIT_PHOTOS_PER_EXPENSE`, `LIMIT_PHOTO_MB` | no          | Attachment limits (defaults: 5 and 5; maximums: 20 and 20)                                                                                        |
 | `EVENT_STREAMS_PER_ACCOUNT`                  | no          | Event streams an account holds open at once (default 10, maximum 100); one more ends the oldest                                                   |
-| `IMAGE_ENCODES`                              | no          | Images (photos, profile photos) re-encoded at once (default 2, maximum 16); the other uploads wait their turn                                     |
+| `IMAGE_ENCODES`                              | no          | Images (photos, profile photos) re-encoded at once (default 2, maximum 16); the other uploads wait their turn, 16 in progress at most             |
 | `PUSH_WEBPUSH`                               | no          | `true` enables Web Push (VAPID keys generated on first start and stored in the database)                                                          |
 | `PUSH_UNIFIEDPUSH`                           | no          | `true` enables UnifiedPush                                                                                                                        |
 | `PUSH_FCM_RELAY_URL`, `PUSH_FCM_RELAY_TOKEN` | no          | Enables FCM through a relay (the project's or another)                                                                                            |

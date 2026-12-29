@@ -16,9 +16,9 @@ export const DEFAULT_BODY_LIMIT_BYTES = BYTES_PER_MIB;
 export type BodyLimitResolver = (c: Context) => number | undefined;
 
 /** Hono environment of a request whose route sets its own body limit, in `c.var.bodyLimit`. */
-type BodyLimitEnv = {
+export type BodyLimitEnv = {
   Variables: {
-    bodyLimit?: number;
+    bodyLimit?: number | undefined;
   };
 };
 
