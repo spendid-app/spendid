@@ -5,7 +5,7 @@ import enUS from "../../src/locales/en-US.json";
 import frFR from "../../src/locales/fr-FR.json";
 import { SERVER_LOCALES, SOURCE_LOCALE, translate } from "../../src/utils/i18n";
 
-const PARAMETERS = { name: "Alice", url: "https://spendid.example.com/auth/verify-email?token=abc" };
+const PARAMETERS = { url: "https://spendid.example.com/auth/verify-email?token=abc" };
 
 test("every locale file of the server is loaded", () => {
   const files = readdirSync(join(import.meta.dir, "../../src/locales")).map((file) => basename(file, ".json"));
@@ -26,7 +26,6 @@ describe("translate", () => {
   });
 
   test("fills the placeholders with their values", () => {
-    expect(translate(SOURCE_LOCALE, "exports.csv.paidBy", PARAMETERS)).toBe("Paid by Alice");
     expect(translate(SOURCE_LOCALE, "emails.verification.body", PARAMETERS)).toContain(PARAMETERS.url);
     expect(translate(SOURCE_LOCALE, "emails.verification.body", PARAMETERS)).not.toContain("{url}");
   });
@@ -38,9 +37,11 @@ describe("translate", () => {
   });
 
   test("leaves a placeholder without a value, and never reads a value for placeholders", () => {
-    expect(translate(SOURCE_LOCALE, "exports.csv.paidBy")).toBe("Paid by {name}");
-    expect(translate(SOURCE_LOCALE, "exports.csv.paidBy", { name: "{url}", url: PARAMETERS.url })).toBe(
-      "Paid by {url}",
+    const body = enUS.emails.verification.body;
+
+    expect(translate(SOURCE_LOCALE, "emails.verification.body")).toBe(body);
+    expect(translate(SOURCE_LOCALE, "emails.verification.body", { url: "{other}", other: "filled" })).toBe(
+      body.replace("{url}", "{other}"),
     );
   });
 });

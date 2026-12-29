@@ -14,7 +14,7 @@ Run the commands of this page from the folder of your `compose.yaml`. They are t
 - **The secret key** encrypts the payment methods. A backup restored without it keeps everything else, but no payment method can be read again and every device signs in again. Keep it in a password manager, not next to the backups: whoever holds both can read the payment methods. Keep `SECRET_KEY_VERSION` with it if you ever [rotated the key](./maintenance#rotate-the-secret-key).
 - **Never copy the SQLite file** of a running server: part of the last writes is still in `spendid.db-wal`, and a copy taken during a write can be corrupted.
 - **Take the database first, then the media.** A photo uploaded between the two is then an extra file, which the server [sets aside](#photos-set-aside) by itself after a day. In the other order, the database would name a photo that the archive lacks.
-- The JSON export of a group is a feature for its members, not a backup: it holds no account and no payment method.
+- No export replaces a backup: exporting a group or the data of an account comes in a later version, as a feature for the users.
 
 ## Back up every day
 

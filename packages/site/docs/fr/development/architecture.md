@@ -58,8 +58,9 @@ de l’API sont générés depuis ce document : voir la [référence de l’API]
   données, suppriment les fichiers que plus rien n’utilise, les comptes dont le délai de suppression est passé et les
   groupes restés vides.
 
-L’API couvre plus que ce que montre l’application web : les photos de reçus, les moyens de paiement, l’import et
-l’export n’ont pas encore d’écran.
+L’API couvre plus que ce que montre l’application web : les photos de reçus et les moyens de paiement
+n’ont pas encore d’écran. Les exports d’un groupe et d’un compte, et l’import d’un groupe, viendront dans une version
+ultérieure.
 
 ## Données
 

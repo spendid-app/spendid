@@ -345,13 +345,13 @@ describe.each(DATABASE_KINDS)("rate limits of authentication on %s", (kind) => {
     const app = createAccountsApp(database, {
       now: manualClock().now,
       rateLimits: {},
-      accountRateRules: { ...TEST_ACCOUNT_RATE_RULES, export: { perAccount: LIMIT, perIp: LIMIT } },
+      accountRateRules: { ...TEST_ACCOUNT_RATE_RULES, join: { perAccount: LIMIT, perIp: LIMIT } },
     });
     const path = `${API_PREFIX}/probes/late`;
 
     app.openapi(
       defineRoute(
-        { access: "account", rate: "export" },
+        { access: "account", rate: "join" },
         { method: "get", path, responses: { 204: { description: "Read." } } },
       ),
       (c) => c.body(null, 204),

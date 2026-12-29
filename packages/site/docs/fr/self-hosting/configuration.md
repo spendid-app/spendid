@@ -62,14 +62,10 @@ L’application envoie sa plateforme et sa version dans l’en-tête `x-spendid-
 
 Les routes qui coûtent davantage au serveur sont limitées de la même façon, par compte et par adresse IP :
 
-| Requêtes                                                                        | Par compte        | Par adresse IP     |
-| ------------------------------------------------------------------------------- | ----------------- | ------------------ |
-| Arrivées par un lien d’invitation                                               | 5 par minute      | 20 par minute      |
-| Imports d’un groupe                                                             | 10 par heure      | 30 par heure       |
-| Exports : exports JSON et CSV d’un groupe, export d’un compte, comptés ensemble | 30 par heure      | 100 par heure      |
-| Envois d’images : photos de reçus et photo de profil, comptés ensemble          | 50 par 10 minutes | 150 par 10 minutes |
-
-Un export lit son groupe en courtes transactions de 200 dépenses, tel que le groupe était au début de l’export : sur SQLite, le serveur répond aux autres requêtes entre deux d’entre elles. Une écriture dans le groupe pendant l’export le fait recommencer ; après trois recommencements, l’export lit le groupe en une seule transaction, pendant laquelle un serveur SQLite ne répond à rien d’autre.
+| Requêtes                                                               | Par compte        | Par adresse IP     |
+| ---------------------------------------------------------------------- | ----------------- | ------------------ |
+| Arrivées par un lien d’invitation                                      | 5 par minute      | 20 par minute      |
+| Envois d’images : photos de reçus et photo de profil, comptés ensemble | 50 par 10 minutes | 150 par 10 minutes |
 
 ## Base de données
 
@@ -108,7 +104,7 @@ Le serveur crée lui-même ses tables : à chaque démarrage, avant d’accepter
 
 Chaque appareil d’un compte garde un flux d’événements, qui le prévient quand un groupe change. Ouvrir un flux de plus que `EVENT_STREAMS_PER_ACCOUNT` ferme le plus ancien, dont l’appareil attend une minute avant de se reconnecter.
 
-Le serveur réencode chaque image envoyée, photo de reçu ou photo de profil, avant de la stocker, et décoder la plus grande image acceptée prend plus d’une centaine de Mio. Il réencode au plus `IMAGE_ENCODES` images à la fois, et les autres envois attendent leur tour : abaissez-la à 1 sur un serveur qui a peu de mémoire, augmentez-la sur un serveur qui a de la mémoire et des cœurs en réserve.
+Le serveur réencode chaque image envoyée, photo de reçu ou photo de profil, avant de la stocker, et décoder la plus grande image acceptée prend jusqu’à environ 530 Mio. Il réencode au plus `IMAGE_ENCODES` images à la fois, et les autres envois attendent leur tour : abaissez-la à 1 sur un serveur qui a peu de mémoire, augmentez-la sur un serveur qui a de la mémoire et des cœurs en réserve.
 
 Au plus 16 envois sont en cours à la fois, 2 par compte, y compris ceux qui attendent. Le serveur répond à un envoi de plus par un 429 avec un en-tête `retry-after`, avant de lire l’image, et abandonne une image qui met plus de 2 minutes à arriver. Les images en cours d’envoi sont gardées en mémoire : jusqu’à 16 fois `LIMIT_PHOTO_MB`, et parfois davantage.
 
@@ -118,7 +114,9 @@ Une valeur au-dessus de son maximum interrompt le démarrage, avec un message qu
 
 Un groupe compte au plus 1000 catégories, sur toute instance : aucune variable ne change cette limite. En créer une de plus est refusé, et `GET /v1/server` la sert avec les limites ci-dessus.
 
-L’import d’un groupe accepte tout export que le serveur écrit dans ces limites, son corps peut donc être gros : environ 262 Mio avec les valeurs par défaut, et davantage à mesure que `LIMIT_PARTICIPANTS` fois `LIMIT_EXPENSES` grandit. Le serveur garde en mémoire le corps et le groupe qu’il décrit pendant l’import : avec les valeurs par défaut, environ 2 Gio pour un groupe de 10 000 dépenses partagées chacune entre les 100 participants, et jusqu’à environ 4,5 Gio quand chacune est aussi payée par tous. Les imports qui tournent en même temps s’additionnent. Abaissez ces limites sur un serveur qui a moins de mémoire. Toute autre route accepte au plus 1 Mio, ou la taille de sa photo. Un reverse proxy placé devant le serveur doit laisser passer le plus grand corps : voir [corps des requêtes](./reverse-proxy#corps-des-requetes).
+Toute route accepte un corps d’au plus 1 Mio, ou la taille de sa photo. Un reverse proxy placé devant le serveur doit laisser passer la plus grande photo : voir [corps des requêtes](./reverse-proxy#corps-des-requetes).
+
+`SPENDID_MEMORY`, aussi dans `.env`, est lue par les fichiers Compose et non par le serveur : c’est la mémoire que Docker accorde au plus au serveur, `2g` par défaut. Au-delà, Docker arrête le serveur puis le redémarre. Deux des plus grandes images réencodées en même temps, la valeur par défaut de `IMAGE_ENCODES`, amènent le serveur à environ 1,2 Gio, ce qui laisse de la place aux images en cours d’envoi et au reste de son travail. **Augmentez-la si vous augmentez `IMAGE_ENCODES` ou `LIMIT_PHOTO_MB`**, par exemple avec `SPENDID_MEMORY=4g`.
 
 ## Journaux
 

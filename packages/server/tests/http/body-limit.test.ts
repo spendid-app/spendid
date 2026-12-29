@@ -1,14 +1,11 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { z } from "@hono/zod-openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { DEFAULT_SERVER_LIMITS, DESCRIPTION_LENGTH } from "@spendid/shared";
-import type { ServerLimits } from "@spendid/shared";
+import { DEFAULT_SERVER_LIMITS } from "@spendid/shared";
 import { AUTH_PREFIX } from "../../src/auth/paths";
 import { AUTH_BODY_LIMIT_BYTES, routeBodyLimitBytes } from "../../src/body-limits";
 import { migrateToLatest } from "../../src/db/migrator";
 import { DEFAULT_BODY_LIMIT_BYTES } from "../../src/middlewares/body-limit";
-import type { GroupExport } from "../../src/models/group-export";
-import { maxGroupImportBytes } from "../../src/models/group-import-size";
 import { defineRoute, listRoutePolicies } from "../../src/routes/route-policy";
 import type { DeclaredRoutePolicy } from "../../src/routes/route-policy";
 import { serveOptions } from "../../src/server";
@@ -20,13 +17,14 @@ import type { TestDatabase } from "../db/databases";
 import { errorCode } from "../support/error-body";
 import { soloGroupBody } from "../support/group-api";
 import { fixedIdSequence } from "../support/ids";
+import { photoOfAtLeast, uploadForm } from "../support/images";
 import { SETUP_TIMEOUT_MS } from "../support/timeouts";
 
 /** Path of the creation of a group: an ordinary JSON route, under the default body limit. */
 const GROUPS_PATH = `${API_PREFIX}/groups`;
 
-/** Path of the import of a group, whose body limit follows the limits of the instance. */
-const IMPORT_PATH = `${API_PREFIX}/groups/import`;
+/** Path of the upload of a profile photo, whose body limit is above the default one. */
+const AVATAR_PATH = `${API_PREFIX}/users/me/avatar`;
 
 /** Path of the sign-in, under the body limit of the authentication. */
 const SIGN_IN_PATH = `${AUTH_PREFIX}/sign-in/email`;
@@ -40,15 +38,6 @@ const CHUNK_BYTES = 64 * 1024;
 /** Bytes of a body sent in chunks to a route before its sender is checked: far above the default limit. */
 const UNREAD_BODY_BYTES = 4 * DEFAULT_BODY_LIMIT_BYTES;
 
-/** Limits of an instance whose import limit is a little above the default body limit. */
-const IMPORT_LIMITS: ServerLimits = { ...DEFAULT_SERVER_LIMITS, participantsPerGroup: 2, expensesPerGroup: 200 };
-
-/** Expenses of an export, with descriptions at their widest JSON, beyond the default body limit. */
-const EXPENSES_BEYOND_DEFAULT_LIMIT = 200;
-
-/** Description at its longest, in the character that JSON writes the longest: a control character, 6 bytes. */
-const WIDEST_DESCRIPTION = "\u0001".repeat(DESCRIPTION_LENGTH.max);
-
 /** Operation of the served OpenAPI document: its body, if it takes one, and its responses. */
 const operationSchema = z.object({ requestBody: z.unknown().optional(), responses: z.record(z.string(), z.unknown()) });
 
@@ -56,6 +45,13 @@ const documentSchema = z.object({ paths: z.record(z.string(), z.record(z.string(
 
 /** How a request sends its body: with its length declared (`Content-Length`), or in chunks without it. */
 type Framing = "declared" | "chunked";
+
+/** A body as its bytes, with the method and the media type of its request. */
+type SentBody = {
+  readonly method: string;
+  readonly contentType: string;
+  readonly content: Uint8Array<ArrayBuffer>;
+};
 
 /** Route of the served document that takes a body, and what a body above its limit got. */
 type BodyRoute = {
@@ -73,33 +69,6 @@ function groupBodyOf(bytes: number): string {
   const body = JSON.stringify(soloGroupBody("Owner", { id: nextId(), title: "Padded", currencyCode: "EUR" }));
 
   return body.padEnd(bytes, " ");
-}
-
-/** Import of a group of one participant and many expenses whose JSON is larger than the default body limit. */
-function importBeyondDefaultLimit(): string {
-  const participantId = nextId();
-  const groupExport: GroupExport = {
-    format: "spendid.group",
-    version: 1,
-    exportedAt: "2026-07-14T09:30:00.000Z",
-    group: { title: "Big", description: null, icon: null, currencyCode: "EUR" },
-    participants: [{ id: participantId, name: "Solo", archived: false }],
-    categories: [],
-    expenses: Array.from({ length: EXPENSES_BEYOND_DEFAULT_LIMIT }, () => ({
-      id: nextId(),
-      type: "expense" as const,
-      title: "Coffee",
-      description: WIDEST_DESCRIPTION,
-      date: "2026-05-01",
-      amountMinor: 1,
-      splitMethod: "even" as const,
-      categoryId: null,
-      payers: [{ participantId, amountMinor: 1 }],
-      shares: [{ participantId, shareMinor: 1 }],
-    })),
-  };
-
-  return JSON.stringify({ export: groupExport, participantId });
 }
 
 /** Streams bytes in chunks, and counts how many of them the reader pulled. */
@@ -124,20 +93,34 @@ class ChunkedBody {
   }
 }
 
-/** Sends a JSON body over HTTP, with its length or in chunks, as the web client of the instance. */
-async function sendJson(url: URL, token: string, content: string, framing: Framing): Promise<Response> {
-  const headers = { origin: WEB_ORIGIN, "content-type": "application/json", ...bearer(token) };
+/** Sends a body over HTTP, with its length or in chunks, as the web client of the instance. */
+async function sendBody(url: URL, token: string, body: SentBody, framing: Framing): Promise<Response> {
+  const { method, contentType, content } = body;
+  const headers = { origin: WEB_ORIGIN, "content-type": contentType, ...bearer(token) };
 
   if (framing === "declared") {
-    return await fetch(url, { method: "POST", headers, body: content });
+    return await fetch(url, { method, headers, body: content });
   }
 
-  return await fetch(url, {
-    method: "POST",
-    headers,
-    body: new ChunkedBody(new TextEncoder().encode(content)).stream,
-    duplex: "half",
-  });
+  return await fetch(url, { method, headers, body: new ChunkedBody(content).stream, duplex: "half" });
+}
+
+/** Sends a JSON body over HTTP, with its length or in chunks. */
+async function sendJson(url: URL, token: string, json: string, framing: Framing): Promise<Response> {
+  const content = new TextEncoder().encode(json);
+
+  return await sendBody(url, token, { method: "POST", contentType: "application/json", content }, framing);
+}
+
+/** Encodes the multipart body that uploads a photo, to send its bytes with either framing. */
+async function photoBody(photo: Uint8Array<ArrayBuffer>): Promise<SentBody> {
+  const encoded = new Response(uploadForm(photo));
+
+  return {
+    method: "PUT",
+    contentType: encoded.headers.get("content-type") ?? "",
+    content: new Uint8Array(await encoded.arrayBuffer()),
+  };
 }
 
 /** Declares a body of the given length, which a body limit refuses or lets through without reading it. */
@@ -154,7 +137,7 @@ function limitOf(routes: readonly DeclaredRoutePolicy[], method: string, path: s
 
   return route?.policy.bodyLimit === undefined
     ? DEFAULT_BODY_LIMIT_BYTES
-    : routeBodyLimitBytes(route.policy.bodyLimit, IMPORT_LIMITS);
+    : routeBodyLimitBytes(route.policy.bodyLimit, DEFAULT_SERVER_LIMITS);
 }
 
 describe("the body limit of a route mounted after the application is built", () => {
@@ -214,9 +197,9 @@ describe.each(DATABASE_KINDS)("body limits on %s", (kind) => {
   beforeAll(async () => {
     database = await openEmptyDatabase(kind);
     await migrateToLatest(database);
-    app = createAccountsApp(database, { rateLimits: {} }, { limits: IMPORT_LIMITS });
+    app = createAccountsApp(database, { rateLimits: {} });
     account = await signUpAccount(app, database, "Sender");
-    server = Bun.serve(serveOptions(0, app.fetch, IMPORT_LIMITS));
+    server = Bun.serve(serveOptions(0, app.fetch));
   }, SETUP_TIMEOUT_MS);
 
   afterAll(async () => {
@@ -253,35 +236,32 @@ describe.each(DATABASE_KINDS)("body limits on %s", (kind) => {
   );
 
   test.each<Framing>(["declared", "chunked"])(
-    "accepts an import above 1 MiB within the limit of the instance, its length %s",
+    "accepts an upload above 1 MiB within the limit of its route, its length %s",
     async (framing) => {
-      const body = importBeyondDefaultLimit();
+      const body = await photoBody(await photoOfAtLeast(DEFAULT_BODY_LIMIT_BYTES + 1));
+      const response = await sendBody(new URL(AVATAR_PATH, server.url), account.token, body, framing);
 
-      expect(Buffer.byteLength(body)).toBeGreaterThan(DEFAULT_BODY_LIMIT_BYTES);
-      expect(Buffer.byteLength(body)).toBeLessThanOrEqual(maxGroupImportBytes(IMPORT_LIMITS));
-
-      const response = await sendJson(new URL(IMPORT_PATH, server.url), account.token, body, framing);
-
-      expect(response.status).toBe(201);
+      expect(response.status).toBe(200);
     },
   );
 
   test.each<Framing>(["declared", "chunked"])(
-    "answers 413 payload_too_large to an import 1 byte above the limit of the instance, its length %s",
+    "answers 413 payload_too_large to an upload 1 byte above the limit of its route, its length %s",
     async (framing) => {
-      const limit = maxGroupImportBytes(IMPORT_LIMITS);
-      const response = await sendJson(new URL(IMPORT_PATH, server.url), account.token, "x".repeat(limit + 1), framing);
+      const limit = routeBodyLimitBytes("avatar-upload", DEFAULT_SERVER_LIMITS);
+      const body = { ...(await photoBody(new Uint8Array(1))), content: new Uint8Array(limit + 1) };
+      const response = await sendBody(new URL(AVATAR_PATH, server.url), account.token, body, framing);
 
       expect(limit).toBeGreaterThan(DEFAULT_BODY_LIMIT_BYTES);
       expect([response.status, await errorCode(response)]).toEqual([413, "payload_too_large"]);
     },
   );
 
-  test("reads nothing of a body sent in chunks to the import before the session is checked", async () => {
+  test("reads nothing of an upload sent in chunks before the session is checked", async () => {
     const body = new ChunkedBody(new Uint8Array(UNREAD_BODY_BYTES));
-    const response = await app.request(IMPORT_PATH, {
-      method: "POST",
-      headers: { origin: WEB_ORIGIN, "content-type": "application/json" },
+    const response = await app.request(AVATAR_PATH, {
+      method: "PUT",
+      headers: { origin: WEB_ORIGIN, "content-type": "multipart/form-data; boundary=unread" },
       body: body.stream,
       duplex: "half",
     });

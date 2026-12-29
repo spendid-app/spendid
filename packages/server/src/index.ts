@@ -9,7 +9,7 @@ import { serveOptions } from "./server";
 import { configureCommandLogging, readCommandVars } from "./utils/command";
 import { createLogger } from "./utils/logger";
 import { stopOnSigterm } from "./utils/shutdown";
-import { readLogFormat, serverLimits } from "./utils/vars";
+import { readLogFormat } from "./utils/vars";
 import type { Vars } from "./utils/vars";
 
 const log = createLogger("init");
@@ -78,7 +78,7 @@ const database = openDatabaseOrExit(vars);
 await migrateOrExit(database);
 
 const { app, jobs, streams } = composeServer(vars, { database, mailer: createMailer(vars) });
-const server = Bun.serve(serveOptions(vars.PORT, app.fetch, serverLimits(vars)));
+const server = Bun.serve(serveOptions(vars.PORT, app.fetch));
 
 jobs.start();
 stopOnSigterm({ server, streams, jobs, database: database.db, exit: exitProcess });

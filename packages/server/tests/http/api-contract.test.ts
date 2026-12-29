@@ -131,19 +131,6 @@ async function readOwnerPaymentMethodsAsDebtor({ app, db, owner, member }: Contr
   return {};
 }
 
-/** Exports a group of the owner as JSON, to import it back as a new group. */
-async function importOwnGroupExport({ app, db, owner }: ContractTarget): Promise<RowRequest> {
-  const group = await insertGroup(db, "Exported", [asOwner(owner)]);
-  const exported = await jsonOf(
-    await requestAs(app, "GET", `${API_PREFIX}/groups/${group.id}/export.json`, owner.token),
-    200,
-  );
-
-  return {
-    body: { export: exported, newParticipantName: "Importer" },
-  };
-}
-
 /** Signs up an account, asks for a reset of its password, and gives the token of the link that the e-mail carries. */
 async function newPasswordReset({ app, mailingApp, mailer }: ContractTarget): Promise<RowRequest> {
   const email = `${Bun.randomUUIDv7()}@example.org`;
@@ -268,15 +255,7 @@ const CASES_BY_OPERATION: Readonly<Record<string, ContractCase>> = {
     }),
   },
   openEvents: {},
-  exportAccount: {
-    prepare: async ({ db, owner }) => {
-      await insertGroup(db, "Exported with the account", [asOwner(owner)]);
-
-      return {};
-    },
-  },
   deleteAccount: { caller: "departing" },
-  importGroup: { prepare: importOwnGroupExport },
   applyMutations: {
     prepare: async ({ db, owner }) => {
       const group = await insertGroup(db, "Mutated", [asOwner(owner)]);

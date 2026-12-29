@@ -75,7 +75,7 @@ Le serveur envoie déjà `Cache-Control: no-cache` et `X-Accel-Buffering: no` su
 
 ## Corps des requêtes
 
-Le serveur limite le corps de chaque requête, et répond 413 à un corps plus grand sans en lire plus que la limite : 1 Mio par défaut, 64 Kio sous `/auth`, la taille de la photo pour un envoi (`LIMIT_PHOTO_MB`, 5 Mio pour une photo de profil), et pour l’import d’un groupe, le plus grand, le plus gros export d’un groupe dans les limites de l’instance : environ 262 Mio avec les limites par défaut, davantage si vous augmentez `LIMIT_PARTICIPANTS` ou `LIMIT_EXPENSES` (voir [configuration](./configuration#stockage-et-limites)). nginx refuse par défaut tout corps de plus de 1 Mio, ce qui bloquerait les envois de photos et les imports avec sa propre réponse 413, si bien que l’exemple définit `client_max_body_size 262m`, le plus grand corps du serveur avec les limites par défaut : augmentez-le si vous les augmentez. Caddy et Traefik ne limitent pas les corps par défaut et laissent cela au serveur.
+Le serveur limite le corps de chaque requête, et répond 413 à un corps plus grand sans en lire plus que la limite : 1 Mio par défaut, 64 Kio sous `/auth`, et la taille de la photo pour un envoi (`LIMIT_PHOTO_MB`, 5 Mio pour une photo de profil ; voir [configuration](./configuration#stockage-et-limites)). nginx refuse par défaut tout corps de plus de 1 Mio, ce qui bloquerait les envois de photos avec sa propre réponse 413, si bien que l’exemple définit `client_max_body_size 21m`, assez pour la plus grande valeur de `LIMIT_PHOTO_MB`. Caddy et Traefik ne limitent pas les corps par défaut et laissent cela au serveur.
 
 ## Routes privées
 

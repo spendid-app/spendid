@@ -4,8 +4,8 @@ import { type _JSONValue, defineQueryOptions, type UseMutationOptions } from '@p
 
 import { serializeQueryKeyValue } from '../client';
 import { client } from '../client.gen';
-import { addPaymentMethod, applyMutations, archiveGroup, changePassword, createGroup, deleteAccount, deleteAttachment, deleteGroup, deletePaymentMethod, downloadAttachment, downloadAvatar, exportAccount, exportGroupCsv, exportGroupJson, getBalances, getGroup, getProfile, getServerInfo, importGroup, joinGroup, leaveGroup, linkParticipant, listAttachments, listCategories, listGroups, listMembers, listParticipants, listPaymentMethodReads, listPaymentMethods, listSessions, type Options, previewInvitation, readActivity, readChanges, readParticipantPaymentMethods, readRecentActivity, readSnapshot, regenerateInvitation, removeAvatar, removeMember, replaceAvatar, requestPasswordReset, resetPassword, revokeOtherSessions, revokeSession, sendVerificationEmail, signIn, signOut, signUp, transferOwnership, unarchiveGroup, unlinkMemberParticipant, unlinkParticipant, updatePaymentMethod, updateProfile, uploadAttachment } from '../sdk.gen';
-import type { AddPaymentMethodData, AddPaymentMethodError, AddPaymentMethodResponse, ApplyMutationsData, ApplyMutationsError, ApplyMutationsResponse, ArchiveGroupData, ArchiveGroupError, ArchiveGroupResponse, ChangePasswordData, ChangePasswordError, ChangePasswordResponse, CreateGroupData, CreateGroupError, CreateGroupResponse, DeleteAccountData, DeleteAccountError, DeleteAccountResponse, DeleteAttachmentData, DeleteAttachmentError, DeleteAttachmentResponse, DeleteGroupData, DeleteGroupError, DeleteGroupResponse, DeletePaymentMethodData, DeletePaymentMethodError, DeletePaymentMethodResponse, DownloadAttachmentData, DownloadAttachmentError, DownloadAttachmentResponse, DownloadAvatarData, DownloadAvatarError, DownloadAvatarResponse, ExportAccountData, ExportAccountError, ExportAccountResponse, ExportGroupCsvData, ExportGroupCsvError, ExportGroupCsvResponse, ExportGroupJsonData, ExportGroupJsonError, ExportGroupJsonResponse, GetBalancesData, GetBalancesError, GetBalancesResponse, GetGroupData, GetGroupError, GetGroupResponse, GetProfileData, GetProfileError, GetProfileResponse, GetServerInfoData, GetServerInfoResponse, ImportGroupData, ImportGroupError, ImportGroupResponse, JoinGroupData, JoinGroupError, JoinGroupResponse, LeaveGroupData, LeaveGroupError, LeaveGroupResponse, LinkParticipantData, LinkParticipantError, LinkParticipantResponse, ListAttachmentsData, ListAttachmentsError, ListAttachmentsResponse, ListCategoriesData, ListCategoriesError, ListCategoriesResponse, ListGroupsData, ListGroupsError, ListGroupsResponse, ListMembersData, ListMembersError, ListMembersResponse, ListParticipantsData, ListParticipantsError, ListParticipantsResponse, ListPaymentMethodReadsData, ListPaymentMethodReadsError, ListPaymentMethodReadsResponse, ListPaymentMethodsData, ListPaymentMethodsError, ListPaymentMethodsResponse, ListSessionsData, ListSessionsError, ListSessionsResponse, PreviewInvitationData, PreviewInvitationError, PreviewInvitationResponse, ReadActivityData, ReadActivityError, ReadActivityResponse, ReadChangesData, ReadChangesError, ReadChangesResponse, ReadParticipantPaymentMethodsData, ReadParticipantPaymentMethodsError, ReadParticipantPaymentMethodsResponse, ReadRecentActivityData, ReadRecentActivityError, ReadRecentActivityResponse, ReadSnapshotData, ReadSnapshotError, ReadSnapshotResponse, RegenerateInvitationData, RegenerateInvitationError, RegenerateInvitationResponse, RemoveAvatarData, RemoveAvatarError, RemoveAvatarResponse, RemoveMemberData, RemoveMemberError, RemoveMemberResponse, ReplaceAvatarData, ReplaceAvatarError, ReplaceAvatarResponse, RequestPasswordResetData, RequestPasswordResetError, RequestPasswordResetResponse, ResetPasswordData, ResetPasswordError, ResetPasswordResponse, RevokeOtherSessionsData, RevokeOtherSessionsError, RevokeOtherSessionsResponse, RevokeSessionData, RevokeSessionError, RevokeSessionResponse, SendVerificationEmailData, SendVerificationEmailError, SendVerificationEmailResponse, SignInData, SignInError, SignInResponse, SignOutData, SignOutError, SignOutResponse, SignUpData, SignUpError, SignUpResponse, TransferOwnershipData, TransferOwnershipError, TransferOwnershipResponse, UnarchiveGroupData, UnarchiveGroupError, UnarchiveGroupResponse, UnlinkMemberParticipantData, UnlinkMemberParticipantError, UnlinkMemberParticipantResponse, UnlinkParticipantData, UnlinkParticipantError, UnlinkParticipantResponse, UpdatePaymentMethodData, UpdatePaymentMethodError, UpdatePaymentMethodResponse, UpdateProfileData, UpdateProfileError, UpdateProfileResponse, UploadAttachmentData, UploadAttachmentError, UploadAttachmentResponse } from '../types.gen';
+import { addPaymentMethod, applyMutations, archiveGroup, changePassword, createGroup, deleteAccount, deleteAttachment, deleteGroup, deletePaymentMethod, downloadAttachment, downloadAvatar, getBalances, getGroup, getProfile, getServerInfo, joinGroup, leaveGroup, linkParticipant, listAttachments, listCategories, listGroups, listMembers, listParticipants, listPaymentMethodReads, listPaymentMethods, listSessions, type Options, previewInvitation, readActivity, readChanges, readParticipantPaymentMethods, readRecentActivity, readSnapshot, regenerateInvitation, removeAvatar, removeMember, replaceAvatar, requestPasswordReset, resetPassword, revokeOtherSessions, revokeSession, sendVerificationEmail, signIn, signOut, signUp, transferOwnership, unarchiveGroup, unlinkMemberParticipant, unlinkParticipant, updatePaymentMethod, updateProfile, uploadAttachment } from '../sdk.gen';
+import type { AddPaymentMethodData, AddPaymentMethodError, AddPaymentMethodResponse, ApplyMutationsData, ApplyMutationsError, ApplyMutationsResponse, ArchiveGroupData, ArchiveGroupError, ArchiveGroupResponse, ChangePasswordData, ChangePasswordError, ChangePasswordResponse, CreateGroupData, CreateGroupError, CreateGroupResponse, DeleteAccountData, DeleteAccountError, DeleteAccountResponse, DeleteAttachmentData, DeleteAttachmentError, DeleteAttachmentResponse, DeleteGroupData, DeleteGroupError, DeleteGroupResponse, DeletePaymentMethodData, DeletePaymentMethodError, DeletePaymentMethodResponse, DownloadAttachmentData, DownloadAttachmentError, DownloadAttachmentResponse, DownloadAvatarData, DownloadAvatarError, DownloadAvatarResponse, GetBalancesData, GetBalancesError, GetBalancesResponse, GetGroupData, GetGroupError, GetGroupResponse, GetProfileData, GetProfileError, GetProfileResponse, GetServerInfoData, GetServerInfoResponse, JoinGroupData, JoinGroupError, JoinGroupResponse, LeaveGroupData, LeaveGroupError, LeaveGroupResponse, LinkParticipantData, LinkParticipantError, LinkParticipantResponse, ListAttachmentsData, ListAttachmentsError, ListAttachmentsResponse, ListCategoriesData, ListCategoriesError, ListCategoriesResponse, ListGroupsData, ListGroupsError, ListGroupsResponse, ListMembersData, ListMembersError, ListMembersResponse, ListParticipantsData, ListParticipantsError, ListParticipantsResponse, ListPaymentMethodReadsData, ListPaymentMethodReadsError, ListPaymentMethodReadsResponse, ListPaymentMethodsData, ListPaymentMethodsError, ListPaymentMethodsResponse, ListSessionsData, ListSessionsError, ListSessionsResponse, PreviewInvitationData, PreviewInvitationError, PreviewInvitationResponse, ReadActivityData, ReadActivityError, ReadActivityResponse, ReadChangesData, ReadChangesError, ReadChangesResponse, ReadParticipantPaymentMethodsData, ReadParticipantPaymentMethodsError, ReadParticipantPaymentMethodsResponse, ReadRecentActivityData, ReadRecentActivityError, ReadRecentActivityResponse, ReadSnapshotData, ReadSnapshotError, ReadSnapshotResponse, RegenerateInvitationData, RegenerateInvitationError, RegenerateInvitationResponse, RemoveAvatarData, RemoveAvatarError, RemoveAvatarResponse, RemoveMemberData, RemoveMemberError, RemoveMemberResponse, ReplaceAvatarData, ReplaceAvatarError, ReplaceAvatarResponse, RequestPasswordResetData, RequestPasswordResetError, RequestPasswordResetResponse, ResetPasswordData, ResetPasswordError, ResetPasswordResponse, RevokeOtherSessionsData, RevokeOtherSessionsError, RevokeOtherSessionsResponse, RevokeSessionData, RevokeSessionError, RevokeSessionResponse, SendVerificationEmailData, SendVerificationEmailError, SendVerificationEmailResponse, SignInData, SignInError, SignInResponse, SignOutData, SignOutError, SignOutResponse, SignUpData, SignUpError, SignUpResponse, TransferOwnershipData, TransferOwnershipError, TransferOwnershipResponse, UnarchiveGroupData, UnarchiveGroupError, UnarchiveGroupResponse, UnlinkMemberParticipantData, UnlinkMemberParticipantError, UnlinkMemberParticipantResponse, UnlinkParticipantData, UnlinkParticipantError, UnlinkParticipantResponse, UpdatePaymentMethodData, UpdatePaymentMethodError, UpdatePaymentMethodResponse, UpdateProfileData, UpdateProfileError, UpdateProfileResponse, UploadAttachmentData, UploadAttachmentError, UploadAttachmentResponse } from '../types.gen';
 
 /**
  * Delete my account
@@ -93,25 +93,6 @@ export const updateProfileMutation = (options?: Partial<Options<UpdateProfileDat
     }
 });
 
-export const exportAccountQueryKey = (options?: Options<ExportAccountData>) => createQueryKey('exportAccount', options);
-
-/**
- * Export my account data
- *
- * Export of the account's data (profile, groups, expenses) as JSON.
- */
-export const exportAccountQuery = defineQueryOptions<Options<ExportAccountData>, ExportAccountResponse, ExportAccountError>((options?: Options<ExportAccountData>) => ({
-    key: exportAccountQueryKey(options),
-    query: async (context) => {
-        const { data } = await exportAccount({
-            ...options,
-            ...context,
-            throwOnError: true
-        });
-        return data;
-    }
-}));
-
 export const downloadAvatarQueryKey = (options: Options<DownloadAvatarData>) => createQueryKey('downloadAvatar', options);
 
 /**
@@ -190,22 +171,6 @@ export const listGroupsQuery = defineQueryOptions<Options<ListGroupsData>, ListG
 export const createGroupMutation = (options?: Partial<Options<CreateGroupData>>): UseMutationOptions<CreateGroupResponse, Options<CreateGroupData>, CreateGroupError> => ({
     mutation: async (vars) => {
         const { data } = await createGroup({
-            ...options,
-            ...vars,
-            throwOnError: true
-        });
-        return data;
-    }
-});
-
-/**
- * Import a group
- *
- * Import a group JSON export as a new group, of which the account becomes the owner. Every identifier of the export is regenerated, so importing the same file twice creates two independent groups.
- */
-export const importGroupMutation = (options?: Partial<Options<ImportGroupData>>): UseMutationOptions<ImportGroupResponse, Options<ImportGroupData>, ImportGroupError> => ({
-    mutation: async (vars) => {
-        const { data } = await importGroup({
             ...options,
             ...vars,
             throwOnError: true
@@ -535,44 +500,6 @@ export const readSnapshotQuery = defineQueryOptions<Options<ReadSnapshotData>, R
     key: readSnapshotQueryKey(options),
     query: async (context) => {
         const { data } = await readSnapshot({
-            ...options,
-            ...context,
-            throwOnError: true
-        });
-        return data;
-    }
-}));
-
-export const exportGroupCsvQueryKey = (options: Options<ExportGroupCsvData>) => createQueryKey('exportGroupCsv', options);
-
-/**
- * Export expenses as CSV
- *
- * CSV export of the group's expenses. An apostrophe goes before any =, +, -, @, tab or carriage return that starts a cell, past leading spaces, and before any of them or a quote that follows a semicolon, a tab or a line break inside a cell, so that a spreadsheet, even one that splits cells on semicolons or tabs, shows user text instead of running it as a formula.
- */
-export const exportGroupCsvQuery = defineQueryOptions<Options<ExportGroupCsvData>, ExportGroupCsvResponse, ExportGroupCsvError>((options: Options<ExportGroupCsvData>) => ({
-    key: exportGroupCsvQueryKey(options),
-    query: async (context) => {
-        const { data } = await exportGroupCsv({
-            ...options,
-            ...context,
-            throwOnError: true
-        });
-        return data;
-    }
-}));
-
-export const exportGroupJsonQueryKey = (options: Options<ExportGroupJsonData>) => createQueryKey('exportGroupJson', options);
-
-/**
- * Export a group as JSON
- *
- * JSON export of the group (no payment methods, no accounts), re-importable.
- */
-export const exportGroupJsonQuery = defineQueryOptions<Options<ExportGroupJsonData>, ExportGroupJsonResponse, ExportGroupJsonError>((options: Options<ExportGroupJsonData>) => ({
-    key: exportGroupJsonQueryKey(options),
-    query: async (context) => {
-        const { data } = await exportGroupJson({
             ...options,
             ...context,
             throwOnError: true

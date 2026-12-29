@@ -9,7 +9,7 @@ import { documentSchema } from "../support/openapi-document";
 
 const operationSchema = z.object({ responses: z.record(z.string(), z.unknown()) });
 
-const ITEM_POLICY: RoutePolicy = { access: "member", rate: "export" };
+const ITEM_POLICY: RoutePolicy = { access: "member", rate: "join" };
 
 const itemRoute = defineRoute(ITEM_POLICY, {
   method: "get",

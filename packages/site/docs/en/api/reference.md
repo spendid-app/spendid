@@ -45,4 +45,4 @@ A sign-in, and a sign-up that needs no confirmation, answer with the session tok
 Authorization: Bearer <token>
 ```
 
-A browser gets the same session as an `HttpOnly` cookie, `Secure` when `BASE_URL` is an `https://` URL. Writes are only accepted from the [allowed origins](../self-hosting/configuration#server), with a 403 `origin_not_allowed` for any other, and the routes that spend or guess a password are rate limited, answering 429 with `retry-after`, as are the joins, the imports, the exports and the uploads of images (see the [limits](../self-hosting/configuration#server)).
+A browser gets the same session as an `HttpOnly` cookie, `Secure` when `BASE_URL` is an `https://` URL. Writes are only accepted from the [allowed origins](../self-hosting/configuration#server), with a 403 `origin_not_allowed` for any other, and the routes that spend or guess a password are rate limited, answering 429 with `retry-after`, as are the joins and the uploads of images (see the [limits](../self-hosting/configuration#server)).

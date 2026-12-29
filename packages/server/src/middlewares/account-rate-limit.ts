@@ -5,7 +5,7 @@ import { clientRateAddress } from "../utils/client-ip";
 import { createLogger } from "../utils/logger";
 import { rateLimitedException } from "../utils/rate-limiter";
 import type { RateLimit, RateLimiter } from "../utils/rate-limiter";
-import { MS_PER_HOUR, MS_PER_MINUTE } from "../utils/time";
+import { MS_PER_MINUTE } from "../utils/time";
 import type { AccountEnv } from "./session";
 
 const log = createLogger("http");
@@ -36,27 +36,6 @@ const DEFAULT_JOIN_RATE_RULE: AccountRateRule = SIGN_IN_SHAPED_RATE_RULE;
  */
 const DEFAULT_PASSWORD_CHANGE_RATE_RULE: AccountRateRule = SIGN_IN_SHAPED_RATE_RULE;
 
-/**
- * Limits of the imports of a group, each of which writes a whole group in one transaction.
- *
- * Moving a few groups from one instance to another fits in a window; flooding the server with large imports does not.
- */
-const DEFAULT_IMPORT_RATE_RULE: AccountRateRule = {
-  perAccount: { max: 10, windowMs: MS_PER_HOUR },
-  perIp: { max: 30, windowMs: MS_PER_HOUR },
-};
-
-/**
- * Limits of the exports, the JSON and CSV exports of a group and the export of an account counted together.
- *
- * Each export reads a whole group, or every group of the account: saving each group of an account fits in a window;
- * reading them over and over does not.
- */
-const DEFAULT_EXPORT_RATE_RULE: AccountRateRule = {
-  perAccount: { max: 30, windowMs: MS_PER_HOUR },
-  perIp: { max: 100, windowMs: MS_PER_HOUR },
-};
-
 /** Time over which the uploads of images are counted: short, so that an app sending a backlog of photos waits little. */
 const UPLOAD_WINDOW_MS = 10 * MS_PER_MINUTE;
 
@@ -73,8 +52,6 @@ const DEFAULT_UPLOAD_RATE_RULE: AccountRateRule = {
 
 export const DEFAULT_ACCOUNT_RATE_RULES: AccountRateRules = {
   join: DEFAULT_JOIN_RATE_RULE,
-  import: DEFAULT_IMPORT_RATE_RULE,
-  export: DEFAULT_EXPORT_RATE_RULE,
   upload: DEFAULT_UPLOAD_RATE_RULE,
   "change-password": DEFAULT_PASSWORD_CHANGE_RATE_RULE,
 };

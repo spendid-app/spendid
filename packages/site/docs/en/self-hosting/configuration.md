@@ -62,14 +62,10 @@ The app sends its platform and version in the `x-spendid-client` header (`androi
 
 Routes that cost the server more are limited the same way, per account and per IP address:
 
-| Requests                                                                         | Per account       | Per IP address     |
-| -------------------------------------------------------------------------------- | ----------------- | ------------------ |
-| Joins through an invitation link                                                 | 5 per minute      | 20 per minute      |
-| Imports of a group                                                               | 10 per hour       | 30 per hour        |
-| Exports: JSON and CSV exports of a group, export of an account, counted together | 30 per hour       | 100 per hour       |
-| Uploads of images: receipt photos and profile photo, counted together            | 50 per 10 minutes | 150 per 10 minutes |
-
-An export reads its group in short transactions of 200 expenses, as the group stood when the export started: on SQLite, the server answers other requests between two of them. A write to the group during the export makes it start again; after three such restarts, the export reads the group in a single transaction, during which a SQLite server answers nothing else.
+| Requests                                                              | Per account       | Per IP address     |
+| --------------------------------------------------------------------- | ----------------- | ------------------ |
+| Joins through an invitation link                                      | 5 per minute      | 20 per minute      |
+| Uploads of images: receipt photos and profile photo, counted together | 50 per 10 minutes | 150 per 10 minutes |
 
 ## Database
 
@@ -108,7 +104,7 @@ The server creates its tables itself: at each start, before it accepts requests,
 
 Each device of an account holds one event stream, which tells it when a group changes. Opening one stream more than `EVENT_STREAMS_PER_ACCOUNT` ends the oldest one, whose device waits a minute before it reconnects.
 
-The server re-encodes every uploaded image, receipt photo or profile photo, before it stores it, and decoding the largest accepted image takes over a hundred MiB. It re-encodes at most `IMAGE_ENCODES` images at once, and the other uploads wait their turn: lower it to 1 on a server with little memory, raise it on one with memory and cores to spare.
+The server re-encodes every uploaded image, receipt photo or profile photo, before it stores it, and decoding the largest accepted image takes up to about 530 MiB. It re-encodes at most `IMAGE_ENCODES` images at once, and the other uploads wait their turn: lower it to 1 on a server with little memory, raise it on one with memory and cores to spare.
 
 At most 16 uploads are in progress at once, 2 per account, those that wait included. The server answers one more with 429 and a `retry-after` header, before it reads the image, and gives up an image that takes more than 2 minutes to arrive. The images being uploaded are held in memory: up to 16 times `LIMIT_PHOTO_MB`, and possibly more.
 
@@ -118,7 +114,9 @@ A value above its maximum stops the startup, with a message that names the varia
 
 A group holds at most 1000 categories, on every instance: no variable changes this limit. Creating one more is refused, and `GET /v1/server` serves it with the limits above.
 
-The import of a group accepts any export that the server writes within these limits, so its body may be large: about 262 MiB with the defaults, and more as `LIMIT_PARTICIPANTS` times `LIMIT_EXPENSES` grows. The server holds the body and the group it describes in memory while it imports it: with the defaults, about 2 GiB for a group of 10,000 expenses each shared between the 100 participants, and up to about 4.5 GiB when each is also paid by all of them. Imports that run at the same time add up. Lower these limits on a server with less memory. Every other route takes at most 1 MiB, or the size of its photo. A reverse proxy in front of the server must let the largest body through: see [request bodies](./reverse-proxy#request-bodies).
+Every route takes a body of at most 1 MiB, or the size of its photo. A reverse proxy in front of the server must let the largest photo through: see [request bodies](./reverse-proxy#request-bodies).
+
+`SPENDID_MEMORY`, also in `.env`, is read by the Compose files and not by the server: it is the most memory that Docker gives to the server, `2g` by default. Beyond it, Docker stops the server and starts it again. Two of the largest images re-encoded at the same time, the default of `IMAGE_ENCODES`, take the server to about 1.2 GiB, which leaves room for the images being uploaded and the rest of its work. **Raise it if you raise `IMAGE_ENCODES` or `LIMIT_PHOTO_MB`**, for example with `SPENDID_MEMORY=4g`.
 
 ## Logs
 

@@ -9,9 +9,6 @@ import { groupIdOf } from "./route-access";
 import type { RouteAccessReader } from "./route-access";
 import type { AccountEnv } from "./session";
 
-/** Path, relative to the versioned API, of the import of a group, which names no group. */
-export const GROUP_IMPORT_PATH = "/groups/import";
-
 /** Hono environment of a route of a group: the signed-in account and its membership in `c.var.membership`. */
 export type GroupEnv = {
   Variables: AccountEnv["Variables"] & {
@@ -22,7 +19,7 @@ export type GroupEnv = {
 /**
  * Lets through only a member of the group of the path on a route of a group, behind the session check.
  *
- * Any other route, the import of a group included, goes through without it.
+ * Any other route goes through without it.
  *
  * @param db - Database holding the groups and their memberships.
  * @param policyOf - Reads the policy of the route that a request matched, with its pattern.

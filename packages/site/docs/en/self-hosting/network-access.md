@@ -105,4 +105,3 @@ Before you share the address:
 - Block `/ready` with a security rule of Cloudflare: it is [not meant for the public](./reverse-proxy#private-routes).
 - Leave off the options of Cloudflare that add scripts to the pages, such as Rocket Loader: the [security policy](./reverse-proxy#security-headers) of spendid blocks them.
 - Create a named tunnel, as above. A quick tunnel (`trycloudflare.com`) does not carry the [real-time stream](./reverse-proxy#what-the-real-time-stream-needs).
-- Cloudflare refuses a request over 100 MB on its Free and Pro plans, which only the import of a very large group reaches.

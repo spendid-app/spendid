@@ -15,7 +15,7 @@ Sign in / sign up  (mobile: server choice first)
    │  ├─ Profile, language, theme, keyboard shortcuts
    │  ├─ Payment methods
    │  ├─ Notifications
-   │  ├─ Account: password, export, deletion
+   │  ├─ Account: password, export (later), deletion
    │  └─ Server and about
    └─ Group
       ├─ Expenses tab  (list, search, filters)  → Detail → Expense form

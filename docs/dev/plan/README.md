@@ -58,7 +58,7 @@ spendid is a free, open-source (AGPL-3.0-or-later), self-hostable alternative to
 | Notifications    | Activity feed, optional e-mail via SMTP, Web Push. Then UnifiedPush, then FCM through an optional relay operated by the project                                                    |
 | Real time        | SSE: one stream per user, which signals "group X changed" and triggers a synchronization                                                                                           |
 | Attachments      | Photos on a local volume of the server, limits set by the admin                                                                                                                    |
-| Export           | CSV of a group, JSON export of a group (re-importable), JSON export of the account data. No PDF in v1                                                                              |
+| Export (later)   | CSV of a group, JSON export of a group and its import, JSON export of the account data. No PDF in v1                                                                               |
 | Authentication   | E-mail and password. Registration open, invitation-only or closed (admin setting). No OIDC in v1                                                                                   |
 | Invitation link  | Single, non-expiring, revocable and regenerable                                                                                                                                    |
 | License and site | AGPL-3.0-or-later. Showcase site and documentation: a single VitePress site in the monorepo                                                                                        |
