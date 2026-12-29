@@ -4,6 +4,7 @@ import { CompiledQuery, sql } from "kysely";
 import type { Compilable, Kysely } from "kysely";
 import { migrateToLatest } from "../../src/db/migrator";
 import type { Database } from "../../src/db/schema";
+import { participantBalancesQuery } from "../../src/repositories/balances";
 import { DATABASE_KINDS, openEmptyDatabase } from "./databases";
 import type { TestDatabase } from "./databases";
 
@@ -16,6 +17,19 @@ const NOW = 1_764_000_000_000;
 const ACCESS_LOG_PAGE = 20;
 
 type Lookup = readonly [index: string, query: (db: Kysely<Database>) => Compilable];
+
+/** How each database says that it answers from an index alone, without reading the table. */
+const INDEX_ALONE = { sqlite: "USING COVERING INDEX", postgres: "Index Only Scan using" } as const;
+
+/**
+ * How each database says that it looks up the deleted expenses of a group.
+ *
+ * Only SQLite tells whether the group leads the index: PostgreSQL shows the same condition for a scan of all of it.
+ */
+const DELETED_EXPENSES_LOOKUP = {
+  sqlite: "INDEX expenses_deleted (group_id=?",
+  postgres: "Index Scan using expenses_deleted",
+} as const;
 
 /** The common lookups of the server, each with the index that spares it a scan of its whole table. */
 const LOOKUPS: readonly Lookup[] = [
@@ -124,7 +138,7 @@ describe.each(DATABASE_KINDS)("indexes of the schema on %s", (kind) => {
     return rows.flatMap((row) => (typeof row === "object" && row !== null ? Object.values(row) : [])).join("\n");
   }
 
-  /** Returns how the database would run a query; on PostgreSQL, sequential scans are ruled out, as on a large table. */
+  /** Returns how the database would run a query; on PostgreSQL, the scans it prefers on an empty table are ruled out. */
   async function queryPlan(query: Compilable): Promise<string> {
     if (kind === "sqlite") {
       return await explain(database.db, query);
@@ -132,6 +146,7 @@ describe.each(DATABASE_KINDS)("indexes of the schema on %s", (kind) => {
 
     return await database.db.transaction().execute(async (trx) => {
       await sql`set local enable_seqscan = off`.execute(trx);
+      await sql`set local enable_bitmapscan = off`.execute(trx);
 
       return await explain(trx, query);
     });
@@ -148,5 +163,23 @@ describe.each(DATABASE_KINDS)("indexes of the schema on %s", (kind) => {
 
   test.each(LOOKUPS)("a lookup uses %s", async (index, query) => {
     expect(await queryPlan(query(database.db))).toContain(index);
+  });
+
+  test.each(["expense_payers_participant", "expense_shares_participant"])(
+    "the balances of a group are summed from %s alone",
+    async (index) => {
+      const plan = await queryPlan(participantBalancesQuery(database.db, ID));
+
+      expect(plan).toContain(`${INDEX_ALONE[kind]} ${index}`);
+
+      // PostgreSQL may rightly find the parts of the deleted expenses by this index; SQLite would read the whole group.
+      if (kind === "sqlite") {
+        expect(plan).not.toContain(`USING INDEX ${index}`);
+      }
+    },
+  );
+
+  test("the balances of a group read its own deleted expenses only", async () => {
+    expect(await queryPlan(participantBalancesQuery(database.db, ID))).toContain(DELETED_EXPENSES_LOOKUP[kind]);
   });
 });

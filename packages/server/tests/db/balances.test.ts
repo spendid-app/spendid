@@ -11,7 +11,8 @@ import type { Database } from "../../src/db/schema";
 import { writeTransaction } from "../../src/db/transaction";
 import type { Balances } from "../../src/models/balances";
 import { readGroupBalances } from "../../src/services/expenses/balances";
-import { deleteExpense } from "../support/expense-mutations";
+import { deleteExpensesDeletedBefore } from "../../src/repositories/expense-writes";
+import { deleteExpense, evenExpense, upsertExpense } from "../support/expense-mutations";
 import { FIXTURE_NOW, insertBareGroup, insertParticipantRow } from "../support/group-rows";
 import { fixedIdSequence } from "../support/ids";
 import { DATABASE_KINDS, openEmptyDatabase } from "./databases";
@@ -269,6 +270,31 @@ describe.each(DATABASE_KINDS)("balances aggregated in SQL on %s", (kind) => {
     const expected = computeBalances([kept], "EUR");
 
     expect(await balancesOf(groupId, "EUR")).toEqual(asBalances("EUR", expected, computeSettlementPlan(expected)));
+  });
+
+  test("the balances stay exact after an expense is created, edited, deleted and purged", async () => {
+    const [alice, bob, carol] = [nextId(), nextId(), nextId()];
+    const groupId = await newGroup("EUR", [alice, bob, carol]);
+    const [kept, changing] = [nextId(), nextId()];
+
+    async function amounts(): Promise<Record<string, string>> {
+      const { balances } = await balancesOf(groupId, "EUR");
+
+      return Object.fromEntries(balances.map((balance) => [balance.participantId, balance.balanceMinor]));
+    }
+
+    await upsertExpense(database.db, groupId, { entityId: kept, expense: evenExpense(alice, [alice, bob], 1000) });
+    await upsertExpense(database.db, groupId, { entityId: changing, expense: evenExpense(carol, [alice, carol], 600) });
+    expect(await amounts()).toEqual({ [alice]: "200", [bob]: "-500", [carol]: "300" });
+
+    await upsertExpense(database.db, groupId, { entityId: changing, expense: evenExpense(bob, [alice, carol], 1000) });
+    expect(await amounts()).toEqual({ [alice]: "0", [bob]: "500", [carol]: "-500" });
+
+    await deleteExpense(database.db, groupId, changing);
+    expect(await amounts()).toEqual({ [alice]: "500", [bob]: "-500" });
+
+    expect(await deleteExpensesDeletedBefore(database.db, groupId, FIXTURE_NOW + 1)).toEqual([changing]);
+    expect(await amounts()).toEqual({ [alice]: "500", [bob]: "-500" });
   });
 
   test.each(SETTLED_CASES)(
