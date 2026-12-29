@@ -14,7 +14,7 @@ import { defineRoute } from "./route-policy";
 import { errorResponse } from "./responses";
 
 const applyMutationsRoute = defineRoute(
-  { access: "member", bodyLimit: "mutation-batch", versioned: true },
+  { access: "member", bodyLimit: "mutation-batch", rate: "mutate", versioned: true },
   {
     method: "post",
     operationId: "applyMutations",

@@ -833,6 +833,10 @@ export type ListGroupsErrors = {
      * The version in x-spendid-client is older than the minimum the server supports (code client_too_old).
      */
     426: ErrorBody;
+    /**
+     * Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).
+     */
+    429: ErrorBody;
 };
 
 export type ListGroupsError = ListGroupsErrors[keyof ListGroupsErrors];
@@ -882,6 +886,10 @@ export type CreateGroupErrors = {
      * The version in x-spendid-client is older than the minimum the server supports (code client_too_old).
      */
     426: ErrorBody;
+    /**
+     * Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).
+     */
+    429: ErrorBody;
 };
 
 export type CreateGroupError = CreateGroupErrors[keyof CreateGroupErrors];
@@ -1136,6 +1144,10 @@ export type UnlinkParticipantErrors = {
      * The account named in x-spendid-account is not that of the session (code account_mismatch).
      */
     412: ErrorBody;
+    /**
+     * Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).
+     */
+    429: ErrorBody;
 };
 
 export type UnlinkParticipantError = UnlinkParticipantErrors[keyof UnlinkParticipantErrors];
@@ -1191,6 +1203,10 @@ export type LinkParticipantErrors = {
      * The body is larger than 1048576 bytes (code payload_too_large).
      */
     413: ErrorBody;
+    /**
+     * Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).
+     */
+    429: ErrorBody;
 };
 
 export type LinkParticipantError = LinkParticipantErrors[keyof LinkParticipantErrors];
@@ -1541,6 +1557,10 @@ export type GetBalancesErrors = {
      * The account named in x-spendid-account is not that of the session (code account_mismatch).
      */
     412: ErrorBody;
+    /**
+     * Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).
+     */
+    429: ErrorBody;
 };
 
 export type GetBalancesError = GetBalancesErrors[keyof GetBalancesErrors];
@@ -1592,6 +1612,10 @@ export type ReadChangesErrors = {
      * The version in x-spendid-client is older than the minimum the server supports (code client_too_old).
      */
     426: ErrorBody;
+    /**
+     * Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).
+     */
+    429: ErrorBody;
 };
 
 export type ReadChangesError = ReadChangesErrors[keyof ReadChangesErrors];
@@ -1643,6 +1667,10 @@ export type ReadActivityErrors = {
      * The version in x-spendid-client is older than the minimum the server supports (code client_too_old).
      */
     426: ErrorBody;
+    /**
+     * Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).
+     */
+    429: ErrorBody;
 };
 
 export type ReadActivityError = ReadActivityErrors[keyof ReadActivityErrors];
@@ -1683,6 +1711,10 @@ export type ReadRecentActivityErrors = {
      * The version in x-spendid-client is older than the minimum the server supports (code client_too_old).
      */
     426: ErrorBody;
+    /**
+     * Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).
+     */
+    429: ErrorBody;
 };
 
 export type ReadRecentActivityError = ReadRecentActivityErrors[keyof ReadRecentActivityErrors];
@@ -1733,6 +1765,10 @@ export type ReadSnapshotErrors = {
      * The version in x-spendid-client is older than the minimum the server supports (code client_too_old).
      */
     426: ErrorBody;
+    /**
+     * Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).
+     */
+    429: ErrorBody;
 };
 
 export type ReadSnapshotError = ReadSnapshotErrors[keyof ReadSnapshotErrors];
@@ -2026,6 +2062,10 @@ export type ApplyMutationsErrors = {
      * The version in x-spendid-client is older than the minimum the server supports (code client_too_old).
      */
     426: ErrorBody;
+    /**
+     * Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).
+     */
+    429: ErrorBody;
 };
 
 export type ApplyMutationsError = ApplyMutationsErrors[keyof ApplyMutationsErrors];

@@ -20,7 +20,7 @@ import { errorResponse, invalidRequestResponse } from "./responses";
 const groupContent = { "application/json": { schema: groupSchema } };
 
 const listGroupsRoute = defineRoute(
-  { access: "account", versioned: true },
+  { access: "account", rate: "list-groups", versioned: true },
   {
     method: "get",
     operationId: "listGroups",
@@ -42,7 +42,7 @@ const listGroupsRoute = defineRoute(
 );
 
 const createGroupRoute = defineRoute(
-  { access: "account", versioned: true },
+  { access: "account", rate: "create-group", versioned: true },
   {
     method: "post",
     operationId: "createGroup",

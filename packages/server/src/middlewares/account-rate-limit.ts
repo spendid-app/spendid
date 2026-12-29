@@ -50,9 +50,64 @@ const DEFAULT_UPLOAD_RATE_RULE: AccountRateRule = {
   perIp: { max: 150, windowMs: UPLOAD_WINDOW_MS },
 };
 
+/**
+ * Limits of the group creations, and of the changes of one's participant.
+ *
+ * Each one writes rows that nothing removes while the group stays. A user makes them one by one, by hand.
+ */
+const DEFAULT_LASTING_WRITE_RATE_RULE: AccountRateRule = {
+  perAccount: { max: 50, windowMs: 10 * MS_PER_MINUTE },
+  perIp: { max: 150, windowMs: 10 * MS_PER_MINUTE },
+};
+
+/**
+ * Limits of the batches of mutations.
+ *
+ * An app sends its batches one after the other: 120 of them hold 6000 changes, or 120 successive edits of one expense,
+ * which leave one per batch.
+ */
+const DEFAULT_MUTATION_RATE_RULE: AccountRateRule = {
+  perAccount: { max: 120, windowMs: MS_PER_MINUTE },
+  perIp: { max: 480, windowMs: MS_PER_MINUTE },
+};
+
+/**
+ * Limits of the reads made page after page, counted together.
+ *
+ * The snapshot of a group that reached every default limit, photos included, takes 123 pages: an account loads two such
+ * groups in a minute.
+ */
+const DEFAULT_PAGE_READ_RATE_RULE: AccountRateRule = {
+  perAccount: { max: 300, windowMs: MS_PER_MINUTE },
+  perIp: { max: 1200, windowMs: MS_PER_MINUTE },
+};
+
+/** Limits of the reads of the list of groups, which an app reads again after what changes it. */
+const DEFAULT_GROUP_LIST_RATE_RULE: AccountRateRule = {
+  perAccount: { max: 60, windowMs: MS_PER_MINUTE },
+  perIp: { max: 240, windowMs: MS_PER_MINUTE },
+};
+
+/**
+ * Limits of the reads of the balances.
+ *
+ * The apps compute the balances they show from their local copy, and the sum over a full group holds SQLite for about
+ * half a second: 30 of them take a quarter of a minute.
+ */
+const DEFAULT_BALANCES_RATE_RULE: AccountRateRule = {
+  perAccount: { max: 30, windowMs: MS_PER_MINUTE },
+  perIp: { max: 120, windowMs: MS_PER_MINUTE },
+};
+
 export const DEFAULT_ACCOUNT_RATE_RULES: AccountRateRules = {
   join: DEFAULT_JOIN_RATE_RULE,
   upload: DEFAULT_UPLOAD_RATE_RULE,
+  "create-group": DEFAULT_LASTING_WRITE_RATE_RULE,
+  "link-participant": DEFAULT_LASTING_WRITE_RATE_RULE,
+  mutate: DEFAULT_MUTATION_RATE_RULE,
+  "read-pages": DEFAULT_PAGE_READ_RATE_RULE,
+  "list-groups": DEFAULT_GROUP_LIST_RATE_RULE,
+  "read-balances": DEFAULT_BALANCES_RATE_RULE,
   "change-password": DEFAULT_PASSWORD_CHANGE_RATE_RULE,
 };
 

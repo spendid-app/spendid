@@ -11,7 +11,7 @@ import type { GroupsRouterDependencies } from "./groups";
 import { errorResponse } from "./responses";
 
 const readSnapshotRoute = defineRoute(
-  { access: "member", versioned: true },
+  { access: "member", rate: "read-pages", versioned: true },
   {
     method: "get",
     operationId: "readSnapshot",

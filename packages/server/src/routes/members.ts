@@ -63,7 +63,7 @@ const leaveRoute = defineRoute(
 );
 
 const linkParticipantRoute = defineRoute(
-  { access: "member" },
+  { access: "member", rate: "link-participant" },
   {
     method: "put",
     operationId: "linkParticipant",
@@ -86,7 +86,7 @@ const linkParticipantRoute = defineRoute(
 );
 
 const unlinkParticipantRoute = defineRoute(
-  { access: "member" },
+  { access: "member", rate: "link-participant" },
   {
     method: "delete",
     operationId: "unlinkParticipant",

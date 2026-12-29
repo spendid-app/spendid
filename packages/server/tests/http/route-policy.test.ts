@@ -107,6 +107,30 @@ describe("the policies of the routes of the application", () => {
   });
 });
 
+describe("the routes with a rate limit", () => {
+  test("are those that cost the server more than a read by key, each counted under its action", () => {
+    const limited = listRoutePolicies(createDocumentOnlyApp()).flatMap(({ method, path, policy }) =>
+      policy.rate === undefined ? [] : [[`${method} ${path}`, policy.rate] as const],
+    );
+
+    expect(Object.fromEntries(limited)).toEqual({
+      "GET /v1/groups": "list-groups",
+      "POST /v1/groups": "create-group",
+      "GET /v1/groups/:groupId/balances": "read-balances",
+      "GET /v1/groups/:groupId/snapshot": "read-pages",
+      "GET /v1/groups/:groupId/changes": "read-pages",
+      "GET /v1/groups/:groupId/activity": "read-pages",
+      "GET /v1/users/me/activity": "read-pages",
+      "POST /v1/groups/:groupId/mutations": "mutate",
+      "PUT /v1/groups/:groupId/members/me/participant": "link-participant",
+      "DELETE /v1/groups/:groupId/members/me/participant": "link-participant",
+      "POST /v1/groups/:groupId/expenses/:expenseId/attachments": "upload",
+      "PUT /v1/users/me/avatar": "upload",
+      "POST /v1/invitations/:token/join": "join",
+    });
+  });
+});
+
 describe("the routes that check the client version", () => {
   test("are the synchronization routes, the activities and the groups", () => {
     const versioned = listRoutePolicies(createDocumentOnlyApp())

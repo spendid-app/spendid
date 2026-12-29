@@ -62,10 +62,18 @@ L’application envoie sa plateforme et sa version dans l’en-tête `x-spendid-
 
 Les routes qui coûtent davantage au serveur sont limitées de la même façon, par compte et par adresse IP :
 
-| Requêtes                                                               | Par compte        | Par adresse IP     |
-| ---------------------------------------------------------------------- | ----------------- | ------------------ |
-| Arrivées par un lien d’invitation                                      | 5 par minute      | 20 par minute      |
-| Envois d’images : photos de reçus et photo de profil, comptés ensemble | 50 par 10 minutes | 150 par 10 minutes |
+| Requêtes                                                                                        | Par compte        | Par adresse IP     |
+| ----------------------------------------------------------------------------------------------- | ----------------- | ------------------ |
+| Arrivées par un lien d’invitation                                                               | 5 par minute      | 20 par minute      |
+| Envois d’images : photos de reçus et photo de profil, comptés ensemble                          | 50 par 10 minutes | 150 par 10 minutes |
+| Créations d’un groupe                                                                           | 50 par 10 minutes | 150 par 10 minutes |
+| Changements du participant que l’on est dans un groupe                                          | 50 par 10 minutes | 150 par 10 minutes |
+| Lots de modifications envoyés par la synchronisation, de 50 modifications au plus               | 120 par minute    | 480 par minute     |
+| Pages d’un groupe et de son activité : instantané, modifications et activités, comptés ensemble | 300 par minute    | 1200 par minute    |
+| Lectures de la liste des groupes                                                                | 60 par minute     | 240 par minute     |
+| Lectures des soldes d’un groupe                                                                 | 30 par minute     | 120 par minute     |
+
+Ces limites sont bien au-dessus d’un usage normal : un groupe qui a atteint toutes les limites par défaut, avec toutes ses photos, se charge en 123 pages. Une application qui en atteint une pendant sa synchronisation attend le temps que donne `retry-after`, puis reprend où elle en était. Sur une instance derrière un reverse proxy sans `TRUST_PROXY`, tous les utilisateurs partagent les limites d’une seule adresse IP.
 
 ## Base de données
 
