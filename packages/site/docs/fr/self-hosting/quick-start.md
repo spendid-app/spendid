@@ -39,16 +39,17 @@ Cette clé protège les sessions et les moyens de paiement. Gardez-en une copie 
 `BASE_URL`, dans `.env`, est l’adresse que vous taperez dans le navigateur. À toute autre adresse, spendid refuse les inscriptions et les connexions d’un navigateur.
 
 - **Sur cette même machine**, ne changez rien : c’est déjà `http://localhost:3000`.
-- **Depuis un autre appareil de votre réseau**, remplacez `localhost` par l’adresse IP de la machine :
+- **Depuis un autre appareil de votre réseau**, comme un téléphone, remplacez `localhost` par l’adresse IP de la machine, et ajoutez `SPENDID_BIND_ADDRESS`, qui ouvre le port au réseau. Sans elle, seule la machine elle-même atteint le serveur :
 
 ```ini
 BASE_URL=http://192.168.1.10:3000
+SPENDID_BIND_ADDRESS=0.0.0.0
 ```
 
 ## 4. Démarrer le serveur
 
 ::: warning
-Sur une machine qu’internet atteint, comme un serveur loué, cette commande ouvre le port 3000 à tout le monde, et n’importe qui peut s’inscrire. Un pare-feu comme `ufw` n’arrête pas un port que Docker publie. Là, publiez d’abord le port sur la machine seulement, dans `compose.yaml` : `"127.0.0.1:3000:3000"` au lieu de `"3000:3000"`. L’[accès réseau](./network-access) montre ensuite comment l’atteindre depuis vos appareils.
+Sur une machine qu’internet atteint, comme un serveur loué, ne donnez pas à `SPENDID_BIND_ADDRESS` la valeur `0.0.0.0` : elle ouvrirait le port 3000 à tout le monde, car un pare-feu comme `ufw` n’arrête pas un port que Docker publie. L’[accès réseau](./network-access) montre d’autres moyens d’atteindre l’instance depuis vos appareils.
 :::
 
 ```sh
@@ -63,13 +64,14 @@ Ouvrez votre adresse dans un navigateur, `http://localhost:3000` par défaut, et
 
 ::: details Le port est pris, la page ne s’ouvre pas, ou l’inscription est refusée {.help}
 
-- Si l’étape 4 dit que le port 3000 est déjà attribué ou utilisé, changez la partie gauche de `ports` dans `compose.yaml`, par exemple `"3001:3000"`, donnez le même port à `BASE_URL`, et utilisez-le dans les commandes de ces pages. Relancez ensuite l’étape 4.
+- Si l’étape 4 dit que le port 3000 est déjà attribué ou utilisé, changez le premier `3000` de `ports` dans `compose.yaml`, par exemple `"${SPENDID_BIND_ADDRESS:-127.0.0.1}:3001:3000"`, donnez le même port à `BASE_URL`, et utilisez-le dans les commandes de ces pages. Relancez ensuite l’étape 4.
 - Vérifiez que le serveur répond, sur sa propre machine :
 
   ```sh
   curl --fail http://localhost:3000/health
   ```
 
+- Si la page s’ouvre sur la machine du serveur mais pas sur un autre appareil, vérifiez `SPENDID_BIND_ADDRESS` dans `.env` (étape 3), puis relancez la commande de l’étape 4.
 - Si la page dit qu’elle n’est pas à l’adresse du serveur, corrigez `BASE_URL`, puis relancez la commande de l’étape 4.
 - Lisez les journaux avec `docker compose logs spendid`.
 

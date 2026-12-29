@@ -21,12 +21,13 @@ Avec votre propre domaine, placez un reverse proxy devant spendid : il détient 
    TRUST_PROXY=true
    ```
 
-2. **Ne laissez que le proxy atteindre le port 3000.** Avec `TRUST_PROXY`, un client qui atteint directement le serveur peut choisir l’adresse sous laquelle il est compté, et Docker publie les ports sans tenir compte des règles des pare-feu tels que `ufw`. Dans `compose.yaml` :
-   - pour un proxy installé sur la machine, ne publiez le port que sur elle : `"127.0.0.1:3000:3000"` au lieu de `"3000:3000"` ;
-   - pour un proxy dans un conteneur, retirez `ports`, et attachez le proxy au réseau du projet, `spendid_default`.
+2. **Ne laissez que le proxy atteindre le port 3000.** Avec `TRUST_PROXY`, un client qui atteint directement le serveur peut choisir l’adresse sous laquelle il est compté, et Docker publie les ports sans tenir compte des règles des pare-feu tels que `ufw`. Par défaut, le port n’est publié que sur la machine :
+   - pour un proxy installé sur la machine, laissez `SPENDID_BIND_ADDRESS` absente de `.env`, ou vide ;
+   - pour un proxy dans un conteneur, faites de même, et attachez le proxy au réseau du projet, `spendid_default` : depuis son conteneur, il n’atteint pas le port publié sur la machine ;
+   - pour un proxy sur une autre machine, donnez à `SPENDID_BIND_ADDRESS` une adresse du serveur que seul le proxy atteint, comme celle d’un VPN entre les deux.
 3. Recréez le conteneur avec `docker compose up --detach --wait`.
 
-Les exemples appellent le serveur `spendid:3000`, son nom sur le réseau du projet, et le domaine `spendid.example.com`. Mettez votre domaine, et `localhost:3000` pour un proxy installé sur la machine.
+Les exemples appellent le serveur `spendid:3000`, son nom sur le réseau du projet, et le domaine `spendid.example.com`. Mettez votre domaine, et `localhost:3000` pour un proxy installé sur la machine, ou l’adresse du serveur pour un proxy sur une autre.
 
 ## Caddy
 

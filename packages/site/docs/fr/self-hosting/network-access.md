@@ -4,11 +4,11 @@
 N’exposez pas votre instance sur internet sans protection. Gardez-la sur un réseau privé, le vôtre ou un [tailnet](#https-avec-tailscale), ou derrière [Cloudflare Access](#https-avec-un-tunnel-cloudflare).
 :::
 
-Après le [démarrage rapide](./quick-start) avec l’adresse par défaut, l’instance ne fonctionne que dans un navigateur de sa propre machine, à `http://localhost:3000`. Il y a plusieurs façons de l’utiliser depuis d’autres appareils :
+Par défaut, les fichiers Compose publient le port sur `127.0.0.1` : seule la machine du serveur atteint l’instance, à `http://localhost:3000`. Il y a plusieurs façons de l’utiliser depuis d’autres appareils :
 
 | Moyen                                                                       | Qui atteint l’instance           | HTTPS | Ce qu’il faut                            |
 | --------------------------------------------------------------------------- | -------------------------------- | ----- | ---------------------------------------- |
-| [HTTP simple](#http-simple-sur-un-reseau-prive)                             | les appareils du même réseau     | non   | rien                                     |
+| [HTTP simple](#http-simple-sur-un-reseau-prive)                             | les appareils du même réseau     | non   | un réglage qui ouvre le port             |
 | [Tailscale](#https-avec-tailscale)                                          | les appareils de votre tailnet   | oui   | un compte Tailscale, sur chaque appareil |
 | [Tunnel Cloudflare](#https-avec-un-tunnel-cloudflare) avec Access           | les personnes que vous autorisez | oui   | un compte Cloudflare et un domaine       |
 | [Reverse proxy](./reverse-proxy) <Badge type="danger" text="Déconseillé" /> | quiconque atteint le proxy       | oui   | un domaine et un port ouvert             |
@@ -29,13 +29,18 @@ docker compose up --detach --wait
 
 ## HTTP simple sur un réseau privé
 
-Donnez à `BASE_URL` l’adresse de la machine sur le réseau, avec le port :
+Dans `.env`, donnez à `BASE_URL` l’adresse de la machine sur le réseau, avec le port, et ouvrez le port avec `SPENDID_BIND_ADDRESS` :
 
 ```ini
 BASE_URL=http://192.168.1.10:3000
+SPENDID_BIND_ADDRESS=0.0.0.0
 ```
 
-Attribuez à cette machine une adresse fixe dans votre routeur, sans quoi l’adresse changera un jour. Ouvrez ensuite `http://192.168.1.10:3000` sur un autre appareil du réseau.
+`SPENDID_BIND_ADDRESS` est l’adresse de la machine sur laquelle Docker publie le port, et `0.0.0.0` les désigne toutes. Sans elle, un téléphone sur le même Wi-Fi ne peut pas ouvrir l’instance, même avec la bonne `BASE_URL`.
+
+Attribuez à cette machine une adresse fixe dans votre routeur, sans quoi l’adresse changera un jour. [Recréez le conteneur](#donner-a-base-url-l-adresse-que-vous-ouvrez), puis ouvrez `http://192.168.1.10:3000` sur un autre appareil du réseau.
+
+Sur une machine qu’internet atteint aussi, `0.0.0.0` ouvrirait le port à tout le monde : donnez plutôt à `SPENDID_BIND_ADDRESS` l’adresse privée de la machine, comme son adresse dans votre VPN. Le serveur ne répond alors plus à `localhost` : utilisez cette adresse dans les commandes de ces pages.
 
 Cet accès a des limites :
 
@@ -62,7 +67,7 @@ BASE_URL=https://server.tailnet-name.ts.net
 TRUST_PROXY=true
 ```
 
-5. Dans `compose.yaml`, ne publiez le port que sur la machine, pour que personne ne contourne Tailscale : `"127.0.0.1:3000:3000"` au lieu de `"3000:3000"`. Recréez ensuite le conteneur.
+5. Si `.env` définit `SPENDID_BIND_ADDRESS`, retirez-la : Tailscale atteint le port sur la machine même, et personne ne le contourne. Recréez ensuite le conteneur.
 
 Le partage reprend après un redémarrage de la machine. `tailscale serve reset` y met fin.
 
@@ -84,7 +89,7 @@ BASE_URL=https://spendid.example.com
 TRUST_PROXY=true
 ```
 
-7. Dans `compose.yaml`, ne publiez le port que sur la machine : `"127.0.0.1:3000:3000"` au lieu de `"3000:3000"`. Recréez ensuite le conteneur.
+7. Si `.env` définit `SPENDID_BIND_ADDRESS`, retirez-la : `cloudflared` atteint le port sur la machine même. Recréez ensuite le conteneur.
 
 Ouvrez l’adresse dans une fenêtre privée : la page de connexion de Cloudflare doit s’afficher avant spendid.
 
