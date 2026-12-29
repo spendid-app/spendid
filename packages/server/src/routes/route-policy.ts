@@ -31,7 +31,7 @@ export type RouteAccess = "public" | "account" | "invitation" | "member" | "owne
 export type RouteBodyLimit = "mutation-batch" | "attachment-upload" | "avatar-upload";
 
 /** Requests counted together by the rate limit of the signed-in accounts. */
-export type RouteRateAction = "join" | "export" | "upload";
+export type RouteRateAction = "join" | "upload";
 
 /** What a route requires of a request, declared with the route. */
 export type RoutePolicy = {

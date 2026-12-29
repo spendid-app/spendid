@@ -13,7 +13,7 @@ Hébergez votre propre serveur spendid. Une instance est un conteneur qui sert l
 | Écritures  | une à la fois                                     | concurrentes                              |
 | Sauvegarde | un fichier de base de données, avec `VACUUM INTO` | `pg_dump`                                 |
 
-Le serveur se comporte de la même façon avec l’un ou l’autre. **Il n’y a pas de migration automatique de l’un vers l’autre** : choisissez avant d’inviter d’autres personnes. L’<a target="_blank" href="../api/explorer#tag/exports/GET/groups/{groupId}/export.json" v-pre>export JSON</a> d’un groupe, une route de l’API, n’en tient pas lieu : il ne contient ni compte, ni membre, ni moyen de paiement, ni photo, et son import dans une autre instance viendra dans une version ultérieure.
+Le serveur se comporte de la même façon avec l’un ou l’autre. **Il n’y a pas de migration automatique de l’un vers l’autre** : choisissez avant d’inviter d’autres personnes. Le passage d’un groupe d’une instance à une autre viendra dans une version ultérieure.
 
 Gardez une base SQLite sur un disque local, car son journal d’écriture anticipée (WAL) ne fonctionne pas sur un système de fichiers en réseau, et ne partagez pas son fichier entre plusieurs serveurs.
 

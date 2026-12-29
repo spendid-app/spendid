@@ -13,7 +13,7 @@ Run your own spendid server. An instance is one container that serves the web ap
 | Writes     | one at a time                         | concurrent                  |
 | Backup     | one database file, with `VACUUM INTO` | `pg_dump`                   |
 
-The server behaves the same on either. **There is no automatic migration from one to the other**, so choose before you invite others. The <a target="_blank" href="../api/explorer#tag/exports/GET/groups/{groupId}/export.json" v-pre>JSON export</a> of a group, a route of the API, does not replace one: it carries no account, membership, payment method or photo, and importing it into another instance comes in a later version.
+The server behaves the same on either. **There is no automatic migration from one to the other**, so choose before you invite others. Taking a group from one instance to another comes in a later version.
 
 Keep a SQLite database on a local disk, since its write-ahead log does not work over a network filesystem, and do not share its file between servers.
 

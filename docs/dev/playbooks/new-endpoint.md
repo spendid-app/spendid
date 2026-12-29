@@ -2,7 +2,7 @@
 
 Follow it for every route of the versioned API (`/v1`) of `packages/server`. The layering and transaction rules it applies are in `packages/server/AGENTS.md` (section "Layering and transactions"); commands run from the repository root.
 
-A write to a group's data (expense, reimbursement, participant, category, group settings) is not a route: it is a mutation type of `POST /groups/{groupId}/mutations`, applied by the batch of the synchronization protocol (`docs/dev/plan/synchronization.md`). This playbook covers the other routes: accounts, invitations, exports, media, push subscriptions, payment methods.
+A write to a group's data (expense, reimbursement, participant, category, group settings) is not a route: it is a mutation type of `POST /groups/{groupId}/mutations`, applied by the batch of the synchronization protocol (`docs/dev/plan/synchronization.md`). This playbook covers the other routes: accounts, invitations, media, push subscriptions, payment methods.
 
 ## Steps
 

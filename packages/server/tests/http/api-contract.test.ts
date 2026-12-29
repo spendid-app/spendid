@@ -255,13 +255,6 @@ const CASES_BY_OPERATION: Readonly<Record<string, ContractCase>> = {
     }),
   },
   openEvents: {},
-  exportAccount: {
-    prepare: async ({ db, owner }) => {
-      await insertGroup(db, "Exported with the account", [asOwner(owner)]);
-
-      return {};
-    },
-  },
   deleteAccount: { caller: "departing" },
   applyMutations: {
     prepare: async ({ db, owner }) => {

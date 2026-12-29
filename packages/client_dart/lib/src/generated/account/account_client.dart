@@ -4,7 +4,6 @@ import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, ResponseBody, CancelToken, FormData, MultipartFile;
 
-import 'models/account_export.dart' as models show AccountExport;
 import 'models/user.dart' as models show User;
 import 'models/user_update.dart' as models show UserUpdate;
 
@@ -78,25 +77,6 @@ class AccountClient {
       cancelToken: cancelToken,
     );
     return models.User.fromJson(response.data as Map<String, Object?>);
-  }
-
-  /// Export my account data
-  ///
-  /// Export of the account's data (profile, groups, expenses) as JSON.
-  Future<models.AccountExport> exportAccount({
-    Map<String, Object?> extra = const {},
-    CancelToken? cancelToken,
-    Options? options,
-  }) async {
-    final _options = (options ?? Options()).copyWith(
-      method: "GET",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
-      validateStatus: (status) => status != null && (status == 200),
-    );
-    final response = await _transport.request<dynamic>("/users/me/export", options: _options, cancelToken: cancelToken);
-    return models.AccountExport.fromJson(response.data as Map<String, Object?>);
   }
 
   /// Download a profile photo

@@ -19,25 +19,23 @@ import {
 } from "./fields";
 
 /** Amount of one expense, payer or share, in minor units of the group currency, zero allowed: a share. */
-export const minorUnitsSchema = z
+const minorUnitsSchema = z
   .int()
   .min(0, "The amount must not be negative.")
   .max(MAX_AMOUNT_MINOR, `The amount must be at most ${MAX_AMOUNT_MINOR} minor units.`)
   .openapi("MinorUnits");
 
 /** Strictly positive amount in minor units of the group currency: the total of an expense, or a payer. */
-export const positiveMinorUnitsSchema = z
+const positiveMinorUnitsSchema = z
   .int()
   .min(1, "The amount must be at least 1 minor unit.")
   .max(MAX_AMOUNT_MINOR, `The amount must be at most ${MAX_AMOUNT_MINOR} minor units.`)
   .openapi("PositiveMinorUnits");
 
-export const expenseTitleSchema = trimmedTextSchema("title", EXPENSE_TITLE_LENGTH);
+const expenseTitleSchema = trimmedTextSchema("title", EXPENSE_TITLE_LENGTH);
 
 /** Participant who paid part of an expense, and how much. */
-export const payerSchema = z
-  .object({ participantId: clientIdSchema, amountMinor: positiveMinorUnitsSchema })
-  .openapi("Payer");
+const payerSchema = z.object({ participantId: clientIdSchema, amountMinor: positiveMinorUnitsSchema }).openapi("Payer");
 
 /**
  * Input of one participant of a split, as the client enters it; the server computes the share.

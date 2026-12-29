@@ -1,7 +1,6 @@
 import { sql } from "kysely";
 import type { Transaction } from "kysely";
 import type { Database, Executor } from "../db/schema";
-import type { EpochMs } from "../utils/time";
 
 /** Profile columns of an account, all portable between the databases. */
 export type ProfileRow = {
@@ -35,38 +34,6 @@ export async function readProfile(executor: Executor, userId: string): Promise<P
     email: row.email,
     locale: row.locale,
     avatarKey: row.avatar_key,
-  };
-}
-
-/** Columns of an account that its export holds. */
-export type AccountDetails = {
-  readonly displayName: string;
-  readonly email: string;
-  readonly locale: string;
-  readonly createdAt: EpochMs;
-};
-
-/**
- * Reads what the export of an account holds of its profile.
- *
- * @returns Its details, or `undefined` when no account has this identifier.
- */
-export async function readAccountDetails(executor: Executor, userId: string): Promise<AccountDetails | undefined> {
-  const row = await executor
-    .selectFrom("users")
-    .select(["display_name", "email", "locale", "created_at"])
-    .where("id", "=", userId)
-    .executeTakeFirst();
-
-  if (row === undefined) {
-    return undefined;
-  }
-
-  return {
-    displayName: row.display_name,
-    email: row.email,
-    locale: row.locale,
-    createdAt: new Date(row.created_at).getTime(),
   };
 }
 

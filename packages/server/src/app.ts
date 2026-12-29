@@ -46,7 +46,6 @@ import { createActivityRouter } from "./routes/activity";
 import { createRecentActivityRouter } from "./routes/recent-activity";
 import { createChangesRouter } from "./routes/changes";
 import { createEventsRouter } from "./routes/events";
-import { createGroupExportRouter } from "./routes/group-export";
 import { createGroupRouter, createGroupsRouter } from "./routes/groups";
 import { healthRouter } from "./routes/health";
 import { createGroupInvitationRouter, createInvitationsRouter } from "./routes/invitations";
@@ -249,7 +248,6 @@ function mountAccountRoutes(
   api.route("/", createActivityRouter(groupDependencies));
   api.route("/", createRecentActivityRouter({ db }));
   api.route("/", createSnapshotRouter(groupDependencies));
-  api.route("/", createGroupExportRouter(groupDependencies));
   api.route("/", createPaymentMethodsRouter(paymentMethodDependencies));
   api.route("/", createPaymentMethodReadsRouter(paymentMethodDependencies));
   api.route("/", createParticipantPaymentMethodsRouter(paymentMethodDependencies));

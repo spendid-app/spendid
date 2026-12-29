@@ -55,8 +55,8 @@ are generated from that document: see the [API reference](../api/reference).
 - **Background jobs** wait in a table of the database. Every day, they purge old data, delete the files that nothing
   uses any more, the accounts whose deletion delay has passed and the groups left empty.
 
-The API covers more than the web app shows: receipt photos, payment methods and exports have no screen yet.
-The import of an exported group comes in a later version.
+The API covers more than the web app shows: receipt photos and payment methods have no screen yet.
+The exports of a group and of an account, and the import of a group, come in a later version.
 
 ## Data
 

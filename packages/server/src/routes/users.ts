@@ -3,24 +3,16 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
 import type { AccountEnv } from "../middlewares/session";
-import { accountExportSchema } from "../models/account-export";
 import { userSchema, userUpdateSchema } from "../models/users";
-import { readAccountExport } from "../services/accounts/account-export";
 import { getProfile, requestAccountDeletion, updateProfile } from "../services/accounts/users";
 import type { AccountWriter } from "../services/accounts/users";
 import { createRouter } from "../utils/router";
 import { errorResponse } from "./responses";
-import { attachmentDisposition } from "./response-headers";
 import { defineRoute } from "./route-policy";
 import type { Clock } from "../utils/time";
 import type { UserStreams } from "../services/events/user-streams";
 
 const PROFILE_PATH = "/users/me";
-
-const ACCOUNT_EXPORT_PATH = `${PROFILE_PATH}/export`;
-
-/** Name of the file of the export of an account, so that a browser saves it instead of showing it. */
-const ACCOUNT_EXPORT_DISPOSITION = attachmentDisposition("spendid-account.json");
 
 const profileContent = { "application/json": { schema: userSchema } };
 
@@ -75,32 +67,11 @@ const deleteAccountRoute = defineRoute(
   },
 );
 
-const exportAccountRoute = defineRoute(
-  { access: "account", rate: "export" },
-  {
-    method: "get",
-    operationId: "exportAccount",
-    path: ACCOUNT_EXPORT_PATH,
-    summary: "Export my account data",
-    description: "Export of the account's data (profile, groups, expenses) as JSON.",
-    tags: [API_TAGS.account.name],
-    responses: {
-      200: {
-        description:
-          "The profile, then each group the account is a member of, deleted groups left out, as a JSON group export " +
-          "with the role and the participant of the account. Never a payment method, a session, a device, an " +
-          "invitation link or a photo.",
-        content: { "application/json": { schema: accountExportSchema } },
-      },
-    },
-  },
-);
-
 /** What the profile routes need from the server. */
 export type UsersRouterDependencies = {
   readonly db: Kysely<Database>;
   readonly writeAccount: AccountWriter;
-  /** Clock of the deletion requests and of the exports. */
+  /** Clock of the deletion requests. */
   readonly now: Clock;
   /** Open event streams, which a deletion request ends with the sessions of its account. */
   readonly userStreams: UserStreams;
@@ -121,10 +92,5 @@ export function createUsersRouter(dependencies: UsersRouterDependencies): OpenAP
       await requestAccountDeletion(db, userStreams, c.var.account.userId, now());
 
       return c.body(null, 204);
-    })
-    .openapi(exportAccountRoute, async function handleExportAccount(c) {
-      return c.json(await readAccountExport(db, c.var.account.userId, now()), 200, {
-        "content-disposition": ACCOUNT_EXPORT_DISPOSITION,
-      });
     });
 }

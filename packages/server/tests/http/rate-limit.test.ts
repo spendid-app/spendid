@@ -343,13 +343,13 @@ describe.each(DATABASE_KINDS)("rate limits of authentication on %s", (kind) => {
   test("a route mounted after the application is built is limited as its policy says", async () => {
     const app = createAccountsApp(database, {
       rateLimits: {},
-      accountRateRules: { ...TEST_ACCOUNT_RATE_RULES, export: { perAccount: LIMIT, perIp: LIMIT } },
+      accountRateRules: { ...TEST_ACCOUNT_RATE_RULES, join: { perAccount: LIMIT, perIp: LIMIT } },
     });
     const path = `${API_PREFIX}/probes/late`;
 
     app.openapi(
       defineRoute(
-        { access: "account", rate: "export" },
+        { access: "account", rate: "join" },
         { method: "get", path, responses: { 204: { description: "Read." } } },
       ),
       (c) => c.body(null, 204),

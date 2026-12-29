@@ -62,13 +62,10 @@ L’application envoie sa plateforme et sa version dans l’en-tête `x-spendid-
 
 Les routes qui coûtent davantage au serveur sont limitées de la même façon, par compte et par adresse IP :
 
-| Requêtes                                                                        | Par compte        | Par adresse IP     |
-| ------------------------------------------------------------------------------- | ----------------- | ------------------ |
-| Arrivées par un lien d’invitation                                               | 5 par minute      | 20 par minute      |
-| Exports : exports JSON et CSV d’un groupe, export d’un compte, comptés ensemble | 30 par heure      | 100 par heure      |
-| Envois d’images : photos de reçus et photo de profil, comptés ensemble          | 50 par 10 minutes | 150 par 10 minutes |
-
-Un export lit son groupe en courtes transactions de 200 dépenses, tel que le groupe était au début de l’export : sur SQLite, le serveur répond aux autres requêtes entre deux d’entre elles. Une écriture dans le groupe pendant l’export le fait recommencer ; après trois recommencements, l’export lit le groupe en une seule transaction, pendant laquelle un serveur SQLite ne répond à rien d’autre.
+| Requêtes                                                               | Par compte        | Par adresse IP     |
+| ---------------------------------------------------------------------- | ----------------- | ------------------ |
+| Arrivées par un lien d’invitation                                      | 5 par minute      | 20 par minute      |
+| Envois d’images : photos de reçus et photo de profil, comptés ensemble | 50 par 10 minutes | 150 par 10 minutes |
 
 ## Base de données
 

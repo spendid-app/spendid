@@ -23,7 +23,7 @@ import {
 import type { PageQuery } from "./fields";
 import { givesOneChoice, participantNameSchema, participantSchema, withoutParticipantSchema } from "./participants";
 
-export const groupTitleSchema = trimmedTextSchema("title", GROUP_TITLE_LENGTH);
+const groupTitleSchema = trimmedTextSchema("title", GROUP_TITLE_LENGTH);
 
 /** Path of a route of one group. */
 export const groupParamsSchema = z.object({ groupId: z.uuid() });

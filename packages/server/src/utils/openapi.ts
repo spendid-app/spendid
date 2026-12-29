@@ -19,12 +19,11 @@ export const API_TAGS = {
     name: "Authentication",
     description: "Signing up, in and out, passwords, e-mail verification and sessions, under /auth outside /v1.",
   },
-  account: { name: "Account", description: "The profile, photo, data export and deletion of the signed-in account." },
+  account: { name: "Account", description: "The profile, photo and deletion of the signed-in account." },
   paymentMethods: { name: "Payment methods", description: "How to be paid back, and who read it." },
   groups: { name: "Groups", description: "Creating, reading, archiving and deleting groups." },
   members: { name: "Members and invitations", description: "Who belongs to a group and how they join it." },
   groupData: { name: "Group data", description: "Participants, categories and balances of a group." },
   synchronization: { name: "Synchronization", description: "Writing mutations and following the changes of a group." },
   receiptPhotos: { name: "Receipt photos", description: "The photos attached to an expense." },
-  exports: { name: "Exports", description: "Taking a group out of an instance." },
 } as const;

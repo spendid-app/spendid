@@ -14,7 +14,7 @@ Lancez les commandes de cette page depuis le dossier de votre `compose.yaml`. El
 - **La clé secrète** chiffre les moyens de paiement. Une sauvegarde restaurée sans elle conserve tout le reste, mais plus aucun moyen de paiement ne peut être lu et tous les appareils se reconnectent. Gardez-la dans un gestionnaire de mots de passe, pas à côté des sauvegardes : qui détient les deux peut lire les moyens de paiement. Gardez `SECRET_KEY_VERSION` avec elle si vous avez déjà [fait une rotation de la clé](./maintenance#remplacer-la-cle-secrete).
 - **Ne copiez jamais le fichier SQLite** d’un serveur en marche : une partie des dernières écritures est encore dans `spendid.db-wal`, et une copie faite pendant une écriture peut être corrompue.
 - **Prenez d’abord la base, puis les médias.** Une photo envoyée entre les deux est alors un fichier en trop, que le serveur [met de côté](#photos-mises-de-cote) lui-même au bout d’un jour. Dans l’autre ordre, la base désignerait une photo absente de l’archive.
-- L’export JSON d’un groupe est une fonctionnalité destinée à ses membres, pas une sauvegarde : il ne contient ni compte ni moyen de paiement.
+- Aucun export ne remplace une sauvegarde : l’export d’un groupe ou des données d’un compte viendra dans une version ultérieure, comme une fonctionnalité destinée aux utilisateurs.
 
 ## Sauvegarder chaque jour
 

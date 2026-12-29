@@ -53,7 +53,7 @@ Payment methods are encrypted with a key derived from `SECRET_KEY`, and each val
 - Documentation: manual backup commands, the backup service, step-by-step restore procedure, and a restore test recommended.
 - After a restore, the log of a group may end before the `lastSeq` of its clients, and new writes then reuse numbers that clients already saw. Each log entry carries a random `entry_id` and a client sends the one it holds with its `since`: when the entry at that number is missing or has another `entry_id`, the server answers `resetRequired`, the client resynchronizes from the snapshot and its pending mutations are replayed. No step of the restore procedure is needed for this.
 - Orphan media: a daily job moves each file of the media folder that is older than 24 h and that no row references to its `quarantine` subfolder, puts back every quarantined file that a row references again, and erases a file 30 days after it was moved there (a constant, not a variable). Moves and restorations are logged as warnings with their count. So a server started on an empty or wrong database, or on one older than the media folder, erases nothing at once, and the backups of the media hold the quarantine. Accepted limit: missing photos that nobody notices for 30 days are lost.
-- JSON group export: a user feature, not an instance backup (no payment methods, no accounts).
+- JSON group export (later): a user feature, not an instance backup (no payment methods, no accounts).
 
 ### Updates and compatibility
 

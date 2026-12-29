@@ -3,7 +3,6 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import { WITHDRAWN_CODE, withdrawMadeUpCode } from "../../../core/tests/money/withdrawn-code";
 import { migrateToLatest } from "../../src/db/migrator";
 import { balancesSchema } from "../../src/models/balances";
-import { groupExportSchema } from "../../src/models/group-export";
 import { groupSchema } from "../../src/models/groups";
 import type { LinkedGroup } from "../support/group-api";
 import { API_PREFIX } from "../../src/utils/openapi";
@@ -71,7 +70,7 @@ describe.each(DATABASE_KINDS)("withdrawn currencies on %s", (kind) => {
     await database.destroy();
   });
 
-  test("an existing group is still displayed, written to and exported", async () => {
+  test("an existing group is still displayed and written to", async () => {
     const group = await withdrawnGroup();
     const results = await postMutations(app, owner, group.id, [expenseUpsert(group), currencyUpdate(WITHDRAWN_CODE)]);
 
@@ -80,15 +79,6 @@ describe.each(DATABASE_KINDS)("withdrawn currencies on %s", (kind) => {
     expect(balancesSchema.parse(await jsonOf(await read(group.id, "/balances"), 200)).currencyCode).toBe(
       WITHDRAWN_CODE,
     );
-
-    const csv = await read(group.id, "/export.csv");
-
-    expect(csv.status).toBe(200);
-    expect(await csv.text()).toContain(`1.234,${WITHDRAWN_CODE}`);
-
-    const json = groupExportSchema.parse(await jsonOf(await read(group.id, "/export.json"), 200));
-
-    expect(json.group.currencyCode).toBe(WITHDRAWN_CODE);
   });
 
   test("a new group in a withdrawn currency is refused", async () => {

@@ -120,5 +120,5 @@ Principle: each device replicates the whole group, and we paginate the transfer 
 - Transfer: `/snapshot` is cursor-paginated on the identifier (500 rows per page, `nextCursor`, the `seq` is read on the first page; later pages are read afterwards and the client catches up through `/changes?since=` of this `seq`) with progress on screen; `/changes` stays paginated by `seq` (500).
 - Local lists: expenses (cursor on date then id), activity feed (cursor on `seq`) and groups, in pages of 50 read from Dexie or Drift, with infinite scrolling.
 - Search, filters, statistics and balances: computed locally on the whole group, hence correct offline; no server-side search.
-- Server list routes (`GET /groups`, exports): paginated by opaque cursor (`limit`, `cursor`), response `{items, nextCursor}`.
+- Server list routes (such as `GET /groups`): paginated by opaque cursor (`limit`, `cursor`), response `{items, nextCursor}`.
 - Out of scope for v1: partial synchronization (only recent expenses), which would break offline search and force balances to be computed server-side.

@@ -20,22 +20,5 @@
     "gifts": "Cadeaux",
     "bills": "Factures",
     "other": "Autre"
-  },
-  "exports": {
-    "csv": {
-      "date": "Date",
-      "title": "Titre",
-      "type": "Type",
-      "category": "Catégorie",
-      "description": "Description",
-      "amount": "Montant",
-      "currency": "Devise",
-      "paidBy": "Payé par {name}",
-      "owedBy": "Dû par {name}",
-      "types": {
-        "expense": "Dépense",
-        "reimbursement": "Remboursement"
-      }
-    }
   }
 }

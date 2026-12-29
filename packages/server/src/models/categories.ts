@@ -10,13 +10,13 @@ import {
 } from "./fields";
 
 /** Place of a category in the list of its group, from 0 to {@link MAX_CATEGORY_POSITION}, which its column holds. */
-export const positionSchema = z
+const positionSchema = z
   .int()
   .min(0, "The place must not be negative.")
   .max(MAX_CATEGORY_POSITION, `The place must be at most ${MAX_CATEGORY_POSITION}.`);
 
 /** Name of a category that a client sends, trimmed. */
-export const categoryNameSchema = trimmedTextSchema("name", CATEGORY_NAME_LENGTH);
+const categoryNameSchema = trimmedTextSchema("name", CATEGORY_NAME_LENGTH);
 
 /** Category of a group, as the clients read it. */
 export const categorySchema = z

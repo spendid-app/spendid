@@ -204,8 +204,6 @@ export const GROUP_ROUTE_ROWS: readonly AuthorizationRow[] = [
   },
   { method: "get", path: "/groups/{groupId}/activity", ownerOnly: false, successStatus: 200 },
   { method: "get", path: "/groups/{groupId}/snapshot", ownerOnly: false, successStatus: 200 },
-  { method: "get", path: "/groups/{groupId}/export.csv", ownerOnly: false, successStatus: 200 },
-  { method: "get", path: "/groups/{groupId}/export.json", ownerOnly: false, successStatus: 200 },
   {
     method: "get",
     path: "/groups/{groupId}/participants/{participantId}/payment-methods",

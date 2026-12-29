@@ -23,19 +23,12 @@ const FIRST_RELEASE_VALUES: Readonly<Record<string, readonly string[]>> = {
 
 /** Response enums that the generated clients decode whatever their value, so that a new value needs no gate. */
 const OPEN_ENUMS: ReadonlySet<string> = new Set([
-  "AccountExport.format",
-  "AccountExport.version",
   "ActivityEntry.op",
   "AuthErrorCode",
   "Change.op",
   "ErrorCode",
   "Expense.type",
-  "ExportedExpense.splitMethod",
-  "ExportedExpense.type",
-  "ExportedMembership.role",
   "GroupRole",
-  "GroupExport.format",
-  "GroupExport.version",
   "Media.mime",
   "Membership.role",
   "MutationResult.status",

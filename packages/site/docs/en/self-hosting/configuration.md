@@ -62,13 +62,10 @@ The app sends its platform and version in the `x-spendid-client` header (`androi
 
 Routes that cost the server more are limited the same way, per account and per IP address:
 
-| Requests                                                                         | Per account       | Per IP address     |
-| -------------------------------------------------------------------------------- | ----------------- | ------------------ |
-| Joins through an invitation link                                                 | 5 per minute      | 20 per minute      |
-| Exports: JSON and CSV exports of a group, export of an account, counted together | 30 per hour       | 100 per hour       |
-| Uploads of images: receipt photos and profile photo, counted together            | 50 per 10 minutes | 150 per 10 minutes |
-
-An export reads its group in short transactions of 200 expenses, as the group stood when the export started: on SQLite, the server answers other requests between two of them. A write to the group during the export makes it start again; after three such restarts, the export reads the group in a single transaction, during which a SQLite server answers nothing else.
+| Requests                                                              | Per account       | Per IP address     |
+| --------------------------------------------------------------------- | ----------------- | ------------------ |
+| Joins through an invitation link                                      | 5 per minute      | 20 per minute      |
+| Uploads of images: receipt photos and profile photo, counted together | 50 per 10 minutes | 150 per 10 minutes |
 
 ## Database
 

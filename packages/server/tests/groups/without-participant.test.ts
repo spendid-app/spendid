@@ -2,7 +2,6 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { DEFAULT_SERVER_LIMITS } from "@spendid/shared";
 import { migrateToLatest } from "../../src/db/migrator";
-import { accountExportSchema } from "../../src/models/account-export";
 import { activityPageSchema } from "../../src/models/activity";
 import type { ActivityEntry } from "../../src/models/activity";
 import { groupPageSchema, groupSchema } from "../../src/models/groups";
@@ -465,18 +464,6 @@ describe.each(DATABASE_KINDS)("members who are none of the participants on %s", 
 
       expect(asDebtor.status).toBe(200);
       expect([asBystander.status, await errorCode(asBystander)]).toEqual([404, "not_found"]);
-    });
-
-    test("exports the group as before, and the account with no participant for that group", async () => {
-      const group = await groupWithBystander();
-      const groupResponse = await requestAs(app, "GET", groupPath(group.id, "/export.json"), member.token);
-      const accountResponse = await requestAs(app, "GET", `${API_PREFIX}/users/me/export`, member.token);
-      const { groups } = accountExportSchema.parse(await jsonOf(accountResponse, 200));
-
-      expect(await jsonOf(groupResponse, 200)).toMatchObject({ participants: [{ id: group.participantId }] });
-      expect(
-        groups.find(({ export: { group: exported } }) => exported.title === group.title)?.participantId,
-      ).toBeNull();
     });
   });
 
