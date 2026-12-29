@@ -166,6 +166,7 @@ describe.each(DATABASE_KINDS)("rate limits of authentication on %s", (kind) => {
 
   function passwordChangeApp(): OpenAPIHono {
     return createAccountsApp(database, {
+      now: manualClock().now,
       rateLimits: {},
       accountRateRules: {
         ...TEST_ACCOUNT_RATE_RULES,
@@ -342,6 +343,7 @@ describe.each(DATABASE_KINDS)("rate limits of authentication on %s", (kind) => {
 
   test("a route mounted after the application is built is limited as its policy says", async () => {
     const app = createAccountsApp(database, {
+      now: manualClock().now,
       rateLimits: {},
       accountRateRules: { ...TEST_ACCOUNT_RATE_RULES, export: { perAccount: LIMIT, perIp: LIMIT } },
     });
