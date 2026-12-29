@@ -92,11 +92,11 @@ const DEFAULT_GROUP_LIST_RATE_RULE: AccountRateRule = {
  * Limits of the reads of the balances.
  *
  * The apps compute the balances they show from their local copy, and the sum over a full group holds SQLite for about
- * half a second: 30 of them take a quarter of a minute.
+ * half a second: 10 of them take 5 seconds of a minute.
  */
 const DEFAULT_BALANCES_RATE_RULE: AccountRateRule = {
-  perAccount: { max: 30, windowMs: MS_PER_MINUTE },
-  perIp: { max: 120, windowMs: MS_PER_MINUTE },
+  perAccount: { max: 10, windowMs: MS_PER_MINUTE },
+  perIp: { max: 40, windowMs: MS_PER_MINUTE },
 };
 
 export const DEFAULT_ACCOUNT_RATE_RULES: AccountRateRules = {
@@ -123,8 +123,9 @@ export type AccountRateLimitSettings = {
  * Limits the requests of a route for each account and address, in memory.
  *
  * Installed behind the session check and in front of the route, so that a request that the route then refuses counts
- * too. A request beyond a limit is refused with 429 and a `retry-after` header. The address is counted first, and a
- * request it refuses does not count against the account.
+ * too. A request beyond a limit is refused with 429 and a `retry-after` header. The account is counted first, and a
+ * request it refuses does not count against the address: one account that insists would otherwise use up the limit of
+ * everyone behind its address, which is the whole instance behind a proxy that is not trusted.
  *
  * @param actionOf - Action the request counts under, which names it in the keys of the counters so that two actions
  *   count apart; a request without one is not limited.
@@ -146,10 +147,8 @@ export function limitAccountRequests(
 
     const rule = settings.rules[action];
     const address = clientRateAddress(c, settings.trustProxy);
-    const byAddress = settings.limiter.consume(`${action} ip ${address}`, rule.perIp);
-    const decision = byAddress.allowed
-      ? settings.limiter.consume(`${action} account ${c.var.account.userId}`, rule.perAccount)
-      : byAddress;
+    const byAccount = settings.limiter.consume(`${action} account ${c.var.account.userId}`, rule.perAccount);
+    const decision = byAccount.allowed ? settings.limiter.consume(`${action} ip ${address}`, rule.perIp) : byAccount;
 
     if (!decision.allowed) {
       const { retryAfterSeconds } = decision;

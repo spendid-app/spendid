@@ -464,17 +464,14 @@ describe.each(DATABASE_KINDS)("rate limits of authentication on %s", (kind) => {
       await expectRateLimited(await changeFrom(app, "198.51.100.9", tokens[0] ?? ""), "60");
     });
 
-    test("refused by the limit of their address do not count against their account", async () => {
+    test("refused by the limit of their account do not count against their address", async () => {
       const app = passwordChangeApp();
-      const others = await Promise.all(
-        ["jade", "karl", "lena"].map(async (name) => await signedIn(app, `${name}@example.org`)),
-      );
-      const victim = await signedIn(app, "milo@example.org");
+      const insistent = await signedIn(app, "jade@example.org");
+      const neighbor = await signedIn(app, "karl@example.org");
 
-      await Promise.all(others.map(async (token) => await changeFrom(app, "198.51.100.30", token)));
-      await postTimes(LIMIT.max, async () => await changeFrom(app, "198.51.100.30", victim));
+      await postTimes(PASSWORD_CHANGE_IP_LIMIT.max + 1, async () => await changeFrom(app, "198.51.100.30", insistent));
 
-      expect((await changeFrom(app, "198.51.100.31", victim)).status).toBe(400);
+      expect((await changeFrom(app, "198.51.100.30", neighbor)).status).toBe(400);
     });
 
     test("from one IPv6 /64 share the limit of an address", async () => {
