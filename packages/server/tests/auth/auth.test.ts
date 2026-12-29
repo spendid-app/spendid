@@ -50,6 +50,11 @@ const NO_RATE_LIMITS = {};
 
 const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
+/** Token of the link of a password reset e-mail, empty when the text holds none. */
+function resetTokenOf(text: string | undefined): string {
+  return text?.match(/\/auth\/reset-password\/([^?\s]+)/)?.[1] ?? "";
+}
+
 /** Mailer whose server is down. */
 const REFUSING_MAILER: Mailer = { send: async () => await Promise.reject(new Error("The SMTP server is down.")) };
 
@@ -695,7 +700,7 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
         redirectTo: "https://spendid.example.com/reset-password",
       });
       const reset = mailer.sent.find((message) => message.subject === "Reset your spendid password");
-      const resetToken = reset?.text.match(/\/auth\/reset-password\/([^?\s]+)/)?.[1] ?? "";
+      const resetToken = resetTokenOf(reset?.text);
       const change = await postJson(app, "/auth/reset-password", { token: resetToken, newPassword: NEW_PASSWORD });
 
       expect(request.status).toBe(200);
@@ -703,6 +708,23 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
       expect(change.status).toBe(200);
       expect((await getProfileWith(app, token)).status).toBe(401);
       expect(await signInForToken(app, email, NEW_PASSWORD)).not.toBe("");
+    });
+
+    test("the database holds no reset token that its reader could use", async () => {
+      const mailer = recordingMailer();
+      const app = appWith({ mode: "open" }, mailer);
+      const email = newEmail();
+
+      await signUp(app, { email, password: PASSWORD, name: "Bob" });
+      await postJson(app, "/auth/request-password-reset", { email });
+
+      const resetToken = resetTokenOf(mailer.sent.at(-1)?.text);
+      const { id } = await userOf(email);
+      const stored = await database.db.selectFrom("verification").selectAll().where("value", "=", id).execute();
+
+      expect(resetToken).not.toBe("");
+      expect(stored).toHaveLength(1);
+      expect(JSON.stringify(stored)).not.toContain(resetToken);
     });
   });
 });

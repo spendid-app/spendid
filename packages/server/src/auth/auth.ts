@@ -334,6 +334,8 @@ export function createAuth(
       updateAge: SESSION_EXTENSION_AGE_DAYS * SECONDS_PER_DAY,
       freshAge: SESSION_FRESH_AGE_SECONDS,
     },
+    // The identifier holds the token of a password reset: whoever reads the database or a backup must not get it.
+    verification: { ...AUTH_SCHEMA_OPTIONS.verification, storeIdentifier: "hashed" },
     databaseHooks: {
       session: {
         delete: {
