@@ -1,7 +1,8 @@
+import { useMutationCache } from "@pinia/colada";
 import type { GroupListItem, GroupPage } from "@spendid/client";
 import { flushPromises } from "@vue/test-utils";
 import type { VueWrapper } from "@vue/test-utils";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
 import enUS from "../../locales/en-US.json";
 import { API_URL, useMockedApi } from "../support/api";
@@ -325,6 +326,38 @@ describe("archived groups", () => {
 
     await vi.waitFor(() => {
       expect(requests).toEqual([`archive ${ITALY.id}`, `restore ${ITALY.id}`]);
+    });
+  });
+
+  test("finish being archived without waiting for the list to be read again", async () => {
+    const archived: string[] = [];
+    let lists = 0;
+    server.use(
+      http.get(`${API_URL}/groups`, async () => {
+        lists += 1;
+
+        if (lists > 1) {
+          await delay("infinite");
+        }
+
+        return HttpResponse.json({ items: [ITALY_ITEM], nextCursor: null });
+      }),
+      http.put(`${API_URL}/groups/:groupId/archive`, ({ params }) => {
+        archived.push(String(params["groupId"]));
+
+        return new HttpResponse(null, { status: 204 });
+      }),
+      ...shellHandlers(),
+    );
+    const wrapper = await mountOverview();
+    const cache = useMutationCache(wrapper.vm.$pinia);
+
+    await wrapper.get(`main button[aria-label="Archive Italy trip"]`).trigger("click");
+
+    await vi.waitFor(() => {
+      expect(archived).toEqual([ITALY.id]);
+      expect(lists).toBe(2);
+      expect(cache.getEntries().map(({ asyncStatus }) => asyncStatus.value)).toEqual(["idle"]);
     });
   });
 

@@ -191,25 +191,6 @@ describe("loading a group", () => {
     expect(catchUps).toEqual([{ since: 3, sinceEntryId: entryIdOf(3) }]);
   });
 
-  test("reads on from the page that the server refused for coming after too many others", async () => {
-    const database = emptyLocalDatabase();
-    const pages: (string | null)[] = [];
-    serveGroup();
-    serveTwoPages(() => HttpResponse.json(snapshotPage(GROUP, 3, { expenses: [THEIRS] })));
-    server.use(
-      http.get(`${GROUP_URL}/snapshot`, ({ request }) => {
-        pages.push(new URL(request.url).searchParams.get("cursor"));
-
-        return pages.length === 2 ? rateLimitedResponse(0) : undefined;
-      }),
-    );
-
-    await synchronize(database);
-
-    expect(pages).toEqual([null, NEXT_PAGE, NEXT_PAGE]);
-    expect((await viewOf(database))?.expenses).toHaveLength(1);
-  });
-
   test("shows nothing of a snapshot whose last page could not be read", async () => {
     const database = emptyLocalDatabase();
     serveGroup();

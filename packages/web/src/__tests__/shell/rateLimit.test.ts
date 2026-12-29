@@ -48,6 +48,13 @@ describe("a request of a long task that came after too many others", () => {
     expect(send).toHaveBeenCalledTimes(1 + MAX_RATE_LIMIT_RETRIES);
   });
 
+  test("fails at once when the server refuses it for another reason, even with a wait", async () => {
+    const send = vi.fn<() => Promise<string>>().mockRejectedValue(new ApiError({ kind: "unreachable" }, 1000));
+
+    await expect(sendWithinRateLimit(send)).rejects.toBeInstanceOf(ApiError);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
   test("fails at once when the wait is too long", async () => {
     const send = vi.fn<() => Promise<string>>().mockRejectedValue(refusal(MAX_RATE_LIMIT_WAIT_MS + 1000));
 

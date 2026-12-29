@@ -81,12 +81,12 @@ interface GroupArchiving {
   isArchiving: ComputedRef<boolean>;
 }
 
-/** Archives and restores groups, then reads the list again. */
+/** Archives and restores groups, then reads the list again, which nobody waits for: the server may make it wait. */
 export function useGroupArchiving(): GroupArchiving {
   const cache = useQueryCache();
 
-  async function refresh(): Promise<void> {
-    await invalidateGroupList(cache);
+  function refresh(): void {
+    void invalidateGroupList(cache).catch(() => undefined);
   }
 
   const archive = useMutation({ ...archiveGroupMutation(), onSettled: refresh });

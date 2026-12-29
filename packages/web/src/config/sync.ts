@@ -12,7 +12,8 @@ export const SESSION_LOCK_NAME = "spendid-session";
 /**
  * How long a tab waits at most for that lock, in milliseconds.
  *
- * It outlasts a request: a tab whose server no longer answers releases the lock before the one that waits gives up.
+ * It outlasts a request: a tab whose server no longer answers releases the lock before the one that waits gives up. A
+ * synchronization that the server asks to wait gives the lock back meanwhile, however long that is.
  */
 export const SESSION_LOCK_TIMEOUT_MS = REQUEST_TIMEOUT_MS + 5000;
 
