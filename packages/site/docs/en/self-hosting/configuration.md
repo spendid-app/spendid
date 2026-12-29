@@ -104,7 +104,7 @@ The server creates its tables itself: at each start, before it accepts requests,
 
 Each device of an account holds one event stream, which tells it when a group changes. Opening one stream more than `EVENT_STREAMS_PER_ACCOUNT` ends the oldest one, whose device waits a minute before it reconnects.
 
-The server re-encodes every uploaded image, receipt photo or profile photo, before it stores it, and decoding the largest accepted image takes over a hundred MiB. It re-encodes at most `IMAGE_ENCODES` images at once, and the other uploads wait their turn: lower it to 1 on a server with little memory, raise it on one with memory and cores to spare.
+The server re-encodes every uploaded image, receipt photo or profile photo, before it stores it, and decoding the largest accepted image takes up to about 530 MiB. It re-encodes at most `IMAGE_ENCODES` images at once, and the other uploads wait their turn: lower it to 1 on a server with little memory, raise it on one with memory and cores to spare.
 
 At most 16 uploads are in progress at once, 2 per account, those that wait included. The server answers one more with 429 and a `retry-after` header, before it reads the image, and gives up an image that takes more than 2 minutes to arrive. The images being uploaded are held in memory: up to 16 times `LIMIT_PHOTO_MB`, and possibly more.
 
@@ -115,6 +115,8 @@ A value above its maximum stops the startup, with a message that names the varia
 A group holds at most 1000 categories, on every instance: no variable changes this limit. Creating one more is refused, and `GET /v1/server` serves it with the limits above.
 
 Every route takes a body of at most 1 MiB, or the size of its photo. A reverse proxy in front of the server must let the largest photo through: see [request bodies](./reverse-proxy#request-bodies).
+
+`SPENDID_MEMORY`, also in `.env`, is read by the Compose files and not by the server: it is the most memory that Docker gives to the server, `2g` by default. Beyond it, Docker stops the server and starts it again. Two of the largest images re-encoded at the same time, the default of `IMAGE_ENCODES`, take the server to about 1.2 GiB, which leaves room for the images being uploaded and the rest of its work. **Raise it if you raise `IMAGE_ENCODES` or `LIMIT_PHOTO_MB`**, for example with `SPENDID_MEMORY=4g`.
 
 ## Logs
 

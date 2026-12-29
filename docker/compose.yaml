@@ -6,6 +6,7 @@ services:
   spendid:
     image: ghcr.io/spendid-app/spendid:${SPENDID_TAG:-0.1.0}
     restart: unless-stopped
+    mem_limit: ${SPENDID_MEMORY:-2g}
     env_file: .env
     environment:
       DATABASE_URL: postgres://spendid:${POSTGRES_PASSWORD}@postgres:5432/spendid

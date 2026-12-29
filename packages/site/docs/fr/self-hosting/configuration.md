@@ -104,7 +104,7 @@ Le serveur crée lui-même ses tables : à chaque démarrage, avant d’accepter
 
 Chaque appareil d’un compte garde un flux d’événements, qui le prévient quand un groupe change. Ouvrir un flux de plus que `EVENT_STREAMS_PER_ACCOUNT` ferme le plus ancien, dont l’appareil attend une minute avant de se reconnecter.
 
-Le serveur réencode chaque image envoyée, photo de reçu ou photo de profil, avant de la stocker, et décoder la plus grande image acceptée prend plus d’une centaine de Mio. Il réencode au plus `IMAGE_ENCODES` images à la fois, et les autres envois attendent leur tour : abaissez-la à 1 sur un serveur qui a peu de mémoire, augmentez-la sur un serveur qui a de la mémoire et des cœurs en réserve.
+Le serveur réencode chaque image envoyée, photo de reçu ou photo de profil, avant de la stocker, et décoder la plus grande image acceptée prend jusqu’à environ 530 Mio. Il réencode au plus `IMAGE_ENCODES` images à la fois, et les autres envois attendent leur tour : abaissez-la à 1 sur un serveur qui a peu de mémoire, augmentez-la sur un serveur qui a de la mémoire et des cœurs en réserve.
 
 Au plus 16 envois sont en cours à la fois, 2 par compte, y compris ceux qui attendent. Le serveur répond à un envoi de plus par un 429 avec un en-tête `retry-after`, avant de lire l’image, et abandonne une image qui met plus de 2 minutes à arriver. Les images en cours d’envoi sont gardées en mémoire : jusqu’à 16 fois `LIMIT_PHOTO_MB`, et parfois davantage.
 
@@ -115,6 +115,8 @@ Une valeur au-dessus de son maximum interrompt le démarrage, avec un message qu
 Un groupe compte au plus 1000 catégories, sur toute instance : aucune variable ne change cette limite. En créer une de plus est refusé, et `GET /v1/server` la sert avec les limites ci-dessus.
 
 Toute route accepte un corps d’au plus 1 Mio, ou la taille de sa photo. Un reverse proxy placé devant le serveur doit laisser passer la plus grande photo : voir [corps des requêtes](./reverse-proxy#corps-des-requetes).
+
+`SPENDID_MEMORY`, aussi dans `.env`, est lue par les fichiers Compose et non par le serveur : c’est la mémoire que Docker accorde au plus au serveur, `2g` par défaut. Au-delà, Docker arrête le serveur puis le redémarre. Deux des plus grandes images réencodées en même temps, la valeur par défaut de `IMAGE_ENCODES`, amènent le serveur à environ 1,2 Gio, ce qui laisse de la place aux images en cours d’envoi et au reste de son travail. **Augmentez-la si vous augmentez `IMAGE_ENCODES` ou `LIMIT_PHOTO_MB`**, par exemple avec `SPENDID_MEMORY=4g`.
 
 ## Journaux
 
