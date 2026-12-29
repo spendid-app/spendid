@@ -45,6 +45,20 @@ Finish the work of the security review in version 0.1.1.
 
 <div class="roadmap-step later">
 
+## Take it on Android <Badge type="info" text="Later" />
+
+An app made for the phone, with everything the web app does.
+
+- Connects to your own instance
+- Groups, expenses, balances and reimbursements
+- Search, filters, your profile and your settings
+- Works offline
+- Installed from the file published with each version
+
+</div>
+
+<div class="roadmap-step later">
+
 ## Use it anywhere <Badge type="info" text="Later" />
 
 Keep spendid at hand, with or without a network.
@@ -72,13 +86,13 @@ Keep more with each expense, and get more out of a group.
 
 <div class="roadmap-step later">
 
-## Take it on Android <Badge type="info" text="Later" />
+## A richer Android app <Badge type="info" text="Later" />
 
-An app made for the phone, with what the web app does.
+The phone app catches up with what the web app gained, and makes more of the phone.
 
-- Works offline
 - Notifications
-- Available outside the Play Store
+- Updates in the background
+- Available from F-Droid or IzzyOnDroid
 
 </div>
 
