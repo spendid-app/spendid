@@ -374,14 +374,16 @@
             "items": {
               "$ref": "#/components/schemas/Payer"
             },
-            "minItems": 1
+            "minItems": 1,
+            "maxItems": 1000
           },
           "shares": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ShareInput"
             },
-            "minItems": 1
+            "minItems": 1,
+            "maxItems": 1000
           }
         },
         "required": [

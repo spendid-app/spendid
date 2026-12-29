@@ -4,6 +4,7 @@ import {
   EXPENSE_TITLE_LENGTH,
   EXPENSE_TYPES,
   MAX_AMOUNT_MINOR,
+  SERVER_LIMIT_MAXIMUMS,
   SPLIT_METHODS,
 } from "@spendid/shared";
 import {
@@ -31,6 +32,9 @@ const positiveMinorUnitsSchema = z
   .min(1, "The amount must be at least 1 minor unit.")
   .max(MAX_AMOUNT_MINOR, `The amount must be at most ${MAX_AMOUNT_MINOR} minor units.`)
   .openapi("PositiveMinorUnits");
+
+/** Most payers, or shares, of an expense: every participant of the largest group that an instance may allow. */
+const MAX_EXPENSE_PARTS = SERVER_LIMIT_MAXIMUMS.participantsPerGroup;
 
 const expenseTitleSchema = trimmedTextSchema("title", EXPENSE_TITLE_LENGTH);
 
@@ -65,8 +69,14 @@ const expenseInputSchema = z
     currencyCode: currencyCodeSchema,
     splitMethod: z.enum(SPLIT_METHODS),
     categoryId: clientIdSchema.nullable().default(null),
-    payers: z.array(payerSchema).min(1, "An expense needs at least one payer."),
-    shares: z.array(shareInputSchema).min(1, "An expense needs at least one participant concerned."),
+    payers: z
+      .array(payerSchema)
+      .min(1, "An expense needs at least one payer.")
+      .max(MAX_EXPENSE_PARTS, `An expense has at most ${MAX_EXPENSE_PARTS} payers.`),
+    shares: z
+      .array(shareInputSchema)
+      .min(1, "An expense needs at least one participant concerned.")
+      .max(MAX_EXPENSE_PARTS, `An expense has at most ${MAX_EXPENSE_PARTS} participants concerned.`),
   })
   .openapi("ExpenseInput");
 
