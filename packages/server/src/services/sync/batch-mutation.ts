@@ -6,6 +6,7 @@ import { findStoredMutation, insertStoredMutation } from "../../repositories/app
 import { canonicalJson } from "../../utils/canonical-json";
 import { MutationRejection } from "../../utils/errors";
 import { createLogger } from "../../utils/logger";
+import { isNestedDeeperThan } from "../../utils/nesting";
 import { findNulCharacter } from "../../utils/nul-characters";
 import type { BatchContext } from "./batch-context";
 import { noteRefusedCreation } from "./batch-dependencies";
@@ -17,6 +18,13 @@ const log = createLogger("sync");
 
 /** Algorithm of the digest that tells a mutation sent again from another one under the same mutationId. */
 const REQUEST_DIGEST_ALGORITHM = "sha256";
+
+/**
+ * Levels of arrays and objects that a mutation may nest, its envelope included.
+ *
+ * Far above those of a real one (4, down to a share of an expense), so that a later client may nest its fields deeper.
+ */
+export const MAX_MUTATION_DEPTH = 32;
 
 /** Digest of a mutation as the client sent it, the same whatever the order of its fields. */
 export function requestDigestOf(envelope: MutationEnvelope): string {
@@ -114,6 +122,23 @@ async function applyNewMutation(batch: BatchContext, envelope: MutationEnvelope)
   }
 }
 
+/** Rejects a mutation nested too deep, without storing anything: its digest is never computed. */
+function rejectDeepMutation(batch: BatchContext, envelope: MutationEnvelope): MutationResult {
+  log.debug("A mutation is nested too deep.", {
+    groupId: batch.groupId,
+    mutationId: envelope.mutationId,
+    type: envelope.type,
+  });
+  noteRefusedCreation(batch, envelope);
+
+  return newResult(
+    envelope.mutationId,
+    rejectedOutcome(
+      new MutationRejection("invalid_mutation", `The mutation is nested deeper than ${MAX_MUTATION_DEPTH} levels.`),
+    ),
+  );
+}
+
 /**
  * Applies one mutation of a batch, or answers again the result stored when the group first received it.
  *
@@ -122,12 +147,16 @@ async function applyNewMutation(batch: BatchContext, envelope: MutationEnvelope)
  * numbers included, then its rejection is stored alone. A conflict writes nothing and is not stored, so that the
  * client can send the same mutation again on the version the conflict shows. After either, a later mutation of the
  * batch on the entity it would have created is rejected with `invalid_reference`. An unexpected error rolls back the
- * savepoint and fails the batch.
+ * savepoint and fails the batch. A mutation nested deeper than {@link MAX_MUTATION_DEPTH} is rejected before all this.
  *
  * @param envelope - Mutation as the client sent it, whose identifier and type the route checked.
  * @returns The result of the mutation; `replayed` when the group already had it.
  */
 export async function applyBatchMutation(batch: BatchContext, envelope: MutationEnvelope): Promise<MutationResult> {
+  if (isNestedDeeperThan(envelope, MAX_MUTATION_DEPTH)) {
+    return rejectDeepMutation(batch, envelope);
+  }
+
   const stored = await findStoredMutation(batch.trx, batch.groupId, envelope.mutationId);
 
   if (stored === undefined) {

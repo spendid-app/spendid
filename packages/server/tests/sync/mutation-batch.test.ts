@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test
 import { join } from "node:path";
 import type { DatabaseKind } from "../../src/db/database";
 import { migrateToLatest } from "../../src/db/migrator";
+import { MAX_MUTATION_DEPTH } from "../../src/services/sync/batch-mutation";
 import { ApiError } from "../../src/utils/errors";
 import { DATABASE_KINDS, openEmptyDatabase } from "../db/databases";
 import { FailingRollbackPlugin } from "../db/failing-rollback";
@@ -54,6 +55,11 @@ function readCommittedCounter(url: string, groupId: string): number {
   }
 
   return Number(child.stdout.toString());
+}
+
+/** Nests empty arrays in one another, down to a number of levels. */
+function nestedArrays(levels: number): unknown[] {
+  return levels === 1 ? [] : [nestedArrays(levels - 1)];
 }
 
 describe.each(DATABASE_KINDS)("mutation batch on %s", (kind: DatabaseKind) => {
@@ -172,6 +178,20 @@ describe.each(DATABASE_KINDS)("mutation batch on %s", (kind: DatabaseKind) => {
       [1, true],
     ]);
     expect(await readSeqs(database.db, group.groupId)).toEqual([1]);
+  });
+
+  test("rejects alone a mutation nested too deep, and stores nothing under its mutationId", async () => {
+    const group = await newGroup();
+    const dependencies = recordingDependencies(database.db);
+    const bob = mutationOf("participant.upsert", { mutationId: nextId(), entityId: nextId(), name: "Bob" });
+    const zoe = mutationOf("participant.upsert", { mutationId: nextId(), entityId: nextId(), name: "Zoe" });
+    const results = await sendBatch(dependencies, group, [
+      { ...bob, unknown: nestedArrays(MAX_MUTATION_DEPTH) },
+      { ...zoe, unknown: nestedArrays(MAX_MUTATION_DEPTH - 1) },
+    ]);
+
+    expect(summaries(results)).toEqual([rejected("invalid_mutation"), applied(1, 1)]);
+    expect(summaries(await sendBatch(dependencies, group, [bob]))).toEqual([applied(1, 2)]);
   });
 
   test("rejects a mutation alone between two applied ones, which consumes no number and leaves no gap", async () => {
