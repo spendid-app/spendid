@@ -1,6 +1,13 @@
 import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
 import type { OpenAPIHono } from "@hono/zod-openapi";
+import {
+  DEFAULT_SERVER_LIMITS,
+  MAX_CATEGORIES_PER_GROUP,
+  MAX_MUTATIONS_PER_BATCH,
+  SNAPSHOT_PAGE_SIZE,
+} from "@spendid/shared";
 import { migrateToLatest } from "../../src/db/migrator";
+import { DEFAULT_ACCOUNT_RATE_RULES } from "../../src/middlewares/account-rate-limit";
 import { DEFAULT_AUTH_RATE_RULES } from "../../src/middlewares/auth-rate-limit";
 import type { AuthRateRules } from "../../src/middlewares/auth-rate-limit";
 import { defineRoute } from "../../src/routes/route-policy";
@@ -18,8 +25,14 @@ import {
   postJson,
   signInForToken,
   signUp,
+  signUpAccount,
 } from "../support/accounts";
+import { evenExpense } from "../support/expense-mutations";
+import { ownerGroup } from "../support/group-api";
+import { fixedIdSequence } from "../support/ids";
 import { expectRateLimited } from "../support/rate-limited";
+import { expenseUpsert, postMutations, readChangesPage, readSnapshotPages } from "../support/sync-api";
+import { SETUP_TIMEOUT_MS } from "../support/timeouts";
 
 const START = 1_767_225_600_000;
 
@@ -29,6 +42,17 @@ const LIMIT = { max: 2, windowMs: WINDOW_MS };
 
 /** Limit of the password changes of an address, above that of an account so that each can be reached alone. */
 const PASSWORD_CHANGE_IP_LIMIT = { max: 3, windowMs: WINDOW_MS };
+
+/** Batches of an outbox that holds 5000 changes, more than anyone makes without a network. */
+const LONG_OUTBOX_BATCHES = 5000 / MAX_MUTATIONS_PER_BATCH;
+
+/** Pages of the snapshot of a group that reached every default limit, as many members as participants included. */
+const FULL_GROUP_PAGES = Math.ceil(
+  (2 * DEFAULT_SERVER_LIMITS.participantsPerGroup +
+    MAX_CATEGORIES_PER_GROUP +
+    DEFAULT_SERVER_LIMITS.expensesPerGroup * (1 + DEFAULT_SERVER_LIMITS.photosPerExpense)) /
+    SNAPSHOT_PAGE_SIZE,
+);
 
 /** Clock that a test moves by hand. */
 type ManualClock = {
@@ -156,6 +180,50 @@ async function signedIn(app: OpenAPIHono, email: string): Promise<string> {
 
   return await signInForToken(app, email);
 }
+
+/** On SQLite only: the limits count the requests in memory, whatever the database, and this test sends hundreds. */
+describe("the default limits of the signed-in accounts", () => {
+  let database: TestDatabase;
+
+  beforeAll(async () => {
+    database = await openEmptyDatabase("sqlite");
+    await migrateToLatest(database);
+  });
+
+  afterAll(async () => {
+    await database.destroy();
+  });
+
+  test(
+    "let an account send a long outbox, then load a full group, within the same minute",
+    async () => {
+      const app = createAccountsApp(database, {
+        now: manualClock().now,
+        rateLimits: {},
+        accountRateRules: DEFAULT_ACCOUNT_RATE_RULES,
+      });
+      const nextId = fixedIdSequence();
+      const account = await signUpAccount(app, database, "Rose");
+      const [group] = await ownerGroup(app, database.db, account, nextId());
+      const newExpense = (): ReturnType<typeof expenseUpsert> =>
+        expenseUpsert(nextId, nextId(), evenExpense(group.participantId, [group.participantId]));
+
+      await postMutations(app, account, group.id, Array.from({ length: MAX_MUTATIONS_PER_BATCH }, newExpense));
+
+      for (let batch = 1; batch < LONG_OUTBOX_BATCHES; batch += 1) {
+        // oxlint-disable-next-line no-await-in-loop -- A client sends its batches one after the other.
+        await postMutations(app, account, group.id, [newExpense()]);
+      }
+
+      // Pages of one row: as many requests as the full pages of a full group.
+      const pages = await readSnapshotPages(app, account, group.id, 1);
+
+      await readChangesPage(app, account, group.id, { since: 0 });
+      expect(pages.length).toBeGreaterThanOrEqual(FULL_GROUP_PAGES);
+    },
+    SETUP_TIMEOUT_MS,
+  );
+});
 
 describe.each(DATABASE_KINDS)("rate limits of authentication on %s", (kind) => {
   let database: TestDatabase;
@@ -396,17 +464,14 @@ describe.each(DATABASE_KINDS)("rate limits of authentication on %s", (kind) => {
       await expectRateLimited(await changeFrom(app, "198.51.100.9", tokens[0] ?? ""), "60");
     });
 
-    test("refused by the limit of their address do not count against their account", async () => {
+    test("refused by the limit of their account do not count against their address", async () => {
       const app = passwordChangeApp();
-      const others = await Promise.all(
-        ["jade", "karl", "lena"].map(async (name) => await signedIn(app, `${name}@example.org`)),
-      );
-      const victim = await signedIn(app, "milo@example.org");
+      const insistent = await signedIn(app, "jade@example.org");
+      const neighbor = await signedIn(app, "karl@example.org");
 
-      await Promise.all(others.map(async (token) => await changeFrom(app, "198.51.100.30", token)));
-      await postTimes(LIMIT.max, async () => await changeFrom(app, "198.51.100.30", victim));
+      await postTimes(PASSWORD_CHANGE_IP_LIMIT.max + 1, async () => await changeFrom(app, "198.51.100.30", insistent));
 
-      expect((await changeFrom(app, "198.51.100.31", victim)).status).toBe(400);
+      expect((await changeFrom(app, "198.51.100.30", neighbor)).status).toBe(400);
     });
 
     test("from one IPv6 /64 share the limit of an address", async () => {

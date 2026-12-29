@@ -102,9 +102,13 @@ export function useOwnParticipant(groupId: MaybeRefOrGetter<string>): OwnPartici
   const cache = useQueryCache();
   const synchronize = useGroupSynchronization(groupId);
 
-  /* After a refusal too: the copy may show as free a participant that someone else took. */
-  async function refresh(): Promise<void> {
-    await Promise.allSettled([synchronize(), invalidateGroupList(cache)]);
+  /**
+   * Reads again what a link changes, without anyone waiting for it: the server may make a synchronization wait.
+   *
+   * After a refusal too: the copy may show as free a participant that someone else took.
+   */
+  function refresh(): void {
+    void Promise.allSettled([synchronize(), invalidateGroupList(cache)]);
   }
 
   const linking = useMutation({ ...linkParticipantMutation(), onSettled: refresh });
@@ -134,7 +138,12 @@ export function useOwnerActions(groupId: MaybeRefOrGetter<string>): OwnerActions
 
   const regeneration = useMutation({ ...regenerateInvitationMutation(), onSuccess: synchronize });
   const removal = useMutation({ ...removeMemberMutation(), onSuccess: synchronize });
-  const unlinking = useMutation({ ...unlinkMemberParticipantMutation(), onSuccess: synchronize });
+  const unlinking = useMutation({
+    ...unlinkMemberParticipantMutation(),
+    onSuccess: (): void => {
+      void synchronize();
+    },
+  });
   const transfer = useMutation({
     ...transferOwnershipMutation(),
     onSuccess: async (): Promise<void> => {

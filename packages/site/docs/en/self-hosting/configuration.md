@@ -62,10 +62,18 @@ The app sends its platform and version in the `x-spendid-client` header (`androi
 
 Routes that cost the server more are limited the same way, per account and per IP address:
 
-| Requests                                                              | Per account       | Per IP address     |
-| --------------------------------------------------------------------- | ----------------- | ------------------ |
-| Joins through an invitation link                                      | 5 per minute      | 20 per minute      |
-| Uploads of images: receipt photos and profile photo, counted together | 50 per 10 minutes | 150 per 10 minutes |
+| Requests                                                                                 | Per account       | Per IP address     |
+| ---------------------------------------------------------------------------------------- | ----------------- | ------------------ |
+| Joins through an invitation link                                                         | 5 per minute      | 20 per minute      |
+| Uploads of images: receipt photos and profile photo, counted together                    | 50 per 10 minutes | 150 per 10 minutes |
+| Creations of a group                                                                     | 50 per 10 minutes | 150 per 10 minutes |
+| Changes of the participant that one is in a group                                        | 50 per 10 minutes | 150 per 10 minutes |
+| Batches of changes sent by the synchronization, of 50 changes at most                    | 120 per minute    | 480 per minute     |
+| Pages of a group and of its activity: snapshot, changes and activities, counted together | 300 per minute    | 1200 per minute    |
+| Reads of the list of groups                                                              | 60 per minute     | 240 per minute     |
+| Reads of the balances of a group                                                         | 10 per minute     | 40 per minute      |
+
+These limits are far above normal use: a group that reached every default limit, with all its photos, loads in 123 pages. An app that reaches one while it synchronizes waits for the time that `retry-after` gives, then goes on from where it was. A group beyond 300 pages of 500 rows, possible only on an instance that raises `LIMIT_EXPENSES` or `LIMIT_PHOTOS_PER_EXPENSE`, therefore makes its first load wait, up to a minute after every 300 pages. On an instance behind a reverse proxy without `TRUST_PROXY`, every user shares the limits of a single IP address.
 
 ## Database
 

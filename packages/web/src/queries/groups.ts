@@ -16,6 +16,7 @@ import {
   type GroupPage,
 } from "@spendid/client";
 import { computed, type ComputedRef, type Ref } from "vue";
+import { sendWithinRateLimit } from "../api/rateLimit";
 
 /** Key of the list of every group of the account, all its pages read. */
 const GROUP_LIST_KEY: EntryKey = ["groupList"];
@@ -34,11 +35,10 @@ async function readGroups(signal: AbortSignal): Promise<GroupListItem[]> {
   let cursor: string | undefined;
 
   do {
-    const { data }: { data: GroupPage } = await listGroups({
-      query: { limit: GROUP_PAGE_LIMIT, cursor },
-      signal,
-      throwOnError: true,
-    });
+    const query = { limit: GROUP_PAGE_LIMIT, cursor };
+    const { data }: { data: GroupPage } = await sendWithinRateLimit(
+      async () => await listGroups({ query, signal, throwOnError: true }),
+    );
     groups.push(...data.items);
     cursor = data.nextCursor ?? undefined;
   } while (cursor !== undefined);
@@ -81,12 +81,12 @@ interface GroupArchiving {
   isArchiving: ComputedRef<boolean>;
 }
 
-/** Archives and restores groups, then reads the list again. */
+/** Archives and restores groups, then reads the list again, which nobody waits for: the server may make it wait. */
 export function useGroupArchiving(): GroupArchiving {
   const cache = useQueryCache();
 
-  async function refresh(): Promise<void> {
-    await invalidateGroupList(cache);
+  function refresh(): void {
+    void invalidateGroupList(cache).catch(() => undefined);
   }
 
   const archive = useMutation({ ...archiveGroupMutation(), onSettled: refresh });

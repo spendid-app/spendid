@@ -1,5 +1,7 @@
 import { schemas } from "@spendid/client";
-import { withSessionLock } from "../api/sessionLock";
+import { delay } from "es-toolkit";
+import { AccountChangedError } from "../api/accountChange";
+import { withPausableSessionLock, type SessionPause } from "../api/sessionLock";
 import type { LocalDatabase } from "./database";
 import { applyChangePages, applyConflictVersion, purgeGroup, replaceWithSnapshot } from "./localCopy";
 import { nameInCopy, nameInMutation, nameInVersion } from "./entityNames";
@@ -8,7 +10,14 @@ import { detailOf } from "./refusalDetail";
 import type { NoticeReporter, RefusalNotice, SyncNotice } from "./notices";
 import type { RefusedMutation } from "./outbox";
 import { changeOutbox } from "./outboxTable";
-import { isGroupGone, readChangesFrom, readSnapshotPages, sendBatch, type GroupTarget } from "./remote";
+import {
+  isGroupGone,
+  readChangesFrom,
+  readSnapshotPages,
+  sendBatch,
+  type GroupTarget,
+  type SyncTarget,
+} from "./remote";
 import { withGroupLock } from "./groupLock";
 
 /** What a synchronization of a group ended with: the copy is current, or the group is gone for the account. */
@@ -28,7 +37,7 @@ export interface SyncContext extends GroupTarget {
 }
 
 /** A synchronization that started, with the generation of the database it started on. */
-interface RunningSync extends SyncContext {
+interface RunningSync extends SyncContext, SyncTarget {
   readonly generation: number;
 }
 
@@ -159,7 +168,7 @@ async function handleRefusals(context: SyncContext, refusals: readonly RefusedMu
  *
  * @returns Whether there was a batch to send.
  */
-async function sendNextBatch(context: SyncContext): Promise<boolean> {
+async function sendNextBatch(context: RunningSync): Promise<boolean> {
   const { database, groupId } = context;
   const batch = await database.transaction("rw", database.outbox, async () =>
     changeOutbox(database, groupId, (outbox) => outbox.takeBatch()),
@@ -193,7 +202,7 @@ async function sendNextBatch(context: SyncContext): Promise<boolean> {
 }
 
 /** Sends the pending mutations of the outbox, batch after batch, until none is pending. */
-async function sendOutbox(context: SyncContext): Promise<void> {
+async function sendOutbox(context: RunningSync): Promise<void> {
   let sent: boolean;
 
   do {
@@ -250,6 +259,35 @@ async function pull(context: RunningSync): Promise<boolean> {
   return false;
 }
 
+/**
+ * Waits as the server asks, without the lock of the session: nobody waits to sign in for a synchronization that waits.
+ *
+ * The session may end or change meanwhile, which clears the copy: what is left to send was given up with it.
+ *
+ * @throws {AccountChangedError} The synchronization must stop: the session is no longer the one it started under.
+ */
+async function waitOutOfSession(
+  context: SyncContext,
+  generation: number,
+  pause: SessionPause,
+  durationMs: number,
+): Promise<void> {
+  const { database, groupId } = context;
+  const hadCopy = (await database.groups.get(groupId)) !== undefined;
+
+  await pause(async () => {
+    await delay(durationMs);
+  });
+
+  const hasCopy = (await database.groups.get(groupId)) !== undefined;
+
+  if (database.generation !== generation || (hadCopy && !hasCopy)) {
+    throw new AccountChangedError();
+  }
+
+  await context.confirmAccount();
+}
+
 async function synchronizeLocked(context: RunningSync): Promise<SyncOutcome> {
   const { database, groupId } = context;
 
@@ -294,7 +332,8 @@ async function synchronizeLocked(context: RunningSync): Promise<SyncOutcome> {
  * Synchronizes a group: sends its outbox, then brings its local copy up to date.
  *
  * The outbox may be that of another account than that of the session: `confirmAccount` runs before anything is sent, and
- * the server refuses a request that names another account. No tab opens another session until the synchronization ends.
+ * the server refuses a request that names another account. No tab opens another session until the synchronization ends,
+ * or waits because the server had too many requests: it then checks the session again before it goes on.
  *
  * One synchronization of a group runs at a time; the next one waits for it. A group deleted or out of reach of the
  * account (410, 404) loses its local copy and its outbox, and the changes never sent are reported. An identifier that
@@ -302,7 +341,8 @@ async function synchronizeLocked(context: RunningSync): Promise<SyncOutcome> {
  *
  * @param context - The database, the group, what receives the notices and what confirms the account.
  * @returns Whether the copy is current or the group is gone.
- * @throws {AccountChangedError} The session belongs to another account than the one that asked; nothing was applied.
+ * @throws {AccountChangedError} The session belongs to another account than the one that asked, or ended while the
+ *   synchronization waited; nothing more was sent.
  * @throws {ApiError} Another failure of a request; the outbox keeps every mutation the server did not answer.
  */
 export async function synchronizeGroup(context: SyncContext): Promise<SyncOutcome> {
@@ -311,10 +351,17 @@ export async function synchronizeGroup(context: SyncContext): Promise<SyncOutcom
   }
 
   // Read before waiting for the lock: a synchronization that waited through a sign-out writes nothing either.
-  const running: RunningSync = { ...context, generation: context.database.generation };
+  const { generation } = context.database;
 
   return await withGroupLock(
     context.groupId,
-    async () => await withSessionLock("shared", async () => await synchronizeLocked(running)),
+    async () =>
+      await withPausableSessionLock(async (pause) => {
+        const wait = async (durationMs: number): Promise<void> => {
+          await waitOutOfSession(context, generation, pause, durationMs);
+        };
+
+        return await synchronizeLocked({ ...context, generation, wait });
+      }),
   );
 }

@@ -26,7 +26,7 @@ export const WEB_ORIGIN = new URL(BASE_URL).origin;
 /** Origin of a site that is not allowed to write. */
 export const FOREIGN_ORIGIN = "https://attacker.example.net";
 
-/** Limits of the joins, password changes and uploads that only a test of a limit reaches. */
+/** Limits of an action that only a test of a limit reaches. */
 const TEST_ACCOUNT_RATE_RULE: AccountRateRule = {
   perAccount: { max: 1000, windowMs: MS_PER_MINUTE },
   perIp: { max: 1000, windowMs: MS_PER_MINUTE },
@@ -36,6 +36,12 @@ const TEST_ACCOUNT_RATE_RULE: AccountRateRule = {
 export const TEST_ACCOUNT_RATE_RULES: AccountRateRules = {
   join: TEST_ACCOUNT_RATE_RULE,
   upload: TEST_ACCOUNT_RATE_RULE,
+  "create-group": TEST_ACCOUNT_RATE_RULE,
+  "link-participant": TEST_ACCOUNT_RATE_RULE,
+  mutate: TEST_ACCOUNT_RATE_RULE,
+  "read-pages": TEST_ACCOUNT_RATE_RULE,
+  "list-groups": TEST_ACCOUNT_RATE_RULE,
+  "read-balances": TEST_ACCOUNT_RATE_RULE,
   "change-password": TEST_ACCOUNT_RATE_RULE,
 };
 
@@ -102,8 +108,7 @@ export function createOfflineApp(config: Omit<AppConfig, "accounts"> = {}): Open
 /**
  * Builds the application with accounts on a migrated test database, with open registration by default.
  *
- * Joins through an invitation link, password changes and uploads are limited far above what a test
- * sends, unless the overrides set their limits.
+ * The requests of the accounts are limited far above what a test sends, unless the overrides set their limits.
  *
  * @param database - Migrated test database.
  * @param overrides - Settings of the accounts that replace the defaults.

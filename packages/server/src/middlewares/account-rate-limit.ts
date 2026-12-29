@@ -50,9 +50,64 @@ const DEFAULT_UPLOAD_RATE_RULE: AccountRateRule = {
   perIp: { max: 150, windowMs: UPLOAD_WINDOW_MS },
 };
 
+/**
+ * Limits of the group creations, and of the changes of one's participant.
+ *
+ * Each one writes rows that nothing removes while the group stays. A user makes them one by one, by hand.
+ */
+const DEFAULT_LASTING_WRITE_RATE_RULE: AccountRateRule = {
+  perAccount: { max: 50, windowMs: 10 * MS_PER_MINUTE },
+  perIp: { max: 150, windowMs: 10 * MS_PER_MINUTE },
+};
+
+/**
+ * Limits of the batches of mutations.
+ *
+ * An app sends its batches one after the other: 120 of them hold 6000 changes, or 120 successive edits of one expense,
+ * which leave one per batch.
+ */
+const DEFAULT_MUTATION_RATE_RULE: AccountRateRule = {
+  perAccount: { max: 120, windowMs: MS_PER_MINUTE },
+  perIp: { max: 480, windowMs: MS_PER_MINUTE },
+};
+
+/**
+ * Limits of the reads made page after page, counted together.
+ *
+ * The snapshot of a group that reached every default limit, photos included, takes 123 pages: an account loads two such
+ * groups in a minute.
+ */
+const DEFAULT_PAGE_READ_RATE_RULE: AccountRateRule = {
+  perAccount: { max: 300, windowMs: MS_PER_MINUTE },
+  perIp: { max: 1200, windowMs: MS_PER_MINUTE },
+};
+
+/** Limits of the reads of the list of groups, which an app reads again after what changes it. */
+const DEFAULT_GROUP_LIST_RATE_RULE: AccountRateRule = {
+  perAccount: { max: 60, windowMs: MS_PER_MINUTE },
+  perIp: { max: 240, windowMs: MS_PER_MINUTE },
+};
+
+/**
+ * Limits of the reads of the balances.
+ *
+ * The apps compute the balances they show from their local copy, and the sum over a full group holds SQLite for about
+ * half a second: 10 of them take 5 seconds of a minute.
+ */
+const DEFAULT_BALANCES_RATE_RULE: AccountRateRule = {
+  perAccount: { max: 10, windowMs: MS_PER_MINUTE },
+  perIp: { max: 40, windowMs: MS_PER_MINUTE },
+};
+
 export const DEFAULT_ACCOUNT_RATE_RULES: AccountRateRules = {
   join: DEFAULT_JOIN_RATE_RULE,
   upload: DEFAULT_UPLOAD_RATE_RULE,
+  "create-group": DEFAULT_LASTING_WRITE_RATE_RULE,
+  "link-participant": DEFAULT_LASTING_WRITE_RATE_RULE,
+  mutate: DEFAULT_MUTATION_RATE_RULE,
+  "read-pages": DEFAULT_PAGE_READ_RATE_RULE,
+  "list-groups": DEFAULT_GROUP_LIST_RATE_RULE,
+  "read-balances": DEFAULT_BALANCES_RATE_RULE,
   "change-password": DEFAULT_PASSWORD_CHANGE_RATE_RULE,
 };
 
@@ -68,8 +123,9 @@ export type AccountRateLimitSettings = {
  * Limits the requests of a route for each account and address, in memory.
  *
  * Installed behind the session check and in front of the route, so that a request that the route then refuses counts
- * too. A request beyond a limit is refused with 429 and a `retry-after` header. The address is counted first, and a
- * request it refuses does not count against the account.
+ * too. A request beyond a limit is refused with 429 and a `retry-after` header. The account is counted first, and a
+ * request it refuses does not count against the address: one account that insists would otherwise use up the limit of
+ * everyone behind its address, which is the whole instance behind a proxy that is not trusted.
  *
  * @param actionOf - Action the request counts under, which names it in the keys of the counters so that two actions
  *   count apart; a request without one is not limited.
@@ -91,10 +147,8 @@ export function limitAccountRequests(
 
     const rule = settings.rules[action];
     const address = clientRateAddress(c, settings.trustProxy);
-    const byAddress = settings.limiter.consume(`${action} ip ${address}`, rule.perIp);
-    const decision = byAddress.allowed
-      ? settings.limiter.consume(`${action} account ${c.var.account.userId}`, rule.perAccount)
-      : byAddress;
+    const byAccount = settings.limiter.consume(`${action} account ${c.var.account.userId}`, rule.perAccount);
+    const decision = byAccount.allowed ? settings.limiter.consume(`${action} ip ${address}`, rule.perIp) : byAccount;
 
     if (!decision.allowed) {
       const { retryAfterSeconds } = decision;

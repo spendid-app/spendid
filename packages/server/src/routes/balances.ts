@@ -9,7 +9,7 @@ import { defineRoute } from "./route-policy";
 import type { GroupsRouterDependencies } from "./groups";
 
 const readBalancesRoute = defineRoute(
-  { access: "member" },
+  { access: "member", rate: "read-balances" },
   {
     method: "get",
     operationId: "getBalances",

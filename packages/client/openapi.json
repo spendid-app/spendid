@@ -2773,6 +2773,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       },
@@ -2866,6 +2876,16 @@
           },
           "426": {
             "description": "The version in x-spendid-client is older than the minimum the server supports (code client_too_old).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).",
             "content": {
               "application/json": {
                 "schema": {
@@ -3380,6 +3400,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       },
@@ -3447,6 +3477,16 @@
           },
           "412": {
             "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).",
             "content": {
               "application/json": {
                 "schema": {
@@ -4125,6 +4165,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       }
@@ -4241,6 +4291,16 @@
           },
           "426": {
             "description": "The version in x-spendid-client is older than the minimum the server supports (code client_too_old).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).",
             "content": {
               "application/json": {
                 "schema": {
@@ -4371,6 +4431,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       }
@@ -4448,6 +4518,16 @@
           },
           "426": {
             "description": "The version in x-spendid-client is older than the minimum the server supports (code client_too_old).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).",
             "content": {
               "application/json": {
                 "schema": {
@@ -4561,6 +4641,16 @@
           },
           "426": {
             "description": "The version in x-spendid-client is older than the minimum the server supports (code client_too_old).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).",
             "content": {
               "application/json": {
                 "schema": {
@@ -5171,6 +5261,16 @@
           },
           "426": {
             "description": "The version in x-spendid-client is older than the minimum the server supports (code client_too_old).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).",
             "content": {
               "application/json": {
                 "schema": {

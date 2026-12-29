@@ -1,6 +1,7 @@
 import { useMutationCache } from "@pinia/colada";
 import { updateProfile, type Group, type Mutation } from "@spendid/client";
 import { flushPromises, type VueWrapper } from "@vue/test-utils";
+import * as toolkit from "es-toolkit";
 import { delay, http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
 import { defineComponent } from "vue";
@@ -16,7 +17,7 @@ import { useSyncNoticeStore } from "../../stores/syncNotices";
 import { AccountChangedError } from "../../api/accountChange";
 import type { LocalDatabase } from "../../sync/database";
 import { writeChange } from "../../sync/write";
-import { API_URL, errorResponse, mountAppAt, serverInfo, useMockedApi } from "../support/api";
+import { API_URL, errorResponse, mountAppAt, rateLimitedResponse, serverInfo, useMockedApi } from "../support/api";
 import { comeBackToWindow } from "../support/browser";
 import { ANA_USER, BEN_USER, MEMBERSHIPS, tripEntities } from "../support/expenses";
 import { databaseOfOtherTab, emptyLocalDatabase, refuseToOpen } from "../support/localDatabase";
@@ -39,6 +40,13 @@ import { applied, batchOf, changesPage, entryIdOf, snapshotPage } from "../suppo
 import { useHeldTimeLimits } from "../support/timeLimits";
 import { toastElements, toastTexts, untilOnlyToastIs, untilToastOf } from "../support/toasts";
 import { serveMutations, TRIP, TRIP_URL, tripDatabase, type TripContent } from "../support/trip";
+
+/* So that a test can hold the wait that the server asks for. */
+vi.mock("es-toolkit", async (importOriginal) => {
+  const original = await importOriginal<typeof toolkit>();
+
+  return { ...original, delay: vi.fn(original.delay) };
+});
 
 const server = useMockedApi();
 useCleanBrowser();
@@ -914,6 +922,37 @@ describe("opening a session", () => {
     await signedIn;
     expect(session.accountId).toBe(BEN_USER);
   });
+
+  test.each([
+    ["another account", BEN_USER],
+    ["the same account, after it signed out,", ANA_USER],
+  ])(
+    "by %s does not wait for a synchronization that the server makes wait, which then sends nothing",
+    async (_who, next) => {
+      useBrowserLocks();
+      const { database, session, sent } = await browserOfAna(ANA_USER);
+      database.showFirst(ANA_USER);
+      const waiting = Promise.withResolvers<void>();
+      const over = Promise.withResolvers<void>();
+      vi.mocked(toolkit.delay).mockImplementationOnce(async () => {
+        waiting.resolve();
+        await over.promise;
+      });
+      server.use(http.post(`${TRIP_URL}/mutations`, () => rateLimitedResponse(60), { once: true }));
+      serveSignIn(session, next);
+      const synchronize = await synchronizerOn(database);
+      const stopped = expect(synchronize(TRIP.id, ANA_USER)).rejects.toBeInstanceOf(AccountChangedError);
+      await waiting.promise;
+
+      await database.forgetAccount(ANA_USER);
+      await signIn({ email: "someone@example.org", password: "a long enough password" });
+
+      expect(session.accountId).toBe(next);
+      over.resolve();
+      await stopped;
+      expect(sent).toEqual([]);
+    },
+  );
 
   test("gives up when another tab keeps the session for too long", async () => {
     const locks = useBrowserLocks();

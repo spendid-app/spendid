@@ -4,10 +4,12 @@ import {
   readSnapshot,
   type ChangesPage,
   type MutationResult,
+  type ReadSnapshotData,
   type SnapshotPage,
 } from "@spendid/client";
 import { accountHeaders } from "../api/account";
 import { ApiError } from "../api/errors";
+import { sendWithinRateLimit, type Wait } from "../api/rateLimit";
 import { toSentMutation, type QueuedMutation } from "./mutations";
 
 /** The group that a request is about, and the account that it is meant for. */
@@ -15,6 +17,12 @@ export interface GroupTarget {
   readonly groupId: string;
   /** Account that the page showed when it asked, which every request names; `undefined` when it showed none yet. */
   readonly accountId: string | undefined;
+}
+
+/** The group that a synchronization sends its requests about. */
+export interface SyncTarget extends GroupTarget {
+  /** Waits before a request over a rate limit is sent again. */
+  readonly wait: Wait;
 }
 
 /**
@@ -40,7 +48,7 @@ export function isGroupGone(error: unknown): boolean {
  * @returns Every page read, in order.
  */
 export async function readChangesFrom(
-  target: GroupTarget,
+  target: SyncTarget,
   since: number,
   sinceEntryId: string | null,
 ): Promise<ChangesPage[]> {
@@ -50,12 +58,17 @@ export async function readChangesFrom(
 
   do {
     const { seq, entryId } = position;
-    const { data: page } = await readChanges({
-      path: { groupId: target.groupId },
-      headers: accountHeaders(target.accountId),
-      query: { since: seq, ...(seq === 0 || entryId === null ? {} : { sinceEntryId: entryId }) },
-      throwOnError: true,
-    });
+    const query = { since: seq, ...(seq === 0 || entryId === null ? {} : { sinceEntryId: entryId }) };
+    const { data: page } = await sendWithinRateLimit(
+      async () =>
+        await readChanges({
+          path: { groupId: target.groupId },
+          headers: accountHeaders(target.accountId),
+          query,
+          throwOnError: true,
+        }),
+      target.wait,
+    );
     pages.push(page);
     position = { seq: page.nextSeq, entryId: page.nextEntryId };
     hasNext = page.hasMore && !page.resetRequired;
@@ -70,17 +83,22 @@ export async function readChangesFrom(
  * @param target - The group and the account.
  * @returns Every page, in order.
  */
-export async function readSnapshotPages(target: GroupTarget): Promise<SnapshotPage[]> {
+export async function readSnapshotPages(target: SyncTarget): Promise<SnapshotPage[]> {
   const pages: SnapshotPage[] = [];
   let cursor: string | null = null;
 
   do {
-    const { data: page }: { data: SnapshotPage } = await readSnapshot({
-      path: { groupId: target.groupId },
-      headers: accountHeaders(target.accountId),
-      query: cursor === null ? {} : { cursor },
-      throwOnError: true,
-    });
+    const query: ReadSnapshotData["query"] = cursor === null ? {} : { cursor };
+    const { data: page }: { data: SnapshotPage } = await sendWithinRateLimit(
+      async () =>
+        await readSnapshot({
+          path: { groupId: target.groupId },
+          headers: accountHeaders(target.accountId),
+          query,
+          throwOnError: true,
+        }),
+      target.wait,
+    );
     pages.push(page);
     cursor = page.nextCursor;
   } while (cursor !== null);
@@ -97,15 +115,19 @@ export async function readSnapshotPages(target: GroupTarget): Promise<SnapshotPa
  * @param batch - The mutations, in their order.
  * @returns One result per mutation, in the order of the batch.
  */
-export async function sendBatch(target: GroupTarget, batch: readonly QueuedMutation[]): Promise<MutationResult[]> {
-  const { data } = await applyMutations({
-    path: { groupId: target.groupId },
-    headers: accountHeaders(target.accountId),
-    body: { mutations: batch.map((mutation) => toSentMutation(mutation)) },
-    /* The generated check would refuse the whole batch for one mutation, which the server rejects alone. */
-    requestValidator: undefined,
-    throwOnError: true,
-  });
+export async function sendBatch(target: SyncTarget, batch: readonly QueuedMutation[]): Promise<MutationResult[]> {
+  const { data } = await sendWithinRateLimit(
+    async () =>
+      await applyMutations({
+        path: { groupId: target.groupId },
+        headers: accountHeaders(target.accountId),
+        body: { mutations: batch.map((mutation) => toSentMutation(mutation)) },
+        /* The generated check would refuse the whole batch for one mutation, which the server rejects alone. */
+        requestValidator: undefined,
+        throwOnError: true,
+      }),
+    target.wait,
+  );
 
   return data.results;
 }

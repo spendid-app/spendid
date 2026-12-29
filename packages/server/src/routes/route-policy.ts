@@ -30,8 +30,27 @@ export type RouteAccess = "public" | "account" | "invitation" | "member" | "owne
 /** Body limit of a route above or below the default one, whose size depends on the limits of the instance. */
 export type RouteBodyLimit = "mutation-batch" | "attachment-upload" | "avatar-upload";
 
-/** Requests counted together by the rate limit of the signed-in accounts. */
-export type RouteRateAction = "join" | "upload";
+/**
+ * Requests counted together by the rate limit of the signed-in accounts.
+ *
+ * - `join`: joins through an invitation link.
+ * - `upload`: uploads of images.
+ * - `create-group`: creations of a group.
+ * - `link-participant`: changes of the participant that the account is linked to.
+ * - `mutate`: batches of mutations.
+ * - `read-pages`: reads that a client repeats page after page, the snapshot, the changes and the activities.
+ * - `list-groups`: reads of the list of groups, each with its totals.
+ * - `read-balances`: reads of the balances of a group, which sum every payer and share.
+ */
+export type RouteRateAction =
+  | "join"
+  | "upload"
+  | "create-group"
+  | "link-participant"
+  | "mutate"
+  | "read-pages"
+  | "list-groups"
+  | "read-balances";
 
 /** What a route requires of a request, declared with the route. */
 export type RoutePolicy = {
