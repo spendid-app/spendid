@@ -233,7 +233,7 @@ async function createExpenses(db: Kysely<unknown>): Promise<void> {
   await db.schema
     .createIndex("expenses_deleted")
     .on("expenses")
-    .columns(["deleted_at", "group_id"])
+    .columns(["group_id", "deleted_at"])
     .where(sql.ref("deleted_at"), "is not", null)
     .execute();
   await db.schema
@@ -252,8 +252,7 @@ async function createExpenses(db: Kysely<unknown>): Promise<void> {
  * deleted participants before the cascade through the expenses reaches the payers and shares.
  *
  * Their key starts with the expense, hence their index by participant: without it, looking up one participant reads
- * every payer and share of the group. The index holds the amount too, so that the balances of a group are summed from
- * the index alone.
+ * every payer and share of the group. The index holds the amount for the balances of a group.
  */
 async function createExpenseParts(db: Kysely<unknown>): Promise<void> {
   await db.schema

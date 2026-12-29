@@ -18,10 +18,17 @@ const ACCESS_LOG_PAGE = 20;
 
 type Lookup = readonly [index: string, query: (db: Kysely<Database>) => Compilable];
 
-/** How each database says that it answers from an index alone, or that it also reads the table for each entry. */
-const INDEX_READS = {
-  sqlite: { alone: "USING COVERING INDEX", withTable: "USING INDEX" },
-  postgres: { alone: "Index Only Scan using", withTable: "Index Scan using" },
+/** How each database says that it answers from an index alone, without reading the table. */
+const INDEX_ALONE = { sqlite: "USING COVERING INDEX", postgres: "Index Only Scan using" } as const;
+
+/**
+ * How each database says that it looks up the deleted expenses of a group.
+ *
+ * Only SQLite tells whether the group leads the index: PostgreSQL shows the same condition for a scan of all of it.
+ */
+const DELETED_EXPENSES_LOOKUP = {
+  sqlite: "INDEX expenses_deleted (group_id=?",
+  postgres: "Index Scan using expenses_deleted",
 } as const;
 
 /** The common lookups of the server, each with the index that spares it a scan of its whole table. */
@@ -163,8 +170,16 @@ describe.each(DATABASE_KINDS)("indexes of the schema on %s", (kind) => {
     async (index) => {
       const plan = await queryPlan(participantBalancesQuery(database.db, ID));
 
-      expect(plan).toContain(`${INDEX_READS[kind].alone} ${index}`);
-      expect(plan).not.toContain(`${INDEX_READS[kind].withTable} ${index}`);
+      expect(plan).toContain(`${INDEX_ALONE[kind]} ${index}`);
+
+      // PostgreSQL may rightly find the parts of the deleted expenses by this index; SQLite would read the whole group.
+      if (kind === "sqlite") {
+        expect(plan).not.toContain(`USING INDEX ${index}`);
+      }
     },
   );
+
+  test("the balances of a group read its own deleted expenses only", async () => {
+    expect(await queryPlan(participantBalancesQuery(database.db, ID))).toContain(DELETED_EXPENSES_LOOKUP[kind]);
+  });
 });

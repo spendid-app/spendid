@@ -11,11 +11,7 @@ export type MemberBalance = {
 /** Table of the movements of an expense: what its payers paid, what its shares owe. */
 type MovementTable = "expense_payers" | "expense_shares";
 
-/**
- * Sums the movements of each participant over all the expenses of a group, deleted ones included, with their number.
- *
- * It names no expense, so that both databases answer it from the index by participant alone, which holds the amounts.
- */
+/** Sums the movements of each participant over all the expenses of a group, deleted ones included, with their number. */
 function allMovements(executor: Executor, table: MovementTable, groupId: string) {
   return executor
     .selectFrom(table)
@@ -33,7 +29,7 @@ function allMovements(executor: Executor, table: MovementTable, groupId: string)
 }
 
 /**
- * Selects each payer, or each share, of the deleted expenses of a group, to take back out of {@link allMovements}.
+ * Selects each payer, or each share, of the deleted expenses of a group, with the opposite sign.
  *
  * It is not grouped by participant: SQLite would then read every payer or share of the group in the order of the
  * index by participant, rather than find those of the deleted expenses by their key.
