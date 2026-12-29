@@ -635,8 +635,8 @@ export const zExpenseInput = z.object({
         'percentages'
     ]),
     categoryId: z.uuid().nullish().default(null),
-    payers: z.array(zPayerInput).min(1),
-    shares: z.array(zShareInput).min(1)
+    payers: z.array(zPayerInput).min(1).max(1000),
+    shares: z.array(zShareInput).min(1).max(1000)
 });
 
 export const zExpenseUpsertMutation = z.object({
