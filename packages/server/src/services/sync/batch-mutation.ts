@@ -122,21 +122,21 @@ async function applyNewMutation(batch: BatchContext, envelope: MutationEnvelope)
   }
 }
 
-/** Rejects a mutation nested too deep, without storing anything: its digest is never computed. */
-function rejectDeepMutation(batch: BatchContext, envelope: MutationEnvelope): MutationResult {
-  log.debug("A mutation is nested too deep.", {
+/**
+ * Rejects a mutation with `invalid_mutation` without storing the result, so that its mutationId keeps what it had.
+ *
+ * @param reason - Why the mutation is refused, as a full sentence.
+ */
+function rejectWithoutStoring(batch: BatchContext, envelope: MutationEnvelope, reason: string): MutationResult {
+  log.debug("A mutation is rejected without storing its result.", {
     groupId: batch.groupId,
     mutationId: envelope.mutationId,
     type: envelope.type,
+    reason,
   });
   noteRefusedCreation(batch, envelope);
 
-  return newResult(
-    envelope.mutationId,
-    rejectedOutcome(
-      new MutationRejection("invalid_mutation", `The mutation is nested deeper than ${MAX_MUTATION_DEPTH} levels.`),
-    ),
-  );
+  return newResult(envelope.mutationId, rejectedOutcome(new MutationRejection("invalid_mutation", reason)));
 }
 
 /**
@@ -154,7 +154,7 @@ function rejectDeepMutation(batch: BatchContext, envelope: MutationEnvelope): Mu
  */
 export async function applyBatchMutation(batch: BatchContext, envelope: MutationEnvelope): Promise<MutationResult> {
   if (isNestedDeeperThan(envelope, MAX_MUTATION_DEPTH)) {
-    return rejectDeepMutation(batch, envelope);
+    return rejectWithoutStoring(batch, envelope, `The mutation is nested deeper than ${MAX_MUTATION_DEPTH} levels.`);
   }
 
   const stored = await findStoredMutation(batch.trx, batch.groupId, envelope.mutationId);
@@ -175,19 +175,7 @@ export async function applyBatchMutation(batch: BatchContext, envelope: Mutation
  */
 function answerStoredMutation(batch: BatchContext, envelope: MutationEnvelope, stored: StoredMutation): MutationResult {
   if (stored.requestDigest !== requestDigestOf(envelope)) {
-    log.debug("A mutation reuses the mutationId of another mutation of the group.", {
-      groupId: batch.groupId,
-      mutationId: envelope.mutationId,
-      type: envelope.type,
-    });
-    noteRefusedCreation(batch, envelope);
-
-    return newResult(
-      envelope.mutationId,
-      rejectedOutcome(
-        new MutationRejection("invalid_mutation", "The mutationId was already used for another mutation of the group."),
-      ),
-    );
+    return rejectWithoutStoring(batch, envelope, "The mutationId was already used for another mutation of the group.");
   }
 
   if (stored.result.status === "rejected") {
