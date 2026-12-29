@@ -2,7 +2,7 @@ import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 import type { z } from "@hono/zod-openapi";
 import { ERROR_CODES } from "@spendid/shared";
-import type { ErrorBody } from "../models/error";
+import type { ErrorBody, InputIssue } from "../models/error";
 import { ApiError, type HttpErrorCode } from "../utils/errors";
 import { createLogger } from "../utils/logger";
 import { findNulCharacter } from "../utils/nul-characters";
@@ -54,6 +54,12 @@ const HTTP_EXCEPTION_STATUS_CODES: ReadonlyMap<number, HttpExceptionCode> = new 
 /** Message of a validated input whose text holds a NUL character, after the path of that text. */
 const NUL_CHARACTER_MESSAGE = "the text holds a NUL character, which the server does not accept";
 
+/** Issues of an invalid input that its answer describes; the others are only counted. */
+const MAX_DESCRIBED_ISSUES = 10;
+
+/** Longest description of one issue in an answer, whose path and message may repeat a part of the input. */
+const MAX_ISSUE_DESCRIPTION_LENGTH = 200;
+
 /** Headers of the exception response that describe its own body, replaced by those of the error body. */
 const BODY_HEADERS: ReadonlySet<string> = new Set(["content-length", "content-type"]);
 
@@ -93,24 +99,20 @@ function respondWithError(c: Context, code: HttpErrorCode, message: string): Res
   return c.json(body, ERROR_CODES[code].httpStatus);
 }
 
-/** Part of an input that its route refuses: the keys down to it and the reason. */
-type InputIssue = {
-  readonly path: readonly string[];
-  readonly message: string;
-};
+function describeIssue(target: string, issue: InputIssue): string {
+  const description = `${[target, ...issue.path].join(".")}: ${issue.message}`;
 
-function zodIssues(error: z.ZodError): readonly InputIssue[] {
-  return error.issues.map(function toInputIssue(issue): InputIssue {
-    return { path: issue.path.map(String), message: issue.message };
-  });
+  return description.length > MAX_ISSUE_DESCRIPTION_LENGTH
+    ? `${description.slice(0, MAX_ISSUE_DESCRIPTION_LENGTH)}…`
+    : description;
 }
 
+/** Describes the first issues of an input, so that the size of the answer does not follow that of the input. */
 function describeInvalidInput(target: string, issues: readonly InputIssue[]): string {
-  const descriptions = issues.map(function describeIssue(issue): string {
-    return `${[target, ...issue.path].join(".")}: ${issue.message}`;
-  });
+  const descriptions = issues.slice(0, MAX_DESCRIBED_ISSUES).map((issue) => describeIssue(target, issue));
+  const others = issues.length - descriptions.length;
 
-  return `The request is invalid (${descriptions.join("; ")}).`;
+  return `The request is invalid (${descriptions.join("; ")}${others > 0 ? `; and ${others} more` : ""}).`;
 }
 
 /**
@@ -131,7 +133,7 @@ export function handleSchemaErrors(result: ValidationResult, c: Context): Respon
     issues: result.error.issues.length,
   });
 
-  return respondWithError(c, "invalid_request", describeInvalidInput(result.target, zodIssues(result.error)));
+  return respondWithError(c, "invalid_request", describeInvalidInput(result.target, result.error.issues));
 }
 
 /**

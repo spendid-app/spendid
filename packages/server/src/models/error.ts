@@ -49,3 +49,9 @@ export const errorCodeSchema = z
 export const errorBodySchema = z.object({ code: errorCodeSchema, message: z.string() }).openapi("ErrorBody");
 
 export type ErrorBody = z.infer<typeof errorBodySchema>;
+
+/** Part of an input that its route refuses: the keys down to it and the reason. */
+export type InputIssue = {
+  readonly path: readonly PropertyKey[];
+  readonly message: string;
+};
