@@ -23,7 +23,29 @@ Gérez un groupe de la première dépense au dernier remboursement, dans un navi
 
 <div class="roadmap-step next">
 
-## L’utiliser partout <Badge text="Ensuite" />
+## Une première version plus sûre <Badge text="Ensuite" />
+
+Publier la version 0.1.0 avec les premières corrections d’une revue de sécurité.
+
+- Corrections de ce qui peut mal se passer dans l’usage quotidien
+- Corrections rapides à faire
+
+</div>
+
+<div class="roadmap-step later">
+
+## Une sécurité renforcée <Badge type="info" text="Plus tard" />
+
+Terminer le travail de la revue de sécurité dans la version 0.1.1.
+
+- Les points restants de la revue traités
+- Les parties pas encore relues vérifiées à leur tour
+
+</div>
+
+<div class="roadmap-step later">
+
+## L’utiliser partout <Badge type="info" text="Plus tard" />
 
 Gardez spendid sous la main, avec ou sans réseau.
 
@@ -43,7 +65,7 @@ Ajoutez plus d’informations à chaque dépense, et tirez davantage d’un grou
 - Photos de reçus
 - Statistiques
 - Moyens de paiement, pour savoir comment rembourser quelqu’un
-- Exports CSV et JSON
+- Exports CSV et JSON, et import d’un groupe une fois réécrit
 - Fil d’activité et notifications
 
 </div>
