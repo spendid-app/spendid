@@ -511,7 +511,7 @@ export const readSnapshot = <ThrowOnError extends boolean = false>(options: Opti
 /**
  * Export expenses as CSV
  *
- * CSV export of the group's expenses. An apostrophe goes before any =, +, -, @, tab or carriage return that starts a cell, past leading spaces, and before any of them or a quote that follows a semicolon or a line break inside a cell, so that a spreadsheet, even one that splits cells on semicolons, shows user text instead of running it as a formula.
+ * CSV export of the group's expenses. An apostrophe goes before any =, +, -, @, tab or carriage return that starts a cell, past leading spaces, and before any of them or a quote that follows a semicolon, a tab or a line break inside a cell, so that a spreadsheet, even one that splits cells on semicolons or tabs, shows user text instead of running it as a formula.
  */
 export const exportGroupCsv = <ThrowOnError extends boolean = false>(options: Options<ExportGroupCsvData, ThrowOnError>): RequestResult<ExportGroupCsvResponses, ExportGroupCsvErrors, ThrowOnError> => (options.client ?? client).get<ExportGroupCsvResponses, ExportGroupCsvErrors, ThrowOnError>({
     requestValidator: async (data) => await z.object({

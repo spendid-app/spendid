@@ -24,8 +24,8 @@ const exportCsvRoute = defineRoute(
     description:
       "CSV export of the group's expenses. An apostrophe goes before any =, +, -, @, tab or carriage " +
       "return that starts a cell, past leading spaces, and before any of them or a quote that follows a " +
-      "semicolon or a line break inside a cell, so that a spreadsheet, even one that splits cells on " +
-      "semicolons, shows user text instead of running it as a formula.",
+      "semicolon, a tab or a line break inside a cell, so that a spreadsheet, even one that splits cells on " +
+      "semicolons or tabs, shows user text instead of running it as a formula.",
     tags: [API_TAGS.importExport.name],
     request: { params: groupParamsSchema },
     responses: {
