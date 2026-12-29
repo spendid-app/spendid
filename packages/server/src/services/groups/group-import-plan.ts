@@ -1,8 +1,7 @@
-import { MAX_CATEGORIES_PER_GROUP } from "@spendid/shared";
-import type { ServerLimits } from "@spendid/shared";
 import type { ExpenseInput } from "../../models/expenses";
 import type { ExportedExpense, ExportedParticipant, GroupExport } from "../../models/group-export";
 import type { GroupImport } from "../../models/group-import";
+import type { ImportLimits } from "../../models/group-import-size";
 import type { NewCategory } from "../../repositories/category-writes";
 import type { ImportedExpense } from "../../repositories/group-import";
 import type { NewParticipant } from "../../repositories/participant-writes";
@@ -11,9 +10,7 @@ import { nameKey } from "../../utils/names";
 import { hasDuplicates } from "../../utils/sequence";
 import { computeExpenseParts } from "../expenses/expense-parts";
 import { fieldsOf } from "../expenses/expenses";
-
-/** Limits of the instance that an imported group respects. */
-export type ImportLimits = Pick<ServerLimits, "participantsPerGroup" | "expensesPerGroup">;
+import { assertWithinLimits } from "./group-import-bounds";
 
 /** Settings of the new group, as the export gives them. */
 type ImportedSettings = {
@@ -101,27 +98,6 @@ function participantToCreate(participants: readonly ExportedParticipant[], name:
   }
 
   return { id: Bun.randomUUIDv7(), name, archived: false };
-}
-
-/** Number of rows of each kind that an import writes. */
-type ImportCounts = {
-  readonly participants: number;
-  readonly categories: number;
-  readonly expenses: number;
-};
-
-function assertWithinLimits(counts: ImportCounts, limits: ImportLimits): void {
-  if (counts.participants > limits.participantsPerGroup) {
-    throw new ApiError("limit_reached", "The export holds more participants than a group of this instance may have.");
-  }
-
-  if (counts.categories > MAX_CATEGORIES_PER_GROUP) {
-    throw new ApiError("limit_reached", `The export holds more than ${MAX_CATEGORIES_PER_GROUP} categories.`);
-  }
-
-  if (counts.expenses > limits.expensesPerGroup) {
-    throw new ApiError("limit_reached", "The export holds more expenses than a group of this instance may have.");
-  }
 }
 
 function mappedId(ids: ReadonlyMap<string, string>, id: string, expenseId: string, kind: string): string {
@@ -276,8 +252,8 @@ function importerParticipant(input: GroupImport, imported: ReadonlyMap<string, N
  * The export must hold each identifier once, unique names for its active participants and its categories, and
  * expenses that reference only its own participants and categories and pass the rules of an expense mutation, their
  * shares computed again by `core`. The account chooses an active participant of the
- * export, the name of a new one, or none, and the group must fit the limits of the instance and hold at most
- * {@link MAX_CATEGORIES_PER_GROUP} categories.
+ * export, the name of a new one, or none, and the group, with the participant it creates, must fit the limits that
+ * {@link assertWithinLimits} checks.
  *
  * @param input - Validated import, whose export matched its schema and which names exactly one participant choice.
  * @param limits - Limits of the instance.
@@ -295,6 +271,7 @@ export function planImport(input: GroupImport, limits: ImportLimits): ImportPlan
   const importer = importerParticipant(input, importedParticipants);
   const createdParticipants = input.newParticipantName === undefined || importer === null ? [] : [importer];
 
+  // The lists of the body were counted before their content; this counts the participant that the import creates too.
   assertWithinLimits(
     {
       participants: participants.length + createdParticipants.length,

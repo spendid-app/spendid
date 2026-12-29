@@ -48,6 +48,315 @@
   ],
   "components": {
     "schemas": {
+      "GroupImport": {
+        "type": "object",
+        "properties": {
+          "export": {
+            "$ref": "#/components/schemas/GroupExport"
+          },
+          "participantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "newParticipantName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "withoutParticipant": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "export"
+        ]
+      },
+      "GroupExport": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "spendid.group"
+            ]
+          },
+          "version": {
+            "type": "number",
+            "enum": [
+              1
+            ]
+          },
+          "exportedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "group": {
+            "$ref": "#/components/schemas/ExportedGroup"
+          },
+          "participants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportedParticipant"
+            },
+            "maxItems": 1000
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportedCategory"
+            },
+            "maxItems": 1000
+          },
+          "expenses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportedExpense"
+            },
+            "maxItems": 1000000
+          }
+        },
+        "required": [
+          "format",
+          "version",
+          "exportedAt",
+          "group",
+          "participants",
+          "categories",
+          "expenses"
+        ],
+        "additionalProperties": false
+      },
+      "ExportedGroup": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "icon": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "currencyCode": {
+            "$ref": "#/components/schemas/CurrencyCode"
+          }
+        },
+        "required": [
+          "title",
+          "description",
+          "icon",
+          "currencyCode"
+        ],
+        "additionalProperties": false
+      },
+      "CurrencyCode": {
+        "type": "string",
+        "pattern": "^[A-Z]{3}$"
+      },
+      "ExportedParticipant": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "archived": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "archived"
+        ],
+        "additionalProperties": false
+      },
+      "ExportedCategory": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "icon": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "icon",
+          "position"
+        ],
+        "additionalProperties": false
+      },
+      "ExportedExpense": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "expense",
+              "reimbursement"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "amountMinor": {
+            "$ref": "#/components/schemas/PositiveMinorUnits"
+          },
+          "splitMethod": {
+            "type": "string",
+            "enum": [
+              "even",
+              "shares",
+              "amounts",
+              "percentages"
+            ]
+          },
+          "categoryId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "payers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Payer"
+            },
+            "minItems": 1,
+            "maxItems": 1000
+          },
+          "shares": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportedShare"
+            },
+            "minItems": 1,
+            "maxItems": 1000
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "title",
+          "description",
+          "date",
+          "amountMinor",
+          "splitMethod",
+          "categoryId",
+          "payers",
+          "shares"
+        ],
+        "additionalProperties": false
+      },
+      "PositiveMinorUnits": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 1000000000000
+      },
+      "Payer": {
+        "type": "object",
+        "properties": {
+          "participantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amountMinor": {
+            "$ref": "#/components/schemas/PositiveMinorUnits"
+          }
+        },
+        "required": [
+          "participantId",
+          "amountMinor"
+        ]
+      },
+      "ExportedShare": {
+        "type": "object",
+        "properties": {
+          "participantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "shareMinor": {
+            "$ref": "#/components/schemas/MinorUnits"
+          },
+          "weight": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "basisPoints": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "inputAmountMinor": {
+            "$ref": "#/components/schemas/MinorUnits"
+          }
+        },
+        "required": [
+          "participantId",
+          "shareMinor"
+        ],
+        "additionalProperties": false
+      },
+      "MinorUnits": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000000000
+      },
       "Mutation": {
         "oneOf": [
           {
@@ -132,10 +441,6 @@
           "mutationId",
           "baseRev"
         ]
-      },
-      "CurrencyCode": {
-        "type": "string",
-        "pattern": "^[A-Z]{3}$"
       },
       "ParticipantUpsertMutation": {
         "type": "object",
@@ -399,27 +704,6 @@
           "shares"
         ]
       },
-      "PositiveMinorUnits": {
-        "type": "integer",
-        "minimum": 1,
-        "maximum": 1000000000000
-      },
-      "Payer": {
-        "type": "object",
-        "properties": {
-          "participantId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "amountMinor": {
-            "$ref": "#/components/schemas/PositiveMinorUnits"
-          }
-        },
-        "required": [
-          "participantId",
-          "amountMinor"
-        ]
-      },
       "ShareInput": {
         "type": "object",
         "properties": {
@@ -445,11 +729,6 @@
           "participantId"
         ],
         "additionalProperties": false
-      },
-      "MinorUnits": {
-        "type": "integer",
-        "minimum": 0,
-        "maximum": 1000000000000
       },
       "ExpenseDeleteMutation": {
         "type": "object",
@@ -667,261 +946,6 @@
           "participantId",
           "joinedAt",
           "export"
-        ],
-        "additionalProperties": false
-      },
-      "GroupExport": {
-        "type": "object",
-        "properties": {
-          "format": {
-            "type": "string",
-            "enum": [
-              "spendid.group"
-            ]
-          },
-          "version": {
-            "type": "number",
-            "enum": [
-              1
-            ]
-          },
-          "exportedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "group": {
-            "$ref": "#/components/schemas/ExportedGroup"
-          },
-          "participants": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ExportedParticipant"
-            },
-            "maxItems": 1000
-          },
-          "categories": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ExportedCategory"
-            }
-          },
-          "expenses": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ExportedExpense"
-            },
-            "maxItems": 1000000
-          }
-        },
-        "required": [
-          "format",
-          "version",
-          "exportedAt",
-          "group",
-          "participants",
-          "categories",
-          "expenses"
-        ],
-        "additionalProperties": false
-      },
-      "ExportedGroup": {
-        "type": "object",
-        "properties": {
-          "title": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 80
-          },
-          "description": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "minLength": 1,
-            "maxLength": 1024
-          },
-          "icon": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "minLength": 1,
-            "maxLength": 32
-          },
-          "currencyCode": {
-            "$ref": "#/components/schemas/CurrencyCode"
-          }
-        },
-        "required": [
-          "title",
-          "description",
-          "icon",
-          "currencyCode"
-        ],
-        "additionalProperties": false
-      },
-      "ExportedParticipant": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 60
-          },
-          "archived": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "archived"
-        ],
-        "additionalProperties": false
-      },
-      "ExportedCategory": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 40
-          },
-          "icon": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 32
-          },
-          "position": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 2147483647
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "icon",
-          "position"
-        ],
-        "additionalProperties": false
-      },
-      "ExportedExpense": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "type": {
-            "type": "string",
-            "enum": [
-              "expense",
-              "reimbursement"
-            ]
-          },
-          "title": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 128
-          },
-          "description": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "minLength": 1,
-            "maxLength": 1024
-          },
-          "date": {
-            "type": "string",
-            "format": "date"
-          },
-          "amountMinor": {
-            "$ref": "#/components/schemas/PositiveMinorUnits"
-          },
-          "splitMethod": {
-            "type": "string",
-            "enum": [
-              "even",
-              "shares",
-              "amounts",
-              "percentages"
-            ]
-          },
-          "categoryId": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
-          },
-          "payers": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Payer"
-            },
-            "minItems": 1,
-            "maxItems": 1000
-          },
-          "shares": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ExportedShare"
-            },
-            "minItems": 1,
-            "maxItems": 1000
-          }
-        },
-        "required": [
-          "id",
-          "type",
-          "title",
-          "description",
-          "date",
-          "amountMinor",
-          "splitMethod",
-          "categoryId",
-          "payers",
-          "shares"
-        ],
-        "additionalProperties": false
-      },
-      "ExportedShare": {
-        "type": "object",
-        "properties": {
-          "participantId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "shareMinor": {
-            "$ref": "#/components/schemas/MinorUnits"
-          },
-          "weight": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 1000
-          },
-          "basisPoints": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 10000
-          },
-          "inputAmountMinor": {
-            "$ref": "#/components/schemas/MinorUnits"
-          }
-        },
-        "required": [
-          "participantId",
-          "shareMinor"
         ],
         "additionalProperties": false
       },
@@ -1308,29 +1332,6 @@
         "required": [
           "id",
           "name"
-        ]
-      },
-      "GroupImport": {
-        "type": "object",
-        "properties": {
-          "export": {
-            "$ref": "#/components/schemas/GroupExport"
-          },
-          "participantId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "newParticipantName": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 60
-          },
-          "withoutParticipant": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "export"
         ]
       },
       "InvitationToken": {
@@ -3322,7 +3323,11 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GroupImport"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/GroupImport"
+                  }
+                ]
               }
             }
           }
@@ -3339,7 +3344,7 @@
             }
           },
           "400": {
-            "description": "The export has an unknown format or version or breaks a rule of the groups, or the participant to link is not an active participant of it (code invalid_request).",
+            "description": "The export has an unknown format or version or breaks a rule of the groups, or the participant to link is not an active participant of it, or the body took too long to arrive (code invalid_request).",
             "content": {
               "application/json": {
                 "schema": {
@@ -3369,7 +3374,7 @@
             }
           },
           "409": {
-            "description": "An active participant of the export has the name of the participant to create (code name_taken), or the export holds more participants or expenses than a group of the instance may have, or more than 1000 categories (code limit_reached).",
+            "description": "An active participant of the export has the name of the participant to create (code name_taken), or the export holds more participants, expenses, or payers or shares of an expense than a group of the instance may have, or more than 1000 categories (code limit_reached).",
             "content": {
               "application/json": {
                 "schema": {
@@ -3399,7 +3404,7 @@
             }
           },
           "429": {
-            "description": "Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).",
+            "description": "The account already sends an import, the instance has no place for another one now, or too many requests came from this account or address; retry after the delay of retry-after (code rate_limited).",
             "content": {
               "application/json": {
                 "schema": {

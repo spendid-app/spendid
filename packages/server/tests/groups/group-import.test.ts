@@ -9,10 +9,11 @@ import {
 } from "@spendid/shared";
 import type { ServerLimits } from "@spendid/shared";
 import { migrateToLatest } from "../../src/db/migrator";
+import { errorBodySchema } from "../../src/models/error";
 import type { Balances } from "../../src/models/balances";
 import { groupExportSchema } from "../../src/models/group-export";
 import type { GroupExport } from "../../src/models/group-export";
-import { maxGroupImportBytes } from "../../src/models/group-import-size";
+import { maxGroupImportBytes, maxGroupImportValues } from "../../src/models/group-import-size";
 import { linkedGroupSchema } from "../support/group-api";
 import type { LinkedGroup } from "../support/group-api";
 import type { SnapshotPage } from "../../src/models/snapshot";
@@ -21,10 +22,12 @@ import { insertCategories } from "../../src/repositories/category-writes";
 import { countLiveExpenses } from "../../src/repositories/expense-reads";
 import type { AccountRateRule } from "../../src/middlewares/account-rate-limit";
 import { API_PREFIX } from "../../src/utils/openapi";
+import { mapInSequence } from "../../src/utils/sequence";
 import { MS_PER_MINUTE } from "../../src/utils/time";
 import {
   FOREIGN_ORIGIN,
   TEST_ACCOUNT_RATE_RULES,
+  WEB_ORIGIN,
   bearer,
   createAccountsApp,
   requestAs,
@@ -126,6 +129,10 @@ function exportWithExpenses(count: number, description: string | null = null): G
       shares: [{ participantId, shareMinor: 1 }],
     })),
   };
+}
+
+function listOfNulls(length: number): null[] {
+  return Array.from({ length }, () => null);
 }
 
 describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
@@ -344,13 +351,11 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
 
     expect(zoe).toBeDefined();
 
-    const answers = await Promise.all(
-      broken.map(async (changes) => {
-        const response = await postImport({ export: exportWith(changes), participantId: filled.zoeId });
+    const answers = await mapInSequence(broken, async (changes) => {
+      const response = await postImport({ export: exportWith(changes), participantId: filled.zoeId });
 
-        return [response.status, await errorCode(response)];
-      }),
-    );
+      return [response.status, await errorCode(response)];
+    });
 
     expect(answers).toEqual(broken.map(() => [400, "invalid_request"]));
   });
@@ -423,6 +428,81 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
 
     expect([tooManyParticipants.status, await errorCode(tooManyParticipants)]).toEqual([409, "limit_reached"]);
     expect([tooManyExpenses.status, await errorCode(tooManyExpenses)]).toEqual([409, "limit_reached"]);
+  });
+
+  test("imports an export at the limits of the instance", async () => {
+    const atLimits = createAccountsApp(
+      database,
+      { rateLimits: {} },
+      {
+        limits: {
+          ...DEFAULT_SERVER_LIMITS,
+          participantsPerGroup: exported.participants.length,
+          expensesPerGroup: exported.expenses.length,
+        },
+      },
+    );
+    const response = await requestAs(atLimits, "POST", IMPORT_PATH, importer.token, {
+      export: exported,
+      participantId: filled.zoeId,
+    });
+
+    expect(response.status).toBe(201);
+  });
+
+  test.each([
+    ["participants", { participants: listOfNulls(SMALL_LIMITS.participantsPerGroup + 1) }],
+    ["categories", { categories: listOfNulls(MAX_CATEGORIES_PER_GROUP + 1) }],
+    ["expenses", { expenses: listOfNulls(SMALL_LIMITS.expensesPerGroup + 1) }],
+    ["payers of an expense", { expenses: [{ payers: listOfNulls(SMALL_LIMITS.participantsPerGroup + 1) }] }],
+    ["shares of an expense", { expenses: [{ shares: listOfNulls(SMALL_LIMITS.participantsPerGroup + 1) }] }],
+  ])("checks the number of %s before their content, with 409 limit_reached", async (_list, lists) => {
+    const small = createAccountsApp(database, { rateLimits: {} }, { limits: SMALL_LIMITS });
+    const response = await requestAs(small, "POST", IMPORT_PATH, importer.token, { export: lists });
+
+    expect([response.status, await errorCode(response)]).toEqual([409, "limit_reached"]);
+  });
+
+  test("refuses a body with more values than the largest export of the instance with 409 limit_reached", async () => {
+    const small = createAccountsApp(database, { rateLimits: {} }, { limits: SMALL_LIMITS });
+    const response = await requestAs(small, "POST", IMPORT_PATH, importer.token, {
+      export: { unknown: listOfNulls(maxGroupImportValues(SMALL_LIMITS)) },
+    });
+
+    expect([response.status, await errorCode(response)]).toEqual([409, "limit_reached"]);
+  });
+
+  test("describes only the first invalid expense of an export", async () => {
+    const [valid] = exported.expenses;
+    const response = await postImport({
+      export: { ...exported, expenses: [valid, ...listOfNulls(1000)] },
+      participantId: filled.zoeId,
+    });
+    const { code, message } = errorBodySchema.parse(await response.json());
+
+    expect([response.status, code]).toEqual([400, "invalid_request"]);
+    expect(message).toContain("json.export.expenses.1: ");
+    expect(message).not.toContain("json.export.expenses.2");
+  });
+
+  test("imports for an account while the body of another one is pending, then imports that one", async () => {
+    const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
+    const writer = writable.getWriter();
+    const body = new TextEncoder().encode(JSON.stringify({ export: exported, participantId: filled.zoeId }));
+    const first = app.request(IMPORT_PATH, {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: WEB_ORIGIN, ...bearer(importer.token) },
+      body: readable,
+      duplex: "half",
+    });
+
+    // The write resolves once the server reads the body, which stays pending until the end of the stream.
+    await writer.write(body);
+    await expectRateLimited(await postImport({ export: exported, participantId: filled.zoeId }));
+    await importAs({ export: exported, participantId: filled.zoeId }, owner);
+    await writer.close();
+
+    expect((await first).status).toBe(201);
   });
 
   test("refuses an export with more categories than a group holds with 409 limit_reached", async () => {

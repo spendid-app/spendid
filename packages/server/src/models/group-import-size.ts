@@ -14,12 +14,13 @@ import {
   SPLIT_METHODS,
 } from "@spendid/shared";
 import type { ServerLimits } from "@spendid/shared";
+import { countJsonValues } from "../utils/json-values";
 import { GROUP_EXPORT_FORMAT, GROUP_EXPORT_VERSION } from "./group-export";
 import type { ExportedExpense, ExportedParticipant, GroupExport } from "./group-export";
 import type { GroupImport } from "./group-import";
 
-/** Limits of an instance on which the size of the exports of its groups depends. */
-export type ImportSizeLimits = Pick<ServerLimits, "participantsPerGroup" | "expensesPerGroup">;
+/** Limits of the instance that an imported group respects, on which the size of an import depends. */
+export type ImportLimits = Pick<ServerLimits, "participantsPerGroup" | "expensesPerGroup">;
 
 type ExportedCategory = GroupExport["categories"][number];
 
@@ -118,17 +119,20 @@ const WIDEST_EMPTY_IMPORT: GroupImport = {
   withoutParticipant: false,
 };
 
-const EMPTY_IMPORT_BYTES = jsonBytes(WIDEST_EMPTY_IMPORT);
+/** Measure of an element of a JSON list, with the comma that separates it from the next one. */
+type JsonMeasure = (value: unknown) => number;
 
-const PARTICIPANT_BYTES = jsonBytes(WIDEST_PARTICIPANT) + SEPARATOR_BYTES;
+/** Measures the largest import of a group within the limits of an instance, from its widest parts. */
+function measureLargestImport({ participantsPerGroup, expensesPerGroup }: ImportLimits, of: JsonMeasure): number {
+  const partsOfParticipant = of(WIDEST_PAYER) + Math.max(...WIDEST_SHARES.map(of));
 
-const CATEGORY_BYTES = jsonBytes(WIDEST_CATEGORY) + SEPARATOR_BYTES;
-
-const EXPENSE_WITHOUT_PARTS_BYTES = jsonBytes(WIDEST_EXPENSE_WITHOUT_PARTS) + SEPARATOR_BYTES;
-
-/** Bytes that each participant adds to an expense it pays and shares. */
-const PARTS_BYTES_PER_PARTICIPANT =
-  jsonBytes(WIDEST_PAYER) + SEPARATOR_BYTES + Math.max(...WIDEST_SHARES.map(jsonBytes)) + SEPARATOR_BYTES;
+  return (
+    of(WIDEST_EMPTY_IMPORT) +
+    participantsPerGroup * of(WIDEST_PARTICIPANT) +
+    MAX_CATEGORIES_PER_GROUP * of(WIDEST_CATEGORY) +
+    expensesPerGroup * (of(WIDEST_EXPENSE_WITHOUT_PARTS) + participantsPerGroup * partsOfParticipant)
+  );
+}
 
 /**
  * Largest body of an import of a group, in bytes, for the limits of an instance.
@@ -141,14 +145,18 @@ const PARTS_BYTES_PER_PARTICIPANT =
  * @param limits - Participants and expenses that a group of the instance holds at most.
  * @returns The bound, in bytes.
  */
-export function maxGroupImportBytes(limits: ImportSizeLimits): number {
-  const { participantsPerGroup, expensesPerGroup } = limits;
-  const expenseBytes = EXPENSE_WITHOUT_PARTS_BYTES + participantsPerGroup * PARTS_BYTES_PER_PARTICIPANT;
+export function maxGroupImportBytes(limits: ImportLimits): number {
+  return measureLargestImport(limits, (value) => jsonBytes(value) + SEPARATOR_BYTES);
+}
 
-  return (
-    EMPTY_IMPORT_BYTES +
-    participantsPerGroup * PARTICIPANT_BYTES +
-    MAX_CATEGORIES_PER_GROUP * CATEGORY_BYTES +
-    expensesPerGroup * expenseBytes
-  );
+/**
+ * Largest number of JSON values in the body of an import of a group, for the limits of an instance.
+ *
+ * It bounds the same body as {@link maxGroupImportBytes}, as {@link countJsonValues} counts its values.
+ *
+ * @param limits - Participants and expenses that a group of the instance holds at most.
+ * @returns The bound, in values.
+ */
+export function maxGroupImportValues(limits: ImportLimits): number {
+  return measureLargestImport(limits, (value) => countJsonValues(JSON.stringify(value)));
 }

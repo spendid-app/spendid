@@ -4,6 +4,71 @@ import * as z from 'zod';
 
 export const zCurrencyCode = z.string().regex(/^[A-Z]{3}$/);
 
+export const zExportedGroup = z.object({
+    title: z.string(),
+    description: z.string().nullable(),
+    icon: z.string().nullable(),
+    currencyCode: zCurrencyCode
+});
+
+export const zExportedParticipant = z.object({
+    id: z.uuid(),
+    name: z.string(),
+    archived: z.boolean()
+});
+
+export const zExportedCategory = z.object({
+    id: z.uuid(),
+    name: z.string(),
+    icon: z.string(),
+    position: z.int()
+});
+
+export const zPositiveMinorUnits = z.int();
+
+export const zPayer = z.object({
+    participantId: z.uuid(),
+    amountMinor: zPositiveMinorUnits
+});
+
+export const zMinorUnits = z.int();
+
+export const zExportedShare = z.object({
+    participantId: z.uuid(),
+    shareMinor: zMinorUnits,
+    weight: z.int().optional(),
+    basisPoints: z.int().optional(),
+    inputAmountMinor: zMinorUnits.optional()
+});
+
+export const zExportedExpense = z.object({
+    id: z.uuid(),
+    type: z.enum(['expense', 'reimbursement']).or(z.string()),
+    title: z.string(),
+    description: z.string().nullable(),
+    date: z.iso.date(),
+    amountMinor: zPositiveMinorUnits,
+    splitMethod: z.enum([
+        'even',
+        'shares',
+        'amounts',
+        'percentages'
+    ]).or(z.string()),
+    categoryId: z.uuid().nullable(),
+    payers: z.array(zPayer),
+    shares: z.array(zExportedShare)
+});
+
+export const zGroupExport = z.object({
+    format: z.enum(['spendid.group']).or(z.string()),
+    version: z.literal(1).or(z.number()),
+    exportedAt: z.iso.datetime(),
+    group: zExportedGroup,
+    participants: z.array(zExportedParticipant),
+    categories: z.array(zExportedCategory),
+    expenses: z.array(zExportedExpense)
+});
+
 export const zParticipantUpsertMutation = z.object({
     type: z.enum(['participant.upsert']),
     mutationId: z.uuid(),
@@ -36,15 +101,6 @@ export const zCategoryDeleteMutation = z.object({
     entityId: z.uuid(),
     baseRev: z.int().gte(1)
 });
-
-export const zPositiveMinorUnits = z.int();
-
-export const zPayer = z.object({
-    participantId: z.uuid(),
-    amountMinor: zPositiveMinorUnits
-});
-
-export const zMinorUnits = z.int();
 
 export const zExpenseDeleteMutation = z.object({
     type: z.enum(['expense.delete']),
@@ -104,62 +160,6 @@ export const zExportedProfile = z.object({
     email: z.string(),
     locale: z.string(),
     createdAt: z.iso.datetime()
-});
-
-export const zExportedGroup = z.object({
-    title: z.string(),
-    description: z.string().nullable(),
-    icon: z.string().nullable(),
-    currencyCode: zCurrencyCode
-});
-
-export const zExportedParticipant = z.object({
-    id: z.uuid(),
-    name: z.string(),
-    archived: z.boolean()
-});
-
-export const zExportedCategory = z.object({
-    id: z.uuid(),
-    name: z.string(),
-    icon: z.string(),
-    position: z.int()
-});
-
-export const zExportedShare = z.object({
-    participantId: z.uuid(),
-    shareMinor: zMinorUnits,
-    weight: z.int().optional(),
-    basisPoints: z.int().optional(),
-    inputAmountMinor: zMinorUnits.optional()
-});
-
-export const zExportedExpense = z.object({
-    id: z.uuid(),
-    type: z.enum(['expense', 'reimbursement']).or(z.string()),
-    title: z.string(),
-    description: z.string().nullable(),
-    date: z.iso.date(),
-    amountMinor: zPositiveMinorUnits,
-    splitMethod: z.enum([
-        'even',
-        'shares',
-        'amounts',
-        'percentages'
-    ]).or(z.string()),
-    categoryId: z.uuid().nullable(),
-    payers: z.array(zPayer),
-    shares: z.array(zExportedShare)
-});
-
-export const zGroupExport = z.object({
-    format: z.enum(['spendid.group']).or(z.string()),
-    version: z.literal(1).or(z.number()),
-    exportedAt: z.iso.datetime(),
-    group: zExportedGroup,
-    participants: z.array(zExportedParticipant),
-    categories: z.array(zExportedCategory),
-    expenses: z.array(zExportedExpense)
 });
 
 export const zExportedMembership = z.object({
@@ -789,7 +789,7 @@ export const zGroupExportInput = z.object({
     exportedAt: z.iso.datetime(),
     group: zExportedGroupInput,
     participants: z.array(zExportedParticipantInput).max(1000),
-    categories: z.array(zExportedCategoryInput),
+    categories: z.array(zExportedCategoryInput).max(1000),
     expenses: z.array(zExportedExpenseInput).max(1000000)
 });
 

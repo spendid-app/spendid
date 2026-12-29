@@ -14,8 +14,9 @@ import {
 } from "@spendid/shared";
 import { groupImportSchema } from "../../src/models/group-import";
 import type { GroupImport } from "../../src/models/group-import";
-import { maxGroupImportBytes } from "../../src/models/group-import-size";
-import type { ImportSizeLimits } from "../../src/models/group-import-size";
+import { maxGroupImportBytes, maxGroupImportValues } from "../../src/models/group-import-size";
+import type { ImportLimits } from "../../src/models/group-import-size";
+import { countJsonValues } from "../../src/utils/json-values";
 
 /** Share of the bound that the widest body must reach, so that the bound is not far above what an export takes. */
 const TIGHTNESS = 0.99;
@@ -28,7 +29,7 @@ function widest(length: number): string {
 }
 
 /** Import of the widest export within limits: every text, number and list at its largest. */
-function widestImport(limits: ImportSizeLimits): GroupImport {
+function widestImport(limits: ImportLimits): GroupImport {
   const participantIds = Array.from({ length: limits.participantsPerGroup }, () => ID);
 
   return {
@@ -85,7 +86,7 @@ describe("maxGroupImportBytes", () => {
   ])(
     "bounds the widest import of %p participants and %p expenses, closely",
     (participantsPerGroup, expensesPerGroup) => {
-      const limits: ImportSizeLimits = { participantsPerGroup, expensesPerGroup };
+      const limits: ImportLimits = { participantsPerGroup, expensesPerGroup };
       const body = widestImport(limits);
       const bytes = Buffer.byteLength(JSON.stringify(body));
       const bound = maxGroupImportBytes(limits);
@@ -93,6 +94,23 @@ describe("maxGroupImportBytes", () => {
       expect(groupImportSchema.safeParse(body).success).toBe(true);
       expect(bytes).toBeLessThanOrEqual(bound);
       expect(bytes / bound).toBeGreaterThan(TIGHTNESS);
+    },
+  );
+});
+
+describe("maxGroupImportValues", () => {
+  test.each([
+    [1, 1],
+    [12, 40],
+  ])(
+    "bounds the values of the widest import of %p participants and %p expenses, closely",
+    (participantsPerGroup, expensesPerGroup) => {
+      const limits: ImportLimits = { participantsPerGroup, expensesPerGroup };
+      const values = countJsonValues(JSON.stringify(widestImport(limits)));
+      const bound = maxGroupImportValues(limits);
+
+      expect(values).toBeLessThanOrEqual(bound);
+      expect(values / bound).toBeGreaterThan(TIGHTNESS);
     },
   );
 });

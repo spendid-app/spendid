@@ -1,5 +1,5 @@
 import { z } from "@hono/zod-openapi";
-import { EXPENSE_TYPES, SERVER_LIMIT_MAXIMUMS, SPLIT_METHODS } from "@spendid/shared";
+import { EXPENSE_TYPES, MAX_CATEGORIES_PER_GROUP, SERVER_LIMIT_MAXIMUMS, SPLIT_METHODS } from "@spendid/shared";
 import { categoryNameSchema, positionSchema } from "./categories";
 import { expenseTitleSchema, minorUnitsSchema, payerSchema, positiveMinorUnitsSchema } from "./expenses";
 import {
@@ -68,7 +68,7 @@ const exportedShareSchema = z
   .openapi("ExportedShare");
 
 /** Live expense or reimbursement of an exported group, with its payers and its shares. */
-const exportedExpenseSchema = z
+export const exportedExpenseSchema = z
   .strictObject({
     /** Identifier in the export; an import gives the expense a new one. */
     id: clientIdSchema,
@@ -101,7 +101,7 @@ export const groupExportSchema = z
     exportedAt: z.iso.datetime(),
     group: exportedGroupSchema,
     participants: z.array(exportedParticipantSchema).max(SERVER_LIMIT_MAXIMUMS.participantsPerGroup),
-    categories: z.array(exportedCategorySchema),
+    categories: z.array(exportedCategorySchema).max(MAX_CATEGORIES_PER_GROUP),
     /** Live expenses and reimbursements, in the order of their dates, then of their identifiers. */
     expenses: z.array(exportedExpenseSchema).max(SERVER_LIMIT_MAXIMUMS.expensesPerGroup),
   })

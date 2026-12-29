@@ -27,7 +27,8 @@ import { handleError, handleNotFound } from "./middlewares/errors";
 import { DEFAULT_ACCOUNT_RATE_RULES, limitAccountRequests } from "./middlewares/account-rate-limit";
 import type { AccountRateRules } from "./middlewares/account-rate-limit";
 import { INVITATION_PATH, requireInvitation } from "./middlewares/invitation";
-import { requireMembership, requireOwner } from "./middlewares/membership";
+import { GROUP_IMPORT_PATH, requireMembership, requireOwner } from "./middlewares/membership";
+import { ImportAdmission } from "./middlewares/import-admission";
 import { readRouteAccess } from "./middlewares/route-access";
 import type { RouteAccessReader } from "./middlewares/route-access";
 import { rejectNulCharacters } from "./middlewares/nul-characters";
@@ -218,9 +219,11 @@ function mountAccountRoutes(
   const paymentMethodDependencies = { ...groupDependencies, keys: paymentMethodKeysOf(config) };
 
   const accountLimiter = new RateLimiter(now);
+  const importAdmission = new ImportAdmission();
 
   api.use("*", requireAccount(accounts.auth, accessOf));
   api.use("*", requireMembership(db, policyOf));
+  api.on("POST", GROUP_IMPORT_PATH, importAdmission.refuseWithoutPlace());
   api.use(
     "*",
     limitAccountRequests((c) => policyOf(c)?.rate, {
@@ -230,6 +233,7 @@ function mountAccountRoutes(
     }),
   );
   api.use(INVITATION_PATH, requireInvitation(db));
+  api.on("POST", GROUP_IMPORT_PATH, importAdmission.receiveThenProcess());
   api.use("*", limitRaisedBodies);
   api.use("*", requireOwner(accessOf));
   api.route("/", createUsersRouter({ db, writeAccount: accounts.writeAccount, now, userStreams }));

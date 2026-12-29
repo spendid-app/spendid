@@ -1,6 +1,6 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { BYTES_PER_MIB } from "@spendid/shared";
-import type { Context, MiddlewareHandler } from "hono";
+import type { Context, MiddlewareHandler, Next } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { createMiddleware } from "hono/factory";
 
@@ -16,9 +16,9 @@ export const DEFAULT_BODY_LIMIT_BYTES = BYTES_PER_MIB;
 export type BodyLimitResolver = (c: Context) => number | undefined;
 
 /** Hono environment of a request whose route sets its own body limit, in `c.var.bodyLimit`. */
-type BodyLimitEnv = {
+export type BodyLimitEnv = {
   Variables: {
-    bodyLimit?: number;
+    bodyLimit?: number | undefined;
   };
 };
 
@@ -81,6 +81,23 @@ export function useBodyLimits(app: OpenAPIHono, limitOf: BodyLimitResolver): voi
 }
 
 /**
+ * Counts a body sent in chunks to a route whose limit is above the default.
+ *
+ * @param maxBytes - Limit of the route, which {@link useBodyLimits} set on the request.
+ * @param next - Run once the body is counted, or at once when the first check already bounded it.
+ * @throws {HTTPException} 413 for a body beyond the limit.
+ */
+export async function countRaisedBody(c: Context, maxBytes: number | undefined, next: Next): Promise<Response | void> {
+  if (maxBytes === undefined || maxBytes <= DEFAULT_BODY_LIMIT_BYTES) {
+    await next();
+
+    return;
+  }
+
+  return await bodyLimiterOf(maxBytes)(c, next);
+}
+
+/**
  * Counts a body sent in chunks to a route whose limit is above the default, once its sender passed the checks.
  *
  * It runs behind {@link useBodyLimits}, which only checked the declared length of such a body, and behind the session
@@ -88,14 +105,6 @@ export function useBodyLimits(app: OpenAPIHono, limitOf: BodyLimitResolver): voi
  */
 export const limitRaisedBodies = createMiddleware<BodyLimitEnv>(
   async function limitRaisedBody(c, next): Promise<Response | void> {
-    const maxBytes = c.var.bodyLimit;
-
-    if (maxBytes === undefined || maxBytes <= DEFAULT_BODY_LIMIT_BYTES) {
-      await next();
-
-      return;
-    }
-
-    return await bodyLimiterOf(maxBytes)(c, next);
+    return await countRaisedBody(c, c.var.bodyLimit, next);
   },
 );

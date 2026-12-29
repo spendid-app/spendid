@@ -4,6 +4,75 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}` | `${string}://${string}` | `${string}://${string}` | `${string}://${string}` | `${string}://${string}` | `${string}://${string}` | `${string}://${string}` | `${string}://${string}` | `${string}://${string}` | `${string}://${string}` | `${string}://${string}` | (string & {});
 };
 
+export type GroupImport = {
+    export: GroupExportInput;
+    participantId?: string;
+    newParticipantName?: string;
+    withoutParticipant?: boolean;
+};
+
+export type GroupExport = {
+    format: 'spendid.group' | (string & {});
+    version: 1 | (number & {});
+    exportedAt: string;
+    group: ExportedGroup;
+    participants: Array<ExportedParticipant>;
+    categories: Array<ExportedCategory>;
+    expenses: Array<ExportedExpense>;
+};
+
+export type ExportedGroup = {
+    title: string;
+    description: string | null;
+    icon: string | null;
+    currencyCode: CurrencyCode;
+};
+
+export type CurrencyCode = string;
+
+export type ExportedParticipant = {
+    id: string;
+    name: string;
+    archived: boolean;
+};
+
+export type ExportedCategory = {
+    id: string;
+    name: string;
+    icon: string;
+    position: number;
+};
+
+export type ExportedExpense = {
+    id: string;
+    type: 'expense' | 'reimbursement' | (string & {});
+    title: string;
+    description: string | null;
+    date: string;
+    amountMinor: PositiveMinorUnits;
+    splitMethod: 'even' | 'shares' | 'amounts' | 'percentages' | (string & {});
+    categoryId: string | null;
+    payers: Array<Payer>;
+    shares: Array<ExportedShare>;
+};
+
+export type PositiveMinorUnits = number;
+
+export type Payer = {
+    participantId: string;
+    amountMinor: PositiveMinorUnits;
+};
+
+export type ExportedShare = {
+    participantId: string;
+    shareMinor: MinorUnits;
+    weight?: number;
+    basisPoints?: number;
+    inputAmountMinor?: MinorUnits;
+};
+
+export type MinorUnits = number;
+
 export type Mutation = ({
     type: 'group.update';
 } & GroupUpdateMutation) | ({
@@ -29,8 +98,6 @@ export type GroupUpdateMutation = {
     icon?: string | null;
     currencyCode?: CurrencyCodeInput;
 };
-
-export type CurrencyCode = string;
 
 export type ParticipantUpsertMutation = {
     type: 'participant.upsert';
@@ -87,21 +154,12 @@ export type ExpenseInput = {
     shares: Array<ShareInput>;
 };
 
-export type PositiveMinorUnits = number;
-
-export type Payer = {
-    participantId: string;
-    amountMinor: PositiveMinorUnits;
-};
-
 export type ShareInput = {
     participantId: string;
     weight?: number;
     basisPoints?: number;
     amountMinor?: MinorUnitsInput;
 };
-
-export type MinorUnits = number;
 
 export type ExpenseDeleteMutation = {
     type: 'expense.delete';
@@ -154,57 +212,6 @@ export type ExportedMembership = {
     participantId: string | null;
     joinedAt: string;
     export: GroupExport;
-};
-
-export type GroupExport = {
-    format: 'spendid.group' | (string & {});
-    version: 1 | (number & {});
-    exportedAt: string;
-    group: ExportedGroup;
-    participants: Array<ExportedParticipant>;
-    categories: Array<ExportedCategory>;
-    expenses: Array<ExportedExpense>;
-};
-
-export type ExportedGroup = {
-    title: string;
-    description: string | null;
-    icon: string | null;
-    currencyCode: CurrencyCode;
-};
-
-export type ExportedParticipant = {
-    id: string;
-    name: string;
-    archived: boolean;
-};
-
-export type ExportedCategory = {
-    id: string;
-    name: string;
-    icon: string;
-    position: number;
-};
-
-export type ExportedExpense = {
-    id: string;
-    type: 'expense' | 'reimbursement' | (string & {});
-    title: string;
-    description: string | null;
-    date: string;
-    amountMinor: PositiveMinorUnits;
-    splitMethod: 'even' | 'shares' | 'amounts' | 'percentages' | (string & {});
-    categoryId: string | null;
-    payers: Array<Payer>;
-    shares: Array<ExportedShare>;
-};
-
-export type ExportedShare = {
-    participantId: string;
-    shareMinor: MinorUnits;
-    weight?: number;
-    basisPoints?: number;
-    inputAmountMinor?: MinorUnits;
 };
 
 export type GroupPage = {
@@ -289,13 +296,6 @@ export type GroupCreate = {
 export type GroupCreateParticipant = {
     id: string;
     name: string;
-};
-
-export type GroupImport = {
-    export: GroupExportInput;
-    participantId?: string;
-    newParticipantName?: string;
-    withoutParticipant?: boolean;
 };
 
 export type InvitationToken = {
@@ -1069,7 +1069,7 @@ export type ImportGroupData = {
 
 export type ImportGroupErrors = {
     /**
-     * The export has an unknown format or version or breaks a rule of the groups, or the participant to link is not an active participant of it (code invalid_request).
+     * The export has an unknown format or version or breaks a rule of the groups, or the participant to link is not an active participant of it, or the body took too long to arrive (code invalid_request).
      */
     400: ErrorBody;
     /**
@@ -1081,7 +1081,7 @@ export type ImportGroupErrors = {
      */
     403: ErrorBody;
     /**
-     * An active participant of the export has the name of the participant to create (code name_taken), or the export holds more participants or expenses than a group of the instance may have, or more than 1000 categories (code limit_reached).
+     * An active participant of the export has the name of the participant to create (code name_taken), or the export holds more participants, expenses, or payers or shares of an expense than a group of the instance may have, or more than 1000 categories (code limit_reached).
      */
     409: ErrorBody;
     /**
@@ -1093,7 +1093,7 @@ export type ImportGroupErrors = {
      */
     413: ErrorBody;
     /**
-     * Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).
+     * The account already sends an import, the instance has no place for another one now, or too many requests came from this account or address; retry after the delay of retry-after (code rate_limited).
      */
     429: ErrorBody;
 };
