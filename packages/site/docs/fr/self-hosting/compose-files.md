@@ -2,6 +2,8 @@
 
 Les fichiers d’une instance, tels qu’ils sont dans le dossier `docker/` du dépôt à la version 0.1.0. Prenez l’un des deux ensembles, jamais les deux sur la même machine : ils appartiennent au même projet, `spendid`, et partagent le volume `spendid-data`.
 
+Dans les deux, le serveur tourne avec un utilisateur sans privilège (`65532`), sans aucune capacité Linux : un dossier de la machine monté sur `/data` doit appartenir à cet utilisateur, et même `--user 0` ne donne pas les droits de root dans son conteneur.
+
 ## Avec SQLite
 
 Un seul conteneur, la base de données et les médias sur le volume `spendid-data`. Le fichier [compose.minimal.yaml](https://github.com/spendid-app/spendid/blob/v0.1.0/docker/compose.minimal.yaml) :

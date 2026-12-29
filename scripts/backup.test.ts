@@ -91,6 +91,12 @@ describe("the Compose files", () => {
     },
   );
 
+  test.each(["compose.minimal.yaml", "compose.yaml"])("of %s leave no privilege to the server", async (name) => {
+    expect(Bun.YAML.parse(await Bun.file(join(DOCKER_DIR, name)).text())).toMatchObject({
+      services: { spendid: { cap_drop: ["ALL"], security_opt: ["no-new-privileges:true"] } },
+    });
+  });
+
   test("name the same PostgreSQL image for the database and for its backup", async () => {
     const [database, backup] = await Promise.all(["compose.yaml", "backup.postgresql.yaml"].map(postgresImage));
 

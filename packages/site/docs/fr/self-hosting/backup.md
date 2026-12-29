@@ -140,7 +140,7 @@ docker compose stop spendid
 Mettez les données actuelles de côté. Les fichiers `-wal` et `-shm` partent avec la base : laissés en place, ils seraient appliqués à la base restaurée.
 
 ```sh
-docker compose run --rm --no-deps -T --user 0 --entrypoint sh spendid -c '
+docker compose run --rm --no-deps -T --entrypoint sh spendid -c '
   old="/data/before-restore-$(date +%s)"
   mkdir "$old"
   for item in /data/spendid.db /data/spendid.db-wal /data/spendid.db-shm /data/media; do
@@ -151,10 +151,10 @@ docker compose run --rm --no-deps -T --user 0 --entrypoint sh spendid -c '
 Remettez la base et les médias de la sauvegarde, au nom de l’utilisateur du serveur, puis démarrez-le :
 
 ```sh
-docker compose run --rm --no-deps -T --user 0 --entrypoint sh spendid \
-  -c 'cat > /data/spendid.db && chown 65532:65532 /data/spendid.db' < "$backup/spendid.db"
-docker compose run --rm --no-deps -T --user 0 --entrypoint sh spendid \
-  -c 'tar -C /data -xf - && chown -R 65532:65532 /data/media' < "$backup/media.tar"
+docker compose run --rm --no-deps -T --entrypoint sh spendid \
+  -c 'cat > /data/spendid.db' < "$backup/spendid.db"
+docker compose run --rm --no-deps -T --entrypoint sh spendid \
+  -c 'tar -C /data -xf -' < "$backup/media.tar"
 docker compose up --detach --wait
 ```
 
@@ -163,7 +163,7 @@ Une fois l’instance [vérifiée](#tester-vos-restaurations), supprimez les don
 <!-- not-run-in-ci -->
 
 ```sh
-docker compose exec --user 0 spendid sh -c 'rm -r /data/before-restore-*'
+docker compose exec spendid sh -c 'rm -r /data/before-restore-*'
 ```
 
 ### Restaurer PostgreSQL
@@ -188,9 +188,9 @@ docker compose exec -T postgres \
 Mettez les médias actuels de côté, remettez ceux de la sauvegarde, puis démarrez le serveur :
 
 ```sh
-docker compose run --rm --no-deps -T --user 0 --entrypoint sh spendid -c '
+docker compose run --rm --no-deps -T --entrypoint sh spendid -c '
   if [ -e /data/media ]; then mv /data/media "/data/media-before-restore-$(date +%s)"; fi
-  tar -C /data -xf - && chown -R 65532:65532 /data/media' < "$backup/media.tar"
+  tar -C /data -xf -' < "$backup/media.tar"
 docker compose up --detach --wait
 ```
 
@@ -201,7 +201,7 @@ Une fois l’instance [vérifiée](#tester-vos-restaurations), supprimez ce qui 
 ```sh
 docker compose exec postgres psql --username=spendid --dbname=postgres --list
 docker compose exec postgres dropdb --username=spendid spendid_before_restore_1767225600
-docker compose exec --user 0 spendid sh -c 'rm -r /data/media-before-restore-*'
+docker compose exec spendid sh -c 'rm -r /data/media-before-restore-*'
 ```
 
 ## Tester vos restaurations
