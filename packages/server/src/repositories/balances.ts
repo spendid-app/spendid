@@ -12,23 +12,68 @@ export type MemberBalance = {
 type MovementTable = "expense_payers" | "expense_shares";
 
 /**
- * Selects the amount of each payer, or of each share, of the live expenses of a group, with the participant it names.
+ * Sums the movements of each participant over all the expenses of a group, deleted ones included, with their number.
  *
- * Shares are selected negated, so that the sum of the two kinds is the balance of a participant.
+ * It names no expense, so that both databases answer it from the index by participant alone, which holds the amounts.
  */
-function groupMovements(executor: Executor, table: MovementTable, groupId: string) {
-  const query = executor
+function allMovements(executor: Executor, table: MovementTable, groupId: string) {
+  return executor
     .selectFrom(table)
-    .innerJoin("expenses", (join) =>
-      join.onRef("expenses.id", "=", `${table}.expense_id`).onRef("expenses.group_id", "=", `${table}.group_id`),
-    )
-    .where("expenses.group_id", "=", groupId)
-    .where("expenses.deleted_at", "is", null);
+    .select((eb) => {
+      const total = eb.fn.sum<number>("amount");
 
-  return query.select((eb) => [
-    `${table}.participant_id as participant_id`,
-    (table === "expense_shares" ? eb.neg(`${table}.amount`) : eb.ref(`${table}.amount`)).as("amount"),
-  ]);
+      return [
+        "participant_id",
+        (table === "expense_shares" ? eb.neg(total) : total).as("amount"),
+        eb.fn.countAll<number>().as("movements"),
+      ];
+    })
+    .where("group_id", "=", groupId)
+    .groupBy("participant_id");
+}
+
+/**
+ * Selects each payer, or each share, of the deleted expenses of a group, to take back out of {@link allMovements}.
+ *
+ * It is not grouped by participant: SQLite would then read every payer or share of the group in the order of the
+ * index by participant, rather than find those of the deleted expenses by their key.
+ */
+function deletedMovements(executor: Executor, table: MovementTable, groupId: string) {
+  const deletedExpenses = executor
+    .selectFrom("expenses")
+    .select("id")
+    .where("group_id", "=", groupId)
+    .where("deleted_at", "is not", null);
+
+  return executor
+    .selectFrom(table)
+    .select((eb) => [
+      "participant_id",
+      (table === "expense_shares" ? eb.ref("amount") : eb.neg("amount")).as("amount"),
+      eb.neg(eb.lit(1)).as("movements"),
+    ])
+    .where("group_id", "=", groupId)
+    .where("expense_id", "in", deletedExpenses);
+}
+
+/**
+ * Builds the query of {@link readParticipantBalances}.
+ *
+ * Joining each payer and share to its expense, to leave out the deleted ones, takes SQLite seconds on a large group.
+ * The query sums every expense from the indexes instead, then takes the deleted ones, usually few, back out. The
+ * number of movements left tells a participant whose balance is zero from one who is only in deleted expenses.
+ */
+export function participantBalancesQuery(executor: Executor, groupId: string) {
+  const movements = allMovements(executor, "expense_payers", groupId)
+    .unionAll(allMovements(executor, "expense_shares", groupId))
+    .unionAll(deletedMovements(executor, "expense_payers", groupId))
+    .unionAll(deletedMovements(executor, "expense_shares", groupId));
+
+  return executor
+    .selectFrom(movements.as("movements"))
+    .select((eb) => ["participant_id", aggregateAsText(eb.fn.sum("amount")).as("balance")])
+    .groupBy("participant_id")
+    .having((eb) => eb.fn.sum("movements.movements"), ">", 0);
 }
 
 /**
@@ -41,13 +86,7 @@ function groupMovements(executor: Executor, table: MovementTable, groupId: strin
  * @returns One balance per participant who pays or owes in a live expense, zeros included, in no order.
  */
 export async function readParticipantBalances(executor: Executor, groupId: string): Promise<ParticipantBalance[]> {
-  const paid = groupMovements(executor, "expense_payers", groupId);
-  const owed = groupMovements(executor, "expense_shares", groupId);
-  const rows = await executor
-    .selectFrom(paid.unionAll(owed).as("movements"))
-    .select((eb) => ["participant_id", aggregateAsText(eb.fn.sum("amount")).as("balance")])
-    .groupBy("participant_id")
-    .execute();
+  const rows = await participantBalancesQuery(executor, groupId).execute();
 
   return rows.map((row) => ({ participantId: row.participant_id, amount: parseAggregate(row.balance) }));
 }
