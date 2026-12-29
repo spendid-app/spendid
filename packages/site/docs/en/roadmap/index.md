@@ -21,20 +21,20 @@ Run a group from the first expense to the last reimbursement, in a browser.
 
 </div>
 
-<div class="roadmap-step next">
+<div class="roadmap-step available">
 
-## A safer first version <Badge text="Next" />
+## A safer first version <Badge text="Available in beta" />
 
-Publish version 0.1.0 with the first fixes of a security review.
+Version 0.1.0, with the first fixes of a security review.
 
 - Fixes for what can go wrong in everyday use
 - Fixes that are quick to make
 
 </div>
 
-<div class="roadmap-step later">
+<div class="roadmap-step next">
 
-## Stronger security <Badge type="info" text="Later" />
+## Stronger security <Badge text="Next" />
 
 Finish the work of the security review in version 0.1.1.
 

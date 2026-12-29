@@ -21,20 +21,20 @@ Gérez un groupe de la première dépense au dernier remboursement, dans un navi
 
 </div>
 
-<div class="roadmap-step next">
+<div class="roadmap-step available">
 
-## Une première version plus sûre <Badge text="Ensuite" />
+## Une première version plus sûre <Badge text="Disponible en bêta" />
 
-Publier la version 0.1.0 avec les premières corrections d’une revue de sécurité.
+La version 0.1.0, avec les premières corrections d’une revue de sécurité.
 
 - Corrections de ce qui peut mal se passer dans l’usage quotidien
 - Corrections rapides à faire
 
 </div>
 
-<div class="roadmap-step later">
+<div class="roadmap-step next">
 
-## Une sécurité renforcée <Badge type="info" text="Plus tard" />
+## Une sécurité renforcée <Badge text="Ensuite" />
 
 Terminer le travail de la revue de sécurité dans la version 0.1.1.
 
