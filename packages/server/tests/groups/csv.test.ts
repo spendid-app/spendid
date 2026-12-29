@@ -13,6 +13,12 @@ const CELL_ALPHABET: readonly string[] = ["=", "+", "-", "@", "\t", "\r", "\n", 
 /** Longest random cell, in characters. */
 const MAX_CELL_LENGTH = 8;
 
+/** Spaces of the long run: enough for a cost that grows with its square to take seconds. */
+const LONG_RUN_LENGTH = 50_000;
+
+/** Longest time that a cell with the long run may take, far above a linear cost on a loaded machine. */
+const LONG_RUN_DEADLINE_MS = 1000;
+
 /**
  * Start of a piece that a spreadsheet would read as a formula.
  *
@@ -52,9 +58,9 @@ function randomRows(draw: () => number): string[][] {
   );
 }
 
-/** Splits a document as a spreadsheet whose list separator is a semicolon may: on semicolons and line breaks. */
-function piecesOf(document: string): string[] {
-  return document.replace(/^﻿/, "").split(/[;\r\n]/);
+/** Splits a document as a spreadsheet may, on the separators it reads whatever the quotes. */
+function piecesOf(document: string, separators: RegExp): string[] {
+  return document.replace(/^﻿/, "").split(separators);
 }
 
 describe("CSV cells", () => {
@@ -62,8 +68,8 @@ describe("CSV cells", () => {
     expect(csvCell(value)).toBe(`'${value}`);
   });
 
-  test("prefixes a cell that starts with a tab or a carriage return, and quotes the one with a line break", () => {
-    expect(csvCell("\t=1+2")).toBe("'\t=1+2");
+  test("prefixes a cell that starts with a tab or a carriage return, and quotes it", () => {
+    expect(csvCell("\t=1+2")).toBe(`"'\t'=1+2"`);
     expect(csvCell("\r=1+2")).toBe(`"'\r'=1+2"`);
   });
 
@@ -73,9 +79,12 @@ describe("CSV cells", () => {
     ['x;"=1+1', `"x;'""=1+1"`],
     ["x;;=1", "x;;'=1"],
     ["x; =1", "x; '=1"],
-    ["x;\t=1", "x;'\t=1"],
+    ["x;\t=1", `"x;'\t'=1"`],
+    ["x\t=1+1", `"x\t'=1+1"`],
+    ["x\t =1", `"x\t '=1"`],
+    ['x\t"=1', `"x\t'""=1"`],
     ["x\r\n@A1", `"x\r\n'@A1"`],
-  ])("prefixes a formula that follows a semicolon or a line break inside %p", (value, cell) => {
+  ])("prefixes a formula that follows a semicolon, a tab or a line break inside %p", (value, cell) => {
     expect(csvCell(value)).toBe(cell);
   });
 
@@ -99,6 +108,15 @@ describe("CSV cells", () => {
     expect(csvCell('=HYPERLINK("http://x")')).toBe(`"'=HYPERLINK(""http://x"")"`);
   });
 
+  test.each(["x", ";"])("writes a long run of spaces after %p in a time that stays linear", (start) => {
+    const value = `${start}${" ".repeat(LONG_RUN_LENGTH)}x`;
+    const started = performance.now();
+    const cell = csvCell(value);
+
+    expect(performance.now() - started).toBeLessThan(LONG_RUN_DEADLINE_MS);
+    expect(cell).toContain(value);
+  });
+
   test("writes a UTF-8 file with a byte order mark and a CRLF after every row", () => {
     expect(
       csvDocument([
@@ -108,10 +126,13 @@ describe("CSV cells", () => {
     ).toBe("﻿Title,Amount\r\nCafé,'-1\r\n");
   });
 
-  test("leaves no piece that starts like a formula when a document is split on semicolons and line breaks", () => {
+  test.each([
+    ["semicolons and line breaks", /[;\r\n]/],
+    ["semicolons, tabs and line breaks", /[;\t\r\n]/],
+  ])("leaves no piece that starts like a formula when a document is split on %s", (_, separators) => {
     const draw = seededRandom(SEED);
     const offending = Array.from({ length: DOCUMENTS }, () => randomRows(draw))
-      .flatMap((rows) => piecesOf(csvDocument(rows)))
+      .flatMap((rows) => piecesOf(csvDocument(rows), separators))
       .filter((piece) => FORMULA_PIECE.test(piece));
 
     expect(offending).toEqual([]);
