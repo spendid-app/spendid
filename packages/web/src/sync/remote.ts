@@ -4,10 +4,12 @@ import {
   readSnapshot,
   type ChangesPage,
   type MutationResult,
+  type ReadSnapshotData,
   type SnapshotPage,
 } from "@spendid/client";
 import { accountHeaders } from "../api/account";
 import { ApiError } from "../api/errors";
+import { sendWithinRateLimit } from "../api/rateLimit";
 import { toSentMutation, type QueuedMutation } from "./mutations";
 
 /** The group that a request is about, and the account that it is meant for. */
@@ -50,12 +52,16 @@ export async function readChangesFrom(
 
   do {
     const { seq, entryId } = position;
-    const { data: page } = await readChanges({
-      path: { groupId: target.groupId },
-      headers: accountHeaders(target.accountId),
-      query: { since: seq, ...(seq === 0 || entryId === null ? {} : { sinceEntryId: entryId }) },
-      throwOnError: true,
-    });
+    const query = { since: seq, ...(seq === 0 || entryId === null ? {} : { sinceEntryId: entryId }) };
+    const { data: page } = await sendWithinRateLimit(
+      async () =>
+        await readChanges({
+          path: { groupId: target.groupId },
+          headers: accountHeaders(target.accountId),
+          query,
+          throwOnError: true,
+        }),
+    );
     pages.push(page);
     position = { seq: page.nextSeq, entryId: page.nextEntryId };
     hasNext = page.hasMore && !page.resetRequired;
@@ -75,12 +81,16 @@ export async function readSnapshotPages(target: GroupTarget): Promise<SnapshotPa
   let cursor: string | null = null;
 
   do {
-    const { data: page }: { data: SnapshotPage } = await readSnapshot({
-      path: { groupId: target.groupId },
-      headers: accountHeaders(target.accountId),
-      query: cursor === null ? {} : { cursor },
-      throwOnError: true,
-    });
+    const query: ReadSnapshotData["query"] = cursor === null ? {} : { cursor };
+    const { data: page }: { data: SnapshotPage } = await sendWithinRateLimit(
+      async () =>
+        await readSnapshot({
+          path: { groupId: target.groupId },
+          headers: accountHeaders(target.accountId),
+          query,
+          throwOnError: true,
+        }),
+    );
     pages.push(page);
     cursor = page.nextCursor;
   } while (cursor !== null);
@@ -98,14 +108,17 @@ export async function readSnapshotPages(target: GroupTarget): Promise<SnapshotPa
  * @returns One result per mutation, in the order of the batch.
  */
 export async function sendBatch(target: GroupTarget, batch: readonly QueuedMutation[]): Promise<MutationResult[]> {
-  const { data } = await applyMutations({
-    path: { groupId: target.groupId },
-    headers: accountHeaders(target.accountId),
-    body: { mutations: batch.map((mutation) => toSentMutation(mutation)) },
-    /* The generated check would refuse the whole batch for one mutation, which the server rejects alone. */
-    requestValidator: undefined,
-    throwOnError: true,
-  });
+  const { data } = await sendWithinRateLimit(
+    async () =>
+      await applyMutations({
+        path: { groupId: target.groupId },
+        headers: accountHeaders(target.accountId),
+        body: { mutations: batch.map((mutation) => toSentMutation(mutation)) },
+        /* The generated check would refuse the whole batch for one mutation, which the server rejects alone. */
+        requestValidator: undefined,
+        throwOnError: true,
+      }),
+  );
 
   return data.results;
 }

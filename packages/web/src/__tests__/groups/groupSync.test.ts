@@ -14,7 +14,7 @@ import { Outbox } from "../../sync/outbox";
 import { readGroupView, type LocalGroupView } from "../../sync/projection";
 import type { SyncOutcome } from "../../sync/synchronize";
 import { writeChange } from "../../sync/write";
-import { API_URL, errorResponse, useMockedApi } from "../support/api";
+import { API_URL, errorResponse, rateLimitedResponse, useMockedApi } from "../support/api";
 import {
   databaseOfOtherTab,
   emptyLocalDatabase,
@@ -189,6 +189,25 @@ describe("loading a group", () => {
     expect(view?.participants.map(({ name }) => name)).toEqual(["Ann", "Ben"]);
     expect(view?.expenses.map(({ id }) => id)).toEqual([THEIRS.id]);
     expect(catchUps).toEqual([{ since: 3, sinceEntryId: entryIdOf(3) }]);
+  });
+
+  test("reads on from the page that the server refused for coming after too many others", async () => {
+    const database = emptyLocalDatabase();
+    const pages: (string | null)[] = [];
+    serveGroup();
+    serveTwoPages(() => HttpResponse.json(snapshotPage(GROUP, 3, { expenses: [THEIRS] })));
+    server.use(
+      http.get(`${GROUP_URL}/snapshot`, ({ request }) => {
+        pages.push(new URL(request.url).searchParams.get("cursor"));
+
+        return pages.length === 2 ? rateLimitedResponse(0) : undefined;
+      }),
+    );
+
+    await synchronize(database);
+
+    expect(pages).toEqual([null, NEXT_PAGE, NEXT_PAGE]);
+    expect((await viewOf(database))?.expenses).toHaveLength(1);
   });
 
   test("shows nothing of a snapshot whose last page could not be read", async () => {
@@ -427,6 +446,28 @@ describe("sending the outbox", () => {
 
     expect(batches.map((batch) => batch.length)).toEqual([MAX_MUTATIONS_PER_BATCH, 1]);
     expect(batches.flat()).toMatchObject(creations);
+  });
+
+  test("sends the batch that the server refused for coming after too many others again, not those before it", async () => {
+    const database = await loadedDatabase();
+    await writeChange(database, GROUP.id, rename(ANN, "Anna"));
+    await writeChange(database, GROUP.id, rename(ANN, "Annie"));
+    const batches = serveMutations((batch, index) =>
+      batch.map((mutation) => applied(mutation.mutationId, 2 + index, 4 + index)),
+    );
+    let sent = 0;
+    server.use(
+      http.post(`${GROUP_URL}/mutations`, () => {
+        sent += 1;
+
+        return sent === 2 ? rateLimitedResponse(0) : undefined;
+      }),
+    );
+
+    await synchronize(database);
+
+    expect(sent).toBe(3);
+    expect(batches).toMatchObject([[{ name: "Anna" }], [{ name: "Annie" }]]);
   });
 
   test("ends a batch before its size in bytes goes over what the server accepts", () => {

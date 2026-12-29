@@ -54,6 +54,14 @@ export function errorResponse(status: number, code: string): HttpResponse<{ code
   return HttpResponse.json({ code, message: "An error the client never shows." }, { status });
 }
 
+/** Answers that a request came after too many others, as the server does. */
+export function rateLimitedResponse(retryAfterSeconds: number): HttpResponse<{ code: string; message: string }> {
+  const response = errorResponse(429, "rate_limited");
+  response.headers.set("retry-after", String(retryAfterSeconds));
+
+  return response;
+}
+
 /** Starts the mocked API around the tests of the calling file; each test adds its own handlers. */
 export function useMockedApi(): SetupServer {
   const server = setupServer(serverInfoHandler());

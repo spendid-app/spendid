@@ -2,7 +2,7 @@ import type { Client } from "@spendid/client";
 import { ACCOUNT_HEADER, API_BASE_PATH, PROFILE_PATH } from "../config/api";
 import { AccountChangedError } from "./accountChange";
 import { shownAccountId } from "./account";
-import { ApiError, classifyFailure } from "./errors";
+import { ApiError, classifyFailure, retryAfterMsOf } from "./errors";
 import { limitTime } from "./timeLimit";
 
 /**
@@ -52,6 +52,6 @@ export function configureApiClient(apiClient: Client, origin: string): void {
 
     return failure.kind === "rejected" && failure.code === "account_mismatch"
       ? new AccountChangedError()
-      : new ApiError(failure);
+      : new ApiError(failure, retryAfterMsOf(response));
   });
 }

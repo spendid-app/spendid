@@ -32,5 +32,15 @@ export const REQUEST_TIMEOUT_MS = 20_000;
 /** The same limit for a request that sends a file, which a slow network takes longer to carry. */
 export const UPLOAD_TIMEOUT_MS = 2 * 60 * 1000;
 
+/**
+ * Longest wait, in milliseconds, before a request that came after too many others is sent again.
+ *
+ * It is the window over which the server counts the requests of a synchronization.
+ */
+export const MAX_RATE_LIMIT_WAIT_MS = 60_000;
+
+/** How many times in a row such a request is sent again: the other devices of the account may use up its limit. */
+export const MAX_RATE_LIMIT_RETRIES = 3;
+
 /** How long the description of the instance stays fresh before it is read again. */
 export const SERVER_INFO_STALE_MS = 5 * 60 * 1000;

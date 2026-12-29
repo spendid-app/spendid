@@ -46,12 +46,24 @@ export type ApiFailure =
 /** Error thrown by every call of the API client, carrying the failure it reports. */
 export class ApiError extends Error {
   readonly failure: ApiFailure;
+  /** How long the server asks to wait before the same request, in milliseconds; `undefined` when it does not say. */
+  readonly retryAfterMs: number | undefined;
 
-  constructor(failure: ApiFailure) {
+  constructor(failure: ApiFailure, retryAfterMs?: number) {
     super(`The API request failed: ${failure.kind}.`);
     this.name = "ApiError";
     this.failure = failure;
+    this.retryAfterMs = retryAfterMs;
   }
+}
+
+const MS_PER_SECOND = 1000;
+
+/** Reads the wait that a response asks for in whole seconds, as the server writes it. */
+export function retryAfterMsOf(response: Response | undefined): number | undefined {
+  const header = response?.headers.get("retry-after") ?? "";
+
+  return /^\d+$/.test(header) ? Number(header) * MS_PER_SECOND : undefined;
 }
 
 /** Whether a request failed because it had no valid session. */
