@@ -65,7 +65,6 @@ Routes that cost the server more are limited the same way, per account and per I
 | Requests                                                                         | Per account       | Per IP address     |
 | -------------------------------------------------------------------------------- | ----------------- | ------------------ |
 | Joins through an invitation link                                                 | 5 per minute      | 20 per minute      |
-| Imports of a group                                                               | 10 per hour       | 30 per hour        |
 | Exports: JSON and CSV exports of a group, export of an account, counted together | 30 per hour       | 100 per hour       |
 | Uploads of images: receipt photos and profile photo, counted together            | 50 per 10 minutes | 150 per 10 minutes |
 
@@ -118,7 +117,7 @@ A value above its maximum stops the startup, with a message that names the varia
 
 A group holds at most 1000 categories, on every instance: no variable changes this limit. Creating one more is refused, and `GET /v1/server` serves it with the limits above.
 
-The import of a group accepts any export that the server writes within these limits, so its body may be large: about 262 MiB with the defaults, and more as `LIMIT_PARTICIPANTS` times `LIMIT_EXPENSES` grows. The server holds the body and the group it describes in memory while it imports it: with the defaults, about 2 GiB for a group of 10,000 expenses each shared between the 100 participants, and up to about 4.5 GiB when each is also paid by all of them. Imports that run at the same time add up. Lower these limits on a server with less memory. Every other route takes at most 1 MiB, or the size of its photo. A reverse proxy in front of the server must let the largest body through: see [request bodies](./reverse-proxy#request-bodies).
+Every route takes a body of at most 1 MiB, or the size of its photo. A reverse proxy in front of the server must let the largest photo through: see [request bodies](./reverse-proxy#request-bodies).
 
 ## Logs
 

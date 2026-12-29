@@ -1,5 +1,3 @@
-import type { ServerLimits } from "@spendid/shared";
-import { largestBodyLimit } from "./body-limits";
 import { SSE_HEARTBEAT_MS } from "./services/events/sse";
 import { MS_PER_SECOND } from "./utils/time";
 
@@ -23,8 +21,6 @@ export type ServeOptions = {
   readonly port: number;
   /** Seconds a silent connection stays open. */
   readonly idleTimeout: number;
-  /** Largest body that Bun reads, in bytes, beyond which it answers 413 before any route. */
-  readonly maxRequestBodySize: number;
   readonly fetch: FetchHandler;
 };
 
@@ -33,10 +29,10 @@ export type ServeOptions = {
  *
  * @param port - Port to listen on, on every interface.
  * @param fetch - Handler of the requests.
- * @param limits - Limits of the instance, on which the largest body of a route depends.
- * @returns The options, with an idle timeout that keeps SSE streams open between two heartbeats, and a body limit of
- *   the largest body that a route accepts, in place of the 128 MiB of Bun.
+ * @returns The options, with an idle timeout that keeps SSE streams open between two heartbeats. The body limit stays
+ *   the 128 MiB of Bun, above that of every route: Bun refuses a larger body without the error body or the CORS headers
+ *   of the application, which limits each route itself.
  */
-export function serveOptions(port: number, fetch: FetchHandler, limits: ServerLimits): ServeOptions {
-  return { port, idleTimeout: IDLE_TIMEOUT_SECONDS, maxRequestBodySize: largestBodyLimit(limits), fetch };
+export function serveOptions(port: number, fetch: FetchHandler): ServeOptions {
+  return { port, idleTimeout: IDLE_TIMEOUT_SECONDS, fetch };
 }

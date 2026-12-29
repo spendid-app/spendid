@@ -181,7 +181,7 @@ export const expenseSchema = z
     payers: z.array(payerSchema).min(1),
     shares: z.array(shareSchema).min(1),
     rev: z.int().min(1),
-    /** Account that created the expense, or imported its group; `null` once that account is deleted. */
+    /** Account that created the expense; `null` once that account is deleted. */
     createdBy: z.uuid().nullable(),
     /** Time of the creation of the expense. */
     createdAt: z.iso.datetime(),

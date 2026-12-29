@@ -57,8 +57,7 @@ export const MAX_PAYMENT_METHODS_PER_ACCOUNT = 20;
 /**
  * Most categories a group holds, the same on every instance.
  *
- * A `category.upsert` that would create one more is rejected, and an import that holds more is refused, so every
- * export of a group imports again. `GET /v1/server` serves it among the limits.
+ * A `category.upsert` that would create one more is rejected. `GET /v1/server` serves it among the limits.
  */
 export const MAX_CATEGORIES_PER_GROUP = 1000;
 

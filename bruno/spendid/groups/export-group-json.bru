@@ -13,11 +13,3 @@ get {
 auth:bearer {
   token: {{token}}
 }
-
-script:post-response {
-  bru.setVar("groupExport", res.getBody());
-}
-
-docs {
-  Keeps the export in the groupExport variable, which the import of a group sends back.
-}

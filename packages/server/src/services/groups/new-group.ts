@@ -6,7 +6,7 @@ import type { GroupWriteScope } from "./group-writes";
 import { logEntry } from "./log-entries";
 import type { LogContext } from "./log-entries";
 
-/** Settings of a group that a creation or an import writes. */
+/** Settings of a group that a creation writes. */
 export type NewGroupSettings = Pick<NewGroup, "title" | "description" | "icon" | "currency">;
 
 /**

@@ -13,10 +13,10 @@ import {
 import { groupTitleSchema } from "./groups";
 import { participantNameSchema } from "./participants";
 
-/** Name of the format of a JSON group export, which an import checks before anything else. */
+/** Name of the format of a JSON group export. */
 export const GROUP_EXPORT_FORMAT = "spendid.group";
 
-/** Version of the format of a JSON group export; an import refuses any other. */
+/** Version of the format of a JSON group export. */
 export const GROUP_EXPORT_VERSION = 1;
 
 /** Settings of an exported group, without its identifier, its invitation link or its members. */
@@ -32,7 +32,7 @@ const exportedGroupSchema = z
 /** Participant of an exported group, linked to no account. */
 const exportedParticipantSchema = z
   .strictObject({
-    /** Identifier in the export, which the expenses reference; an import gives the participant a new one. */
+    /** Identifier in the export, which the expenses reference. */
     id: clientIdSchema,
     name: participantNameSchema,
     archived: z.boolean(),
@@ -43,7 +43,7 @@ export type ExportedParticipant = z.infer<typeof exportedParticipantSchema>;
 
 const exportedCategorySchema = z
   .strictObject({
-    /** Identifier in the export, which the expenses reference; an import gives the category a new one. */
+    /** Identifier in the export, which the expenses reference. */
     id: clientIdSchema,
     name: categoryNameSchema,
     icon: iconSchema,
@@ -55,7 +55,7 @@ const exportedCategorySchema = z
  * Share of an exported expense: the share the server computed, and the input entered for it.
  *
  * The input is the field of the split method: `weight` for `shares`, `basisPoints` for `percentages`,
- * `inputAmountMinor` for `amounts`, none for `even`. An import computes the share again from the input.
+ * `inputAmountMinor` for `amounts`, none for `even`.
  */
 const exportedShareSchema = z
   .strictObject({
@@ -70,7 +70,6 @@ const exportedShareSchema = z
 /** Live expense or reimbursement of an exported group, with its payers and its shares. */
 const exportedExpenseSchema = z
   .strictObject({
-    /** Identifier in the export; an import gives the expense a new one. */
     id: clientIdSchema,
     type: z.enum(EXPENSE_TYPES),
     title: expenseTitleSchema,
@@ -88,7 +87,7 @@ const exportedExpenseSchema = z
 export type ExportedExpense = z.infer<typeof exportedExpenseSchema>;
 
 /**
- * JSON export of a group, which an import turns into a new group.
+ * JSON export of a group.
  *
  * It holds the settings, the participants, the categories and the live expenses of the group, never an account, a
  * membership, a payment method, an invitation link or a photo. Its identifiers only tie its parts together.

@@ -684,26 +684,6 @@ export const zGroupCreate = z.object({
     withoutParticipant: z.boolean().optional()
 });
 
-export const zExportedGroupInput = z.object({
-    title: z.string().min(1).max(80),
-    description: z.string().min(1).max(1024).nullable(),
-    icon: z.string().min(1).max(32).nullable(),
-    currencyCode: zCurrencyCodeInput
-});
-
-export const zExportedParticipantInput = z.object({
-    id: z.uuid(),
-    name: z.string().min(1).max(60),
-    archived: z.boolean()
-});
-
-export const zExportedCategoryInput = z.object({
-    id: z.uuid(),
-    name: z.string().min(1).max(40),
-    icon: z.string().min(1).max(32),
-    position: z.int().gte(0).lte(2147483647)
-});
-
 export const zPositiveMinorUnitsInput = z.int().gte(1).lte(1000000000000);
 
 export const zPayerInput = z.object({
@@ -756,49 +736,6 @@ export const zMutation = z.discriminatedUnion('type', [
     zExpenseUpsertMutation.extend({ type: z.literal('expense.upsert') }),
     zExpenseDeleteMutation.extend({ type: z.literal('expense.delete') })
 ]);
-
-export const zExportedShareInput = z.object({
-    participantId: z.uuid(),
-    shareMinor: zMinorUnitsInput,
-    weight: z.int().gte(1).lte(1000).optional(),
-    basisPoints: z.int().gte(1).lte(10000).optional(),
-    inputAmountMinor: zMinorUnitsInput.optional()
-});
-
-export const zExportedExpenseInput = z.object({
-    id: z.uuid(),
-    type: z.enum(['expense', 'reimbursement']),
-    title: z.string().min(1).max(128),
-    description: z.string().min(1).max(1024).nullable(),
-    date: z.iso.date(),
-    amountMinor: zPositiveMinorUnitsInput,
-    splitMethod: z.enum([
-        'even',
-        'shares',
-        'amounts',
-        'percentages'
-    ]),
-    categoryId: z.uuid().nullable(),
-    payers: z.array(zPayerInput).min(1).max(1000),
-    shares: z.array(zExportedShareInput).min(1).max(1000)
-});
-
-export const zGroupExportInput = z.object({
-    format: z.enum(['spendid.group']),
-    version: z.literal(1),
-    exportedAt: z.iso.datetime(),
-    group: zExportedGroupInput,
-    participants: z.array(zExportedParticipantInput).max(1000),
-    categories: z.array(zExportedCategoryInput),
-    expenses: z.array(zExportedExpenseInput).max(1000000)
-});
-
-export const zGroupImport = z.object({
-    export: zGroupExportInput,
-    participantId: z.uuid().optional(),
-    newParticipantName: z.string().min(1).max(60).optional(),
-    withoutParticipant: z.boolean().optional()
-});
 
 /**
  * The deletion is requested and every session of the account is revoked.
@@ -861,13 +798,6 @@ export const zCreateGroupBody = zGroupCreate;
  * The group, with its creator as owner; the same answer when the creation is sent again.
  */
 export const zCreateGroupResponse = zGroup;
-
-export const zImportGroupBody = zGroupImport;
-
-/**
- * The new group as its owner sees it, linked to the participant the account chose or created.
- */
-export const zImportGroupResponse = zGroup;
 
 export const zDeleteGroupPath = z.object({
     groupId: z.uuid()
@@ -1078,7 +1008,7 @@ export const zExportGroupJsonPath = z.object({
 });
 
 /**
- * Settings, participants, categories and live expenses of the group, never an account, a membership, a payment method, the invitation link or a photo; POST /groups/import turns it into a new group.
+ * Settings, participants, categories and live expenses of the group, never an account, a membership, a payment method, the invitation link or a photo.
  */
 export const zExportGroupJsonResponse = zGroupExport;
 

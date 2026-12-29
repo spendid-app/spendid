@@ -291,13 +291,6 @@ export type GroupCreateParticipant = {
     name: string;
 };
 
-export type GroupImport = {
-    export: GroupExportInput;
-    participantId?: string;
-    newParticipantName?: string;
-    withoutParticipant?: boolean;
-};
-
 export type InvitationToken = {
     token: string;
 };
@@ -656,62 +649,11 @@ export type SessionRevocation = {
 
 export type CurrencyCodeInput = string;
 
-export type GroupExportInput = {
-    format: 'spendid.group';
-    version: 1;
-    exportedAt: string;
-    group: ExportedGroupInput;
-    participants: Array<ExportedParticipantInput>;
-    categories: Array<ExportedCategoryInput>;
-    expenses: Array<ExportedExpenseInput>;
-};
-
-export type ExportedGroupInput = {
-    title: string;
-    description: string | null;
-    icon: string | null;
-    currencyCode: CurrencyCodeInput;
-};
-
-export type ExportedParticipantInput = {
-    id: string;
-    name: string;
-    archived: boolean;
-};
-
-export type ExportedCategoryInput = {
-    id: string;
-    name: string;
-    icon: string;
-    position: number;
-};
-
-export type ExportedExpenseInput = {
-    id: string;
-    type: 'expense' | 'reimbursement';
-    title: string;
-    description: string | null;
-    date: string;
-    amountMinor: PositiveMinorUnitsInput;
-    splitMethod: 'even' | 'shares' | 'amounts' | 'percentages';
-    categoryId: string | null;
-    payers: Array<PayerInput>;
-    shares: Array<ExportedShareInput>;
-};
-
 export type PositiveMinorUnitsInput = number;
 
 export type PayerInput = {
     participantId: string;
     amountMinor: PositiveMinorUnitsInput;
-};
-
-export type ExportedShareInput = {
-    participantId: string;
-    shareMinor: MinorUnitsInput;
-    weight?: number;
-    basisPoints?: number;
-    inputAmountMinor?: MinorUnitsInput;
 };
 
 export type MinorUnitsInput = number;
@@ -1059,55 +1001,6 @@ export type CreateGroupResponses = {
 };
 
 export type CreateGroupResponse = CreateGroupResponses[keyof CreateGroupResponses];
-
-export type ImportGroupData = {
-    body: GroupImport;
-    path?: never;
-    query?: never;
-    url: '/groups/import';
-};
-
-export type ImportGroupErrors = {
-    /**
-     * The export has an unknown format or version or breaks a rule of the groups, or the participant to link is not an active participant of it (code invalid_request).
-     */
-    400: ErrorBody;
-    /**
-     * No valid session or token (code unauthenticated).
-     */
-    401: ErrorBody;
-    /**
-     * The request comes from an origin that is not allowed (code origin_not_allowed).
-     */
-    403: ErrorBody;
-    /**
-     * An active participant of the export has the name of the participant to create (code name_taken), or the export holds more participants or expenses than a group of the instance may have, or more than 1000 categories (code limit_reached).
-     */
-    409: ErrorBody;
-    /**
-     * The account named in x-spendid-account is not that of the session (code account_mismatch).
-     */
-    412: ErrorBody;
-    /**
-     * The body is larger than the largest export of a group within the limits of the instance (code payload_too_large).
-     */
-    413: ErrorBody;
-    /**
-     * Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).
-     */
-    429: ErrorBody;
-};
-
-export type ImportGroupError = ImportGroupErrors[keyof ImportGroupErrors];
-
-export type ImportGroupResponses = {
-    /**
-     * The new group as its owner sees it, linked to the participant the account chose or created.
-     */
-    201: Group;
-};
-
-export type ImportGroupResponse = ImportGroupResponses[keyof ImportGroupResponses];
 
 export type DeleteGroupData = {
     body?: never;
@@ -2039,7 +1932,7 @@ export type ExportGroupJsonError = ExportGroupJsonErrors[keyof ExportGroupJsonEr
 
 export type ExportGroupJsonResponses = {
     /**
-     * Settings, participants, categories and live expenses of the group, never an account, a membership, a payment method, the invitation link or a photo; POST /groups/import turns it into a new group.
+     * Settings, participants, categories and live expenses of the group, never an account, a membership, a payment method, the invitation link or a photo.
      */
     200: GroupExport;
 };

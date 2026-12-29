@@ -26,5 +26,5 @@ export const API_TAGS = {
   groupData: { name: "Group data", description: "Participants, categories and balances of a group." },
   synchronization: { name: "Synchronization", description: "Writing mutations and following the changes of a group." },
   receiptPhotos: { name: "Receipt photos", description: "The photos attached to an expense." },
-  importExport: { name: "Import and export", description: "Taking a group out of an instance and bringing one in." },
+  exports: { name: "Exports", description: "Taking a group out of an instance." },
 } as const;

@@ -29,7 +29,7 @@ export function givesOneChoice(choice: ParticipantChoice): boolean {
   return countTrue(given) === 1;
 }
 
-/** Whether an account creates, joins or imports a group without being one of its participants. */
+/** Whether an account creates or joins a group without being one of its participants. */
 export const withoutParticipantSchema = z.boolean().optional();
 
 /** Participant of a group, as the clients read it. */

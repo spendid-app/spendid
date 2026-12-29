@@ -85,6 +85,10 @@ describe.each(DATABASE_KINDS)("withdrawn currencies on %s", (kind) => {
 
     expect(csv.status).toBe(200);
     expect(await csv.text()).toContain(`1.234,${WITHDRAWN_CODE}`);
+
+    const json = groupExportSchema.parse(await jsonOf(await read(group.id, "/export.json"), 200));
+
+    expect(json.group.currencyCode).toBe(WITHDRAWN_CODE);
   });
 
   test("a new group in a withdrawn currency is refused", async () => {
@@ -123,19 +127,5 @@ describe.each(DATABASE_KINDS)("withdrawn currencies on %s", (kind) => {
     const [result] = await postMutations(app, owner, group.id, [currencyUpdate("EUR")]);
 
     expect(result).toMatchObject({ status: "applied" });
-  });
-
-  test("the import of a group export accepts a withdrawn currency", async () => {
-    const group = await withdrawnGroup();
-
-    await postMutations(app, owner, group.id, [expenseUpsert(group)]);
-
-    const exported = groupExportSchema.parse(await jsonOf(await read(group.id, "/export.json"), 200));
-    const response = await requestAs(app, "POST", `${API_PREFIX}/groups/import`, owner.token, {
-      export: exported,
-      newParticipantName: "Importer",
-    });
-
-    expect(groupSchema.parse(await jsonOf(response, 201)).currencyCode).toBe(WITHDRAWN_CODE);
   });
 });

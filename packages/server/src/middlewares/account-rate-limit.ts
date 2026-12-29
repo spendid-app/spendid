@@ -37,16 +37,6 @@ const DEFAULT_JOIN_RATE_RULE: AccountRateRule = SIGN_IN_SHAPED_RATE_RULE;
 const DEFAULT_PASSWORD_CHANGE_RATE_RULE: AccountRateRule = SIGN_IN_SHAPED_RATE_RULE;
 
 /**
- * Limits of the imports of a group, each of which writes a whole group in one transaction.
- *
- * Moving a few groups from one instance to another fits in a window; flooding the server with large imports does not.
- */
-const DEFAULT_IMPORT_RATE_RULE: AccountRateRule = {
-  perAccount: { max: 10, windowMs: MS_PER_HOUR },
-  perIp: { max: 30, windowMs: MS_PER_HOUR },
-};
-
-/**
  * Limits of the exports, the JSON and CSV exports of a group and the export of an account counted together.
  *
  * Each export reads a whole group, or every group of the account: saving each group of an account fits in a window;
@@ -73,7 +63,6 @@ const DEFAULT_UPLOAD_RATE_RULE: AccountRateRule = {
 
 export const DEFAULT_ACCOUNT_RATE_RULES: AccountRateRules = {
   join: DEFAULT_JOIN_RATE_RULE,
-  import: DEFAULT_IMPORT_RATE_RULE,
   export: DEFAULT_EXPORT_RATE_RULE,
   upload: DEFAULT_UPLOAD_RATE_RULE,
   "change-password": DEFAULT_PASSWORD_CHANGE_RATE_RULE,

@@ -2,9 +2,7 @@ import { AVATAR_MAX_BYTES, MAX_MUTATION_BATCH_BYTES } from "@spendid/shared";
 import type { ServerLimits } from "@spendid/shared";
 import type { Context } from "hono";
 import { AUTH_PREFIX } from "./auth/paths";
-import { DEFAULT_BODY_LIMIT_BYTES } from "./middlewares/body-limit";
 import type { BodyLimitResolver } from "./middlewares/body-limit";
-import { maxGroupImportBytes } from "./models/group-import-size";
 import type { RouteBodyLimit, RoutePolicyReader } from "./routes/route-policy";
 
 /** Largest body of an authentication request, far above any sign-up or sign-in. */
@@ -24,7 +22,6 @@ function uploadBodyBytes(maxFileBytes: number): number {
 /** Size of each body limit that a route policy names, for the limits of an instance. */
 const ROUTE_BODY_LIMITS: Readonly<Record<RouteBodyLimit, (limits: ServerLimits) => number>> = {
   "mutation-batch": () => MAX_MUTATION_BATCH_BYTES,
-  "group-import": maxGroupImportBytes,
   "attachment-upload": (limits) => uploadBodyBytes(limits.photoBytes),
   "avatar-upload": () => uploadBodyBytes(AVATAR_MAX_BYTES),
 };
@@ -33,7 +30,7 @@ const ROUTE_BODY_LIMITS: Readonly<Record<RouteBodyLimit, (limits: ServerLimits) 
  * Gives the size of a body limit that a route policy names.
  *
  * @param bodyLimit - Body limit of the policy of a route.
- * @param limits - Limits of the instance, on which the largest import of a group and the largest photo depend.
+ * @param limits - Limits of the instance, on which the largest photo depends.
  * @returns The largest body of the route, in bytes.
  */
 export function routeBodyLimitBytes(bodyLimit: RouteBodyLimit, limits: ServerLimits): number {
@@ -46,7 +43,7 @@ export function routeBodyLimitBytes(bodyLimit: RouteBodyLimit, limits: ServerLim
  * The routes of the API declare theirs in their policy; authentication, which is not one of them, lowers it for every
  * request that signs in or up.
  *
- * @param limits - Limits of the instance, on which the largest import of a group and the largest photo depend.
+ * @param limits - Limits of the instance, on which the largest photo depends.
  * @param policyOf - Reads the policy of the route that a request matched.
  * @returns The resolver, which gives `undefined` to a request under the default limit.
  */
@@ -60,13 +57,4 @@ export function bodyLimitResolver(limits: ServerLimits, policyOf: RoutePolicyRea
 
     return bodyLimit === undefined ? undefined : routeBodyLimitBytes(bodyLimit, limits);
   };
-}
-
-/**
- * Gives the largest body that a route of the server accepts, for the limits of an instance.
- *
- * @returns The largest of the default limit and of the limits that route policies name, in bytes.
- */
-export function largestBodyLimit(limits: ServerLimits): number {
-  return Math.max(DEFAULT_BODY_LIMIT_BYTES, ...Object.values(ROUTE_BODY_LIMITS).map((bytesOf) => bytesOf(limits)));
 }

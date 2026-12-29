@@ -26,7 +26,7 @@ const exportCsvRoute = defineRoute(
       "return that starts a cell, past leading spaces, and before any of them or a quote that follows a " +
       "semicolon, a tab or a line break inside a cell, so that a spreadsheet, even one that splits cells on " +
       "semicolons or tabs, shows user text instead of running it as a formula.",
-    tags: [API_TAGS.importExport.name],
+    tags: [API_TAGS.exports.name],
     request: { params: groupParamsSchema },
     responses: {
       200: {
@@ -46,14 +46,14 @@ const exportJsonRoute = defineRoute(
     operationId: "exportGroupJson",
     path: "/groups/{groupId}/export.json",
     summary: "Export a group as JSON",
-    description: "JSON export of the group (no payment methods, no accounts), re-importable.",
-    tags: [API_TAGS.importExport.name],
+    description: "JSON export of the group (no payment methods, no accounts).",
+    tags: [API_TAGS.exports.name],
     request: { params: groupParamsSchema },
     responses: {
       200: {
         description:
           "Settings, participants, categories and live expenses of the group, never an account, a membership, a " +
-          "payment method, the invitation link or a photo; POST /groups/import turns it into a new group.",
+          "payment method, the invitation link or a photo.",
         content: { "application/json": { schema: groupExportSchema } },
       },
     },

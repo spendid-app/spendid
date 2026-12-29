@@ -105,4 +105,3 @@ Avant de donner l’adresse :
 - Bloquez `/ready` par une règle de sécurité de Cloudflare : elle [n’est pas destinée au public](./reverse-proxy#routes-privees).
 - Laissez désactivées les options de Cloudflare qui ajoutent des scripts aux pages, comme Rocket Loader : la [politique de sécurité](./reverse-proxy#en-tetes-de-securite) de spendid les bloque.
 - Créez un tunnel nommé, comme ci-dessus. Un tunnel rapide (`trycloudflare.com`) ne transporte pas le [flux temps réel](./reverse-proxy#ce-que-demande-le-flux-temps-reel).
-- Cloudflare refuse une requête de plus de 100 Mo avec ses offres Free et Pro, ce que seul l’import d’un très gros groupe atteint.

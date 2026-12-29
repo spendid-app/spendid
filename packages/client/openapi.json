@@ -42,8 +42,8 @@
       "description": "The photos attached to an expense."
     },
     {
-      "name": "Import and export",
-      "description": "Taking a group out of an instance and bringing one in."
+      "name": "Exports",
+      "description": "Taking a group out of an instance."
     }
   ],
   "components": {
@@ -1308,29 +1308,6 @@
         "required": [
           "id",
           "name"
-        ]
-      },
-      "GroupImport": {
-        "type": "object",
-        "properties": {
-          "export": {
-            "$ref": "#/components/schemas/GroupExport"
-          },
-          "participantId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "newParticipantName": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 60
-          },
-          "withoutParticipant": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "export"
         ]
       },
       "InvitationToken": {
@@ -3309,108 +3286,6 @@
         }
       }
     },
-    "/groups/import": {
-      "post": {
-        "operationId": "importGroup",
-        "summary": "Import a group",
-        "description": "Import a group JSON export as a new group, of which the account becomes the owner. Every identifier of the export is regenerated, so importing the same file twice creates two independent groups.",
-        "tags": [
-          "Import and export"
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GroupImport"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "The new group as its owner sees it, linked to the participant the account chose or created.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Group"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The export has an unknown format or version or breaks a rule of the groups, or the participant to link is not an active participant of it (code invalid_request).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No valid session or token (code unauthenticated).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The request comes from an origin that is not allowed (code origin_not_allowed).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "An active participant of the export has the name of the participant to create (code name_taken), or the export holds more participants or expenses than a group of the instance may have, or more than 1000 categories (code limit_reached).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "412": {
-            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "The body is larger than the largest export of a group within the limits of the instance (code payload_too_large).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/groups/{groupId}": {
       "get": {
         "operationId": "getGroup",
@@ -5112,7 +4987,7 @@
         "summary": "Export expenses as CSV",
         "description": "CSV export of the group's expenses. An apostrophe goes before any =, +, -, @, tab or carriage return that starts a cell, past leading spaces, and before any of them or a quote that follows a semicolon, a tab or a line break inside a cell, so that a spreadsheet, even one that splits cells on semicolons or tabs, shows user text instead of running it as a formula.",
         "tags": [
-          "Import and export"
+          "Exports"
         ],
         "parameters": [
           {
@@ -5193,9 +5068,9 @@
       "get": {
         "operationId": "exportGroupJson",
         "summary": "Export a group as JSON",
-        "description": "JSON export of the group (no payment methods, no accounts), re-importable.",
+        "description": "JSON export of the group (no payment methods, no accounts).",
         "tags": [
-          "Import and export"
+          "Exports"
         ],
         "parameters": [
           {
@@ -5210,7 +5085,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Settings, participants, categories and live expenses of the group, never an account, a membership, a payment method, the invitation link or a photo; POST /groups/import turns it into a new group.",
+            "description": "Settings, participants, categories and live expenses of the group, never an account, a membership, a payment method, the invitation link or a photo.",
             "content": {
               "application/json": {
                 "schema": {

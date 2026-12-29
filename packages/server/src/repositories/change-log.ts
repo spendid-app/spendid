@@ -141,8 +141,8 @@ export async function appendLogEntry(
  * Writes many rows of a group's log under consecutive numbers, taking them from the counter in one step.
  *
  * The counter moves on by the number of rows at once, and the rows get the numbers that end at the value it returns,
- * in their order; a write that rolls back takes them all back. For a write that adds a whole group at once, such as
- * an import, where one counter update per row would cost a query each.
+ * in their order; a write that rolls back takes them all back. For a write that adds many rows at once, such as the
+ * creation of a group, where one counter update per row would cost a query each.
  *
  * @param entries - Rows to write, in order.
  * @returns The number of the last row written, `undefined` when there was none.

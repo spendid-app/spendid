@@ -72,9 +72,9 @@ async function exportMembership(
  *
  * The profile and the memberships are read in one transaction, then each group as it stood at one moment, in short
  * transactions of its own ({@link readGroupExport}), so that a server on SQLite serves other requests in between. Each
- * group is a JSON group export, which an import accepts, with the participant linked to the account. Deleted groups are
- * left out, as are groups that the account loses access to while the export is read. The export never holds a payment
- * method, a session, a device, a credential, an invitation link or the path of a file.
+ * group is a JSON group export, with the participant linked to the account. Deleted groups are left out, as are groups
+ * that the account loses access to while the export is read. The export never holds a payment method, a session, a
+ * device, a credential, an invitation link or the path of a file.
  *
  * @param now - Time of the export, in milliseconds since the epoch.
  * @param reads - How each group is read; {@link DEFAULT_EXPORT_READS} by default.

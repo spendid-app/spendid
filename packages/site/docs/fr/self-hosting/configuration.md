@@ -65,7 +65,6 @@ Les routes qui coûtent davantage au serveur sont limitées de la même façon, 
 | Requêtes                                                                        | Par compte        | Par adresse IP     |
 | ------------------------------------------------------------------------------- | ----------------- | ------------------ |
 | Arrivées par un lien d’invitation                                               | 5 par minute      | 20 par minute      |
-| Imports d’un groupe                                                             | 10 par heure      | 30 par heure       |
 | Exports : exports JSON et CSV d’un groupe, export d’un compte, comptés ensemble | 30 par heure      | 100 par heure      |
 | Envois d’images : photos de reçus et photo de profil, comptés ensemble          | 50 par 10 minutes | 150 par 10 minutes |
 
@@ -118,7 +117,7 @@ Une valeur au-dessus de son maximum interrompt le démarrage, avec un message qu
 
 Un groupe compte au plus 1000 catégories, sur toute instance : aucune variable ne change cette limite. En créer une de plus est refusé, et `GET /v1/server` la sert avec les limites ci-dessus.
 
-L’import d’un groupe accepte tout export que le serveur écrit dans ces limites, son corps peut donc être gros : environ 262 Mio avec les valeurs par défaut, et davantage à mesure que `LIMIT_PARTICIPANTS` fois `LIMIT_EXPENSES` grandit. Le serveur garde en mémoire le corps et le groupe qu’il décrit pendant l’import : avec les valeurs par défaut, environ 2 Gio pour un groupe de 10 000 dépenses partagées chacune entre les 100 participants, et jusqu’à environ 4,5 Gio quand chacune est aussi payée par tous. Les imports qui tournent en même temps s’additionnent. Abaissez ces limites sur un serveur qui a moins de mémoire. Toute autre route accepte au plus 1 Mio, ou la taille de sa photo. Un reverse proxy placé devant le serveur doit laisser passer le plus grand corps : voir [corps des requêtes](./reverse-proxy#corps-des-requetes).
+Toute route accepte un corps d’au plus 1 Mio, ou la taille de sa photo. Un reverse proxy placé devant le serveur doit laisser passer la plus grande photo : voir [corps des requêtes](./reverse-proxy#corps-des-requetes).
 
 ## Journaux
 

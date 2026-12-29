@@ -28,10 +28,10 @@ import {
 export type RouteAccess = "public" | "account" | "invitation" | "member" | "owner";
 
 /** Body limit of a route above or below the default one, whose size depends on the limits of the instance. */
-export type RouteBodyLimit = "mutation-batch" | "group-import" | "attachment-upload" | "avatar-upload";
+export type RouteBodyLimit = "mutation-batch" | "attachment-upload" | "avatar-upload";
 
 /** Requests counted together by the rate limit of the signed-in accounts. */
-export type RouteRateAction = "join" | "import" | "export" | "upload";
+export type RouteRateAction = "join" | "export" | "upload";
 
 /** What a route requires of a request, declared with the route. */
 export type RoutePolicy = {

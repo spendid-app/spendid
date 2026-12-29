@@ -142,16 +142,6 @@ describe.each(DATABASE_KINDS)("account export on %s", (kind) => {
     }
   });
 
-  test("an entry of the account export is accepted by the import of a group", async () => {
-    const [entry] = (await readAccountExport(member)).groups;
-    const response = await requestAs(app, "POST", `${API_PREFIX}/groups/import`, member.token, {
-      export: entry?.export,
-      participantId: entry?.participantId,
-    });
-
-    expect(response.status).toBe(201);
-  });
-
   test.each([
     { loss: "the member is removed from", deleted: false },
     { loss: "its owner deletes", deleted: true },

@@ -75,7 +75,7 @@ The server already sends `Cache-Control: no-cache` and `X-Accel-Buffering: no` o
 
 ## Request bodies
 
-The server limits the body of every request, and answers 413 to a larger one without reading more of it than the limit: 1 MiB by default, 64 KiB under `/auth`, the size of the photo for an upload (`LIMIT_PHOTO_MB`, 5 MiB for a profile photo), and for the import of a group, the largest, the largest export of a group within the limits of the instance: about 262 MiB with the default limits, more if you raise `LIMIT_PARTICIPANTS` or `LIMIT_EXPENSES` (see [configuration](./configuration#storage-and-limits)). nginx refuses any body over 1 MiB by default, which would stop photo uploads and imports with its own 413 answer, so the example sets `client_max_body_size 262m`, the largest body of the server with the default limits: raise it if you raise them. Caddy and Traefik set no limit on bodies by default and leave it to the server.
+The server limits the body of every request, and answers 413 to a larger one without reading more of it than the limit: 1 MiB by default, 64 KiB under `/auth`, and the size of the photo for an upload (`LIMIT_PHOTO_MB`, 5 MiB for a profile photo; see [configuration](./configuration#storage-and-limits)). nginx refuses any body over 1 MiB by default, which would stop photo uploads with its own 413 answer, so the example sets `client_max_body_size 21m`, enough for the largest value of `LIMIT_PHOTO_MB`. Caddy and Traefik set no limit on bodies by default and leave it to the server.
 
 ## Private routes
 

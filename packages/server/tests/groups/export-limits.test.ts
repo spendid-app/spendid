@@ -3,16 +3,18 @@ import { setImmediate } from "node:timers/promises";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { migrateToLatest } from "../../src/db/migrator";
 import type { AccountRateRule } from "../../src/middlewares/account-rate-limit";
-import { groupSchema } from "../../src/models/groups";
+import { writeTransaction } from "../../src/db/transaction";
 import { listGroupIdsOfMember } from "../../src/repositories/membership-reads";
 import { DEFAULT_EXPORT_READS } from "../../src/services/groups/group-export-reads";
 import { API_PREFIX } from "../../src/utils/openapi";
+import { mapInSequence } from "../../src/utils/sequence";
 import { MS_PER_MINUTE } from "../../src/utils/time";
-import { TEST_ACCOUNT_RATE_RULES, bearer, createAccountsApp, requestAs, signUpAccount } from "../support/accounts";
+import { TEST_ACCOUNT_RATE_RULES, bearer, createAccountsApp, signUpAccount } from "../support/accounts";
 import type { TestAccount } from "../support/accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "../db/databases";
 import type { TestDatabase } from "../db/databases";
 import { groupPath, ownerGroup } from "../support/group-api";
+import { insertExpenseRow } from "../support/group-rows";
 import { fixedIdSequence } from "../support/ids";
 import { actingAfter, selectOf } from "../db/interleaved";
 import { queryCounter } from "../support/query-counter";
@@ -20,12 +22,10 @@ import type { QueryCounter } from "../support/query-counter";
 import { SETUP_TIMEOUT_MS } from "../support/timeouts";
 import { expectRateLimited } from "../support/rate-limited";
 
-/** Importing a group of several pages of expenses writes a few hundred rows of each kind. */
+/** Writing a group of several pages of expenses takes a few hundred rows of each kind. */
 const LARGE_EXPORT_TIMEOUT_MS = 60_000;
 
 const ACCOUNT_EXPORT_PATH = `${API_PREFIX}/users/me/export`;
-
-const GROUPS_PATH = `${API_PREFIX}/groups`;
 
 /** Expenses of the large group: enough for an export to read them in three transactions. */
 const LARGE_GROUP_EXPENSES = 2 * DEFAULT_EXPORT_READS.expensesPerRead + 1;
@@ -44,32 +44,6 @@ const ONE_PER_ADDRESS: AccountRateRule = {
   perAccount: { max: 100, windowMs: MS_PER_MINUTE },
   perIp: { max: 1, windowMs: MS_PER_MINUTE },
 };
-
-/** Export of a group of two participants, its expenses each paid by the first one and shared by both. */
-function largeGroupExport(expenseCount: number): unknown {
-  const participantIds = [nextId(), nextId()];
-
-  return {
-    format: "spendid.group",
-    version: 1,
-    exportedAt: "2026-07-14T09:30:00.000Z",
-    group: { title: "Large", description: null, icon: null, currencyCode: "EUR" },
-    participants: participantIds.map((id, index) => ({ id, name: `Participant ${index + 1}`, archived: false })),
-    categories: [],
-    expenses: Array.from({ length: expenseCount }, (_, index) => ({
-      id: nextId(),
-      type: "expense",
-      title: `Expense ${index + 1}`,
-      description: null,
-      date: "2026-07-01",
-      amountMinor: 200,
-      splitMethod: "even",
-      categoryId: null,
-      payers: [{ participantId: participantIds[0], amountMinor: 200 }],
-      shares: participantIds.map((participantId) => ({ participantId, shareMinor: 100 })),
-    })),
-  };
-}
 
 describe.each(DATABASE_KINDS)("rate limit of the exports on %s", (kind) => {
   let database: TestDatabase;
@@ -158,13 +132,15 @@ describe("an export on sqlite", () => {
     owner = await signUpAccount(app, database, "Owner");
     other = await signUpAccount(app, database, "Other");
 
-    const imported = await requestAs(app, "POST", `${GROUPS_PATH}/import`, owner.token, {
-      export: largeGroupExport(LARGE_GROUP_EXPENSES),
-      newParticipantName: "Owner",
-    });
+    const [group] = await ownerGroup(app, database.db, owner, nextId());
+    const expenseIds = Array.from({ length: LARGE_GROUP_EXPENSES }, nextId);
 
-    expect(imported.status).toBe(201);
-    largeGroupId = groupSchema.parse(await imported.json()).id;
+    await writeTransaction(database.db, async (trx) => {
+      await mapInSequence(expenseIds, async (id) => {
+        await insertExpenseRow(trx, group.id, { id, payerId: group.participantId });
+      });
+    });
+    largeGroupId = group.id;
   }, LARGE_EXPORT_TIMEOUT_MS);
 
   afterAll(async () => {

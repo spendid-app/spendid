@@ -478,19 +478,6 @@ describe.each(DATABASE_KINDS)("members who are none of the participants on %s", 
         groups.find(({ export: { group: exported } }) => exported.title === group.title)?.participantId,
       ).toBeNull();
     });
-
-    test("imports a group whose owner is none of its participants", async () => {
-      const group = await groupWithBystander();
-      const exported = await jsonOf(await requestAs(app, "GET", groupPath(group.id, "/export.json"), owner.token), 200);
-      const response = await requestAs(app, "POST", `${API_PREFIX}/groups/import`, owner.token, {
-        export: exported,
-        withoutParticipant: true,
-      });
-      const imported = groupSchema.parse(await jsonOf(response, 201));
-
-      expect(imported).toMatchObject({ role: "owner", participantId: null });
-      expect((await participantsOf(imported.id)).map(({ name, linked }) => [name, linked])).toEqual([["Olive", false]]);
-    });
   });
 
   test("lets the former participant of a member be deleted", async () => {

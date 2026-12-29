@@ -5,43 +5,11 @@ import 'dart:convert' as convert;
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, ResponseBody, CancelToken;
 
 import '../account/models/group_export.dart' as models show GroupExport;
-import '../groups/models/group.dart' as models show Group;
-import 'models/group_import.dart' as models show GroupImport;
 
-class ImportAndExportClient {
-  ImportAndExportClient(this._transport);
+class ExportsClient {
+  ExportsClient(this._transport);
 
   final Dio _transport;
-
-  /// Import a group
-  ///
-  /// Import a group JSON export as a new group, of which the account becomes the owner. Every identifier of the export is regenerated, so importing the same file twice creates two independent groups.
-  Future<models.Group> importGroup({
-    Map<String, Object?> extra = const {},
-    CancelToken? cancelToken,
-    Options? options,
-    required models.GroupImport body,
-  }) async {
-    final _options = (options ?? Options()).copyWith(
-      method: "POST",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      contentType: "application/json",
-      headers: {
-        for (final entry in (options?.headers ?? const <String, Object?>{}).entries)
-          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
-        'Accept': "application/json",
-      },
-      validateStatus: (status) => status != null && (status == 201),
-    );
-    final response = await _transport.request<dynamic>(
-      "/groups/import",
-      options: _options,
-      data: convert.jsonEncode(body),
-      cancelToken: cancelToken,
-    );
-    return models.Group.fromJson(response.data as Map<String, Object?>);
-  }
 
   /// Export expenses as CSV
   ///
@@ -72,7 +40,7 @@ class ImportAndExportClient {
 
   /// Export a group as JSON
   ///
-  /// JSON export of the group (no payment methods, no accounts), re-importable.
+  /// JSON export of the group (no payment methods, no accounts).
   Future<models.GroupExport> exportGroupJson({
     Map<String, Object?> extra = const {},
     CancelToken? cancelToken,

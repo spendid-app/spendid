@@ -7,8 +7,7 @@ import { createMiddleware } from "hono/factory";
 /**
  * Largest body of a request, in bytes, on a route that sets no limit of its own: 1 MiB.
  *
- * It is far above any JSON body of the API but a batch of the outbox, an import of a group and an upload, which set
- * their own limits.
+ * It is far above any JSON body of the API but a batch of the outbox and an upload, which set their own limits.
  */
 export const DEFAULT_BODY_LIMIT_BYTES = BYTES_PER_MIB;
 

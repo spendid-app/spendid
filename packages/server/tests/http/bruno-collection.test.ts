@@ -40,26 +40,6 @@ const READ_METHOD = "get";
 /** Value of the `Origin` header of a write, the origin of the instance that the collection calls. */
 const ORIGIN_HEADER_VALUE = "{{baseUrl}}";
 
-/**
- * Sample value of each variable that a pre-request script adds to a body, which another request of the collection keeps.
- *
- * `groupExport` is the body that "Export a group as JSON" answers, sent back by "Import a group".
- */
-const SCRIPT_VARIABLE_SAMPLES: Readonly<Record<string, unknown>> = {
-  groupExport: {
-    format: "spendid.group",
-    version: 1,
-    exportedAt: "2026-05-01T10:00:00.000Z",
-    group: { title: "Trip to Lisbon", description: null, icon: null, currencyCode: "EUR" },
-    participants: [{ id: VARIABLE_VALUE, name: "Ada", archived: false }],
-    categories: [],
-    expenses: [],
-  },
-};
-
-/** A field that a pre-request script adds to the body, `field: bru.getVar("variable")` inside `req.setBody`. */
-const SCRIPT_BODY_FIELD = /(\w+): bru\.getVar\("(\w+)"\)/g;
-
 /** A request of the Bruno collection, as far as the tests read it. */
 type BrunoRequest = {
   /** Path of the file, relative to the collection. */
@@ -76,8 +56,6 @@ type BrunoRequest = {
   readonly jsonBody?: string;
   /** Names of the fields of the multipart body. */
   readonly formFields?: readonly string[];
-  /** Fields that the pre-request script adds to the JSON body, with the variable that holds the value of each. */
-  readonly scriptFields: Readonly<Record<string, string>>;
 };
 
 /** Reads the lines of a block of a `.bru` file, `name {` to the `}` that closes it at the start of a line. */
@@ -115,8 +93,6 @@ function parseBrunoRequest(file: string, text: string): BrunoRequest | undefined
   const headerLines = blockLines(text, "headers") ?? [];
   const jsonBody = blockLines(text, "body:json");
   const form = blockLines(text, "body:multipart-form");
-  const script = (blockLines(text, "script:pre-request") ?? []).join("\n");
-  const setBody = script.includes("req.setBody(") ? script : "";
 
   return {
     file,
@@ -133,9 +109,6 @@ function parseBrunoRequest(file: string, text: string): BrunoRequest | undefined
     bodyMode: blockValue(lines, "body") ?? "none",
     ...(jsonBody === undefined ? {} : { jsonBody: jsonBody.join("\n") }),
     ...(form === undefined ? {} : { formFields: form.map((line) => line.trim().split(":")[0] ?? "") }),
-    scriptFields: Object.fromEntries(
-      [...setBody.matchAll(SCRIPT_BODY_FIELD)].map(([, field, variable]) => [field, variable]),
-    ),
   };
 }
 
@@ -167,26 +140,17 @@ function queryNames(request: BrunoRequest): readonly string[] {
   return query === undefined ? [] : [...new URLSearchParams(query).keys()];
 }
 
-function scriptVariableSample(variable: string): unknown {
-  if (!Object.hasOwn(SCRIPT_VARIABLE_SAMPLES, variable)) {
-    throw new Error(`A pre-request script adds the variable ${variable} to a body, which has no sample value.`);
-  }
-
-  return SCRIPT_VARIABLE_SAMPLES[variable];
-}
-
 /**
  * Builds the body that Bruno sends.
  *
- * A JSON body gets each variable set and the fields of its pre-request script added; a multipart body, one value per
- * field.
+ * A JSON body gets each variable set; a multipart body, one value per field.
  */
 function sentBody(request: BrunoRequest): unknown {
   if (request.formFields !== undefined) {
     return Object.fromEntries(request.formFields.map((field) => [field, FILE_FIELD_VALUE]));
   }
 
-  const body = z
+  return z
     .record(z.string(), z.unknown())
     .parse(
       JSON.parse(
@@ -196,12 +160,6 @@ function sentBody(request: BrunoRequest): unknown {
         ),
       ),
     );
-
-  for (const [field, variable] of Object.entries(request.scriptFields)) {
-    body[field] = scriptVariableSample(variable);
-  }
-
-  return body;
 }
 
 const operations = readExportedOperations();

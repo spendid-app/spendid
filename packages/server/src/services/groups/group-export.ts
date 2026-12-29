@@ -50,7 +50,7 @@ function toGroupExport(content: GroupContent, now: number): GroupExport {
 }
 
 /**
- * Reads the JSON export of a group, which an import turns into a new group.
+ * Reads the JSON export of a group.
  *
  * The group is read as it stood at one moment, in short transactions that let other requests run in between
  * ({@link readGroupContent}), so the expenses reference only participants and categories of the same state. The export

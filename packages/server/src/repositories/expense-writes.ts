@@ -30,7 +30,7 @@ type ExpenseColumns = Pick<
 >;
 
 /** Maps the fields of an expense to its columns. */
-export function expenseColumns(fields: ExpenseFields): ExpenseColumns {
+function expenseColumns(fields: ExpenseFields): ExpenseColumns {
   return {
     type: fields.type,
     title: fields.title,
@@ -43,7 +43,7 @@ export function expenseColumns(fields: ExpenseFields): ExpenseColumns {
 }
 
 /** Maps the payers of an expense to the rows of `expense_payers`. */
-export function payerRows(
+function payerRows(
   groupId: string,
   expenseId: string,
   payers: ExpenseParts["payers"],
@@ -57,7 +57,7 @@ export function payerRows(
 }
 
 /** Maps the shares of an expense to the rows of `expense_shares`. */
-export function shareRows(
+function shareRows(
   groupId: string,
   expenseId: string,
   shares: ExpenseParts["shares"],
