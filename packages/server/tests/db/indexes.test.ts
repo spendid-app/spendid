@@ -89,6 +89,24 @@ const LOOKUPS: readonly Lookup[] = [
     "expenses_deleted",
     (db) => db.selectFrom("expenses").select("group_id").distinct().where("deleted_at", "<", NOW).orderBy("group_id"),
   ],
+  [
+    "expense_payers_participant",
+    (db) =>
+      db
+        .selectFrom("expense_payers")
+        .select("amount")
+        .where("group_id", "=", ID)
+        .where("participant_id", "=", OTHER_ID),
+  ],
+  [
+    "expense_shares_participant",
+    (db) =>
+      db
+        .selectFrom("expense_shares")
+        .select("amount")
+        .where("group_id", "=", ID)
+        .where("participant_id", "=", OTHER_ID),
+  ],
   ["groups_deleted", (db) => db.selectFrom("groups").select("id").where("deleted_at", "<", NOW).orderBy("id")],
 ];
 

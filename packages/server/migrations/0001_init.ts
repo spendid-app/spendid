@@ -250,6 +250,9 @@ async function createExpenses(db: Kysely<unknown>): Promise<void> {
  * Their participant must then belong to that group, and two groups may hold an expense and a participant with the
  * same identifiers. They also cascade from the group itself: on PostgreSQL, deleting a group checks that no row still references its
  * deleted participants before the cascade through the expenses reaches the payers and shares.
+ *
+ * Their key starts with the expense, hence their index by participant: without it, looking up one participant reads
+ * every payer and share of the group.
  */
 async function createExpenseParts(db: Kysely<unknown>): Promise<void> {
   await db.schema
@@ -274,6 +277,11 @@ async function createExpenseParts(db: Kysely<unknown>): Promise<void> {
     )
     .execute();
   await db.schema
+    .createIndex("expense_payers_participant")
+    .on("expense_payers")
+    .columns(["group_id", "participant_id"])
+    .execute();
+  await db.schema
     .createTable("expense_shares")
     .addColumn("expense_id", "text", (column) => column.notNull())
     .addColumn("group_id", "text", (column) => column.notNull().references("groups.id").onDelete("cascade"))
@@ -294,6 +302,11 @@ async function createExpenseParts(db: Kysely<unknown>): Promise<void> {
       "participants",
       ["id", "group_id"],
     )
+    .execute();
+  await db.schema
+    .createIndex("expense_shares_participant")
+    .on("expense_shares")
+    .columns(["group_id", "participant_id"])
     .execute();
 }
 
