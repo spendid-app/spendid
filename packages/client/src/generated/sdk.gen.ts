@@ -351,7 +351,7 @@ export const transferOwnership = <ThrowOnError extends boolean = false>(options:
 /**
  * Remove a member
  *
- * Remove an account from the group (owner only; its participant stays, unlinked).
+ * Remove an account from the group (owner only; its participant stays, unlinked). The invitation link, which the account could read, is replaced: the previous one stops working.
  */
 export const removeMember = <ThrowOnError extends boolean = false>(options: Options<RemoveMemberData, ThrowOnError>): RequestResult<RemoveMemberResponses, RemoveMemberErrors, ThrowOnError> => (options.client ?? client).delete<RemoveMemberResponses, RemoveMemberErrors, ThrowOnError>({
     requestValidator: async (data) => await z.object({

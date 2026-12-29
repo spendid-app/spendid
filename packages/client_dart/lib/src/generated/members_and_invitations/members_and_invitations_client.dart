@@ -223,7 +223,7 @@ class MembersAndInvitationsClient {
 
   /// Remove a member
   ///
-  /// Remove an account from the group (owner only; its participant stays, unlinked).
+  /// Remove an account from the group (owner only; its participant stays, unlinked). The invitation link, which the account could read, is replaced: the previous one stops working.
   Future<void> removeMember({
     Map<String, Object?> extra = const {},
     CancelToken? cancelToken,
