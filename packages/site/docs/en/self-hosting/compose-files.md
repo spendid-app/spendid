@@ -2,6 +2,8 @@
 
 The files of an instance, as they are in the `docker/` folder of the repository at version 0.1.0. Take one of the two sets, never both on the same machine: they belong to the same project, `spendid`, and share the `spendid-data` volume.
 
+In both, the server runs as an unprivileged user (`65532`), without any Linux capability: a folder of the machine mounted on `/data` must belong to that user, and even `--user 0` does not give the rights of root in its container.
+
 ## With SQLite
 
 One container, the database and the media on the `spendid-data` volume. The [compose.minimal.yaml](https://github.com/spendid-app/spendid/blob/v0.1.0/docker/compose.minimal.yaml) file:
