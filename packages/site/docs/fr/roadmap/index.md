@@ -45,6 +45,19 @@ Terminer le travail de la revue de sécurité dans la version 0.1.1.
 
 <div class="roadmap-step later">
 
+## L’emporter sur Android <Badge type="info" text="Plus tard" />
+
+Une première application faite pour le téléphone, pour gérer un groupe où que vous soyez.
+
+- Se connecte à votre propre instance
+- Dépenses, soldes et remboursements
+- Fonctionne hors ligne
+- Installée depuis le fichier publié avec chaque version
+
+</div>
+
+<div class="roadmap-step later">
+
 ## L’utiliser partout <Badge type="info" text="Plus tard" />
 
 Gardez spendid sous la main, avec ou sans réseau.
@@ -72,11 +85,11 @@ Ajoutez plus d’informations à chaque dépense, et tirez davantage d’un grou
 
 <div class="roadmap-step later">
 
-## L’emporter sur Android <Badge type="info" text="Plus tard" />
+## Une application Android complète <Badge type="info" text="Plus tard" />
 
-Une application faite pour le téléphone, avec ce que fait l’application web.
+Sur le téléphone, tout ce que fait l’application web.
 
-- Fonctionne hors ligne
+- Photos de reçus, recherche et filtres
 - Notifications
 - Disponible en dehors du Play Store
 

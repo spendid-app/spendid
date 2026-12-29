@@ -45,6 +45,19 @@ Finish the work of the security review in version 0.1.1.
 
 <div class="roadmap-step later">
 
+## Take it on Android <Badge type="info" text="Later" />
+
+A first app made for the phone, to run a group wherever you are.
+
+- Connects to your own instance
+- Expenses, balances and reimbursements
+- Works offline
+- Installed from the file published with each version
+
+</div>
+
+<div class="roadmap-step later">
+
 ## Use it anywhere <Badge type="info" text="Later" />
 
 Keep spendid at hand, with or without a network.
@@ -72,11 +85,11 @@ Keep more with each expense, and get more out of a group.
 
 <div class="roadmap-step later">
 
-## Take it on Android <Badge type="info" text="Later" />
+## A complete Android app <Badge type="info" text="Later" />
 
-An app made for the phone, with what the web app does.
+On the phone, everything the web app does.
 
-- Works offline
+- Receipt photos, search and filters
 - Notifications
 - Available outside the Play Store
 
