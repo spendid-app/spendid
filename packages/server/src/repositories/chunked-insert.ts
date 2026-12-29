@@ -5,8 +5,8 @@ import { chunksOf, mapInSequence } from "../utils/sequence";
 /**
  * Rows that one insert writes at most.
  *
- * The widest row written this way, an expense, binds 13 parameters, so a chunk stays well below what PostgreSQL
- * (65,535) and a stock SQLite (32,766) bind.
+ * The widest row written this way, a row of the group log, binds 9 parameters, so a chunk stays well below what
+ * PostgreSQL (65,535) and a stock SQLite (32,766) bind.
  */
 const ROWS_PER_INSERT = 1000;
 
