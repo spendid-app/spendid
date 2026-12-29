@@ -65,7 +65,7 @@ Ajoutez plus d’informations à chaque dépense, et tirez davantage d’un grou
 - Photos de reçus
 - Statistiques
 - Moyens de paiement, pour savoir comment rembourser quelqu’un
-- Exports CSV et JSON, et import d’un groupe une fois réécrit
+- Exports CSV et JSON, et import d’un groupe
 - Fil d’activité et notifications
 
 </div>

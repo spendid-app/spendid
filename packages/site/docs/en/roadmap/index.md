@@ -65,7 +65,7 @@ Keep more with each expense, and get more out of a group.
 - Receipt photos
 - Statistics
 - Payment methods, to know how to reimburse someone
-- CSV and JSON exports, and group import once rewritten
+- CSV and JSON exports, and group import
 - Activity feed and notifications
 
 </div>
