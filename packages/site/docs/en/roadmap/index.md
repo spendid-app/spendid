@@ -23,7 +23,29 @@ Run a group from the first expense to the last reimbursement, in a browser.
 
 <div class="roadmap-step next">
 
-## Use it anywhere <Badge text="Next" />
+## A safer first version <Badge text="Next" />
+
+Publish version 0.1.0 with the first fixes of a security review.
+
+- Fixes for what can go wrong in everyday use
+- Fixes that are quick to make
+
+</div>
+
+<div class="roadmap-step later">
+
+## Stronger security <Badge type="info" text="Later" />
+
+Finish the work of the security review in version 0.1.1.
+
+- The remaining points of the review handled
+- The parts not reviewed yet checked too
+
+</div>
+
+<div class="roadmap-step later">
+
+## Use it anywhere <Badge type="info" text="Later" />
 
 Keep spendid at hand, with or without a network.
 
@@ -43,7 +65,7 @@ Keep more with each expense, and get more out of a group.
 - Receipt photos
 - Statistics
 - Payment methods, to know how to reimburse someone
-- CSV and JSON exports
+- CSV and JSON exports, and group import
 - Activity feed and notifications
 
 </div>
