@@ -51,6 +51,11 @@ export const rateLimitedResponse = errorResponse(
   "Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).",
 );
 
+export const uploadRefusedResponse = errorResponse(
+  "Too many requests from this account or address, or too many uploads in progress, of this account or of the server; " +
+    "retry after the delay of retry-after (code rate_limited).",
+);
+
 export const clientTooOldResponse = errorResponse(
   "The version in x-spendid-client is older than the minimum the server supports (code client_too_old).",
 );

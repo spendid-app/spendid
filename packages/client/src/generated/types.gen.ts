@@ -955,7 +955,7 @@ export type ReplaceAvatarErrors = {
      */
     413: ErrorBody;
     /**
-     * Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).
+     * Too many requests from this account or address, or too many uploads in progress, of this account or of the server; retry after the delay of retry-after (code rate_limited).
      */
     429: ErrorBody;
 };
@@ -2431,7 +2431,7 @@ export type UploadAttachmentErrors = {
      */
     413: ErrorBody;
     /**
-     * Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).
+     * Too many requests from this account or address, or too many uploads in progress, of this account or of the server; retry after the delay of retry-after (code rate_limited).
      */
     429: ErrorBody;
 };

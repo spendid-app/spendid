@@ -13,6 +13,7 @@ import {
   rateLimitedResponse,
   unauthenticatedResponse,
   unknownLinkResponse,
+  uploadRefusedResponse,
 } from "./responses";
 
 /**
@@ -117,7 +118,7 @@ function policyResponses(policy: RoutePolicy, config: RouteConfig): RouteRespons
   }
 
   if (policy.rate !== undefined) {
-    responses[429] = rateLimitedResponse;
+    responses[429] = policy.rate === "upload" ? uploadRefusedResponse : rateLimitedResponse;
   }
 
   return responses;

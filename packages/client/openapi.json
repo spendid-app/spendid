@@ -3070,7 +3070,7 @@
             }
           },
           "429": {
-            "description": "Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).",
+            "description": "Too many requests from this account or address, or too many uploads in progress, of this account or of the server; retry after the delay of retry-after (code rate_limited).",
             "content": {
               "application/json": {
                 "schema": {
@@ -6021,7 +6021,7 @@
             }
           },
           "429": {
-            "description": "Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).",
+            "description": "Too many requests from this account or address, or too many uploads in progress, of this account or of the server; retry after the delay of retry-after (code rate_limited).",
             "content": {
               "application/json": {
                 "schema": {

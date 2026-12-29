@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { migrateToLatest } from "../../src/db/migrator";
 import type { AccountRateRule } from "../../src/middlewares/account-rate-limit";
+import { MAX_UPLOADS_PER_ACCOUNT } from "../../src/middlewares/upload-admission";
 import { ConcurrencyLimit } from "../../src/utils/concurrency-limit";
 import { API_PREFIX } from "../../src/utils/openapi";
 import { MS_PER_MINUTE } from "../../src/utils/time";
@@ -135,5 +136,33 @@ describe.each(DATABASE_KINDS)("limits of the uploads of images on %s", (kind) =>
 
     expect((await uploading).status).toBe(status);
     expect(imageEncodes.waiting).toBe(0);
+  });
+
+  test("refuses the uploads of an account beyond those that may wait, without counting them", async () => {
+    const imageEncodes = new ConcurrencyLimit(1);
+    const limited = limitedApp({
+      imageEncodes,
+      accountRateRules: {
+        ...TEST_ACCOUNT_RATE_RULES,
+        upload: { ...TWO_PER_ACCOUNT, perAccount: { max: MAX_UPLOADS_PER_ACCOUNT + 1, windowMs: MS_PER_MINUTE } },
+      },
+    });
+    const { promise: released, resolve: release } = Promise.withResolvers<void>();
+    const busy = imageEncodes.run(async () => await released);
+    const waiting = Array.from({ length: MAX_UPLOADS_PER_ACCOUNT }, async () => await uploadAvatar(limited));
+
+    await waitUntil(() => imageEncodes.waiting === MAX_UPLOADS_PER_ACCOUNT);
+    await expectRateLimited(await uploadPhoto(limited));
+
+    const ofOther = uploadAvatar(limited, other);
+
+    await waitUntil(() => imageEncodes.waiting === MAX_UPLOADS_PER_ACCOUNT + 1);
+    release();
+    await busy;
+
+    const accepted = await Promise.all([...waiting, ofOther]);
+
+    expect(accepted.map((response) => response.status)).toEqual(accepted.map(() => 200));
+    expect((await uploadPhoto(limited)).status).toBe(201);
   });
 });
