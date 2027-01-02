@@ -40,7 +40,12 @@ const mutationEnvelopeSchema = z
 
 export type MutationEnvelope = z.infer<typeof mutationEnvelopeSchema>;
 
-/** Body of `POST /groups/{groupId}/mutations`: the mutations of the outbox, in the order to apply them. */
+/**
+ * Body of `POST /groups/{groupId}/mutations`: the mutations of the outbox, in the order to apply them.
+ *
+ * Unlike the other bodies, it ignores a field it does not know: one beside the mutations holds nothing that the user
+ * wrote, and refusing it would block the whole outbox of an app newer than the server.
+ */
 export const mutationBatchSchema = z.object({
   mutations: z
     .array(mutationEnvelopeSchema)

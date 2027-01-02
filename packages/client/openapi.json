@@ -127,7 +127,8 @@
           "type",
           "mutationId",
           "baseRev"
-        ]
+        ],
+        "additionalProperties": false
       },
       "CurrencyCode": {
         "type": "string",
@@ -171,7 +172,8 @@
           "mutationId",
           "entityId",
           "name"
-        ]
+        ],
+        "additionalProperties": false
       },
       "ParticipantDeleteMutation": {
         "type": "object",
@@ -200,7 +202,8 @@
           "mutationId",
           "entityId",
           "baseRev"
-        ]
+        ],
+        "additionalProperties": false
       },
       "CategoryUpsertMutation": {
         "type": "object",
@@ -248,7 +251,8 @@
           "entityId",
           "name",
           "icon"
-        ]
+        ],
+        "additionalProperties": false
       },
       "CategoryDeleteMutation": {
         "type": "object",
@@ -277,7 +281,8 @@
           "mutationId",
           "entityId",
           "baseRev"
-        ]
+        ],
+        "additionalProperties": false
       },
       "ExpenseUpsertMutation": {
         "type": "object",
@@ -316,7 +321,8 @@
           "mutationId",
           "entityId",
           "expense"
-        ]
+        ],
+        "additionalProperties": false
       },
       "ExpenseInput": {
         "type": "object",
@@ -372,7 +378,7 @@
           "payers": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Payer"
+              "$ref": "#/components/schemas/PayerInput"
             },
             "minItems": 1,
             "maxItems": 1000
@@ -395,14 +401,15 @@
           "splitMethod",
           "payers",
           "shares"
-        ]
+        ],
+        "additionalProperties": false
       },
       "PositiveMinorUnits": {
         "type": "integer",
         "minimum": 1,
         "maximum": 1000000000000
       },
-      "Payer": {
+      "PayerInput": {
         "type": "object",
         "properties": {
           "participantId": {
@@ -416,7 +423,8 @@
         "required": [
           "participantId",
           "amountMinor"
-        ]
+        ],
+        "additionalProperties": false
       },
       "ShareInput": {
         "type": "object",
@@ -476,7 +484,8 @@
           "mutationId",
           "entityId",
           "baseRev"
-        ]
+        ],
+        "additionalProperties": false
       },
       "ErrorBody": {
         "type": "object",
@@ -566,7 +575,8 @@
             "type": "string",
             "maxLength": 35
           }
-        }
+        },
+        "additionalProperties": false
       },
       "GroupPage": {
         "type": "object",
@@ -933,7 +943,8 @@
           "title",
           "currencyCode",
           "participants"
-        ]
+        ],
+        "additionalProperties": false
       },
       "GroupCreateParticipant": {
         "type": "object",
@@ -951,7 +962,8 @@
         "required": [
           "id",
           "name"
-        ]
+        ],
+        "additionalProperties": false
       },
       "InvitationToken": {
         "type": "object",
@@ -1007,7 +1019,8 @@
         },
         "required": [
           "participantId"
-        ]
+        ],
+        "additionalProperties": false
       },
       "OwnershipTransfer": {
         "type": "object",
@@ -1019,7 +1032,8 @@
         },
         "required": [
           "userId"
-        ]
+        ],
+        "additionalProperties": false
       },
       "Participant": {
         "type": "object",
@@ -1375,6 +1389,22 @@
           "updatedAt"
         ]
       },
+      "Payer": {
+        "type": "object",
+        "properties": {
+          "participantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amountMinor": {
+            "$ref": "#/components/schemas/PositiveMinorUnits"
+          }
+        },
+        "required": [
+          "participantId",
+          "amountMinor"
+        ]
+      },
       "Share": {
         "type": "object",
         "properties": {
@@ -1669,7 +1699,8 @@
           "kind",
           "label",
           "value"
-        ]
+        ],
+        "additionalProperties": false
       },
       "PaymentMethodUpdate": {
         "type": "object",
@@ -1692,7 +1723,8 @@
             "type": "string",
             "maxLength": 2048
           }
-        }
+        },
+        "additionalProperties": false
       },
       "PaymentMethodReadPage": {
         "type": "object",
@@ -1910,7 +1942,8 @@
           "withoutParticipant": {
             "type": "boolean"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "ServerInfo": {
         "type": "object",
@@ -2571,7 +2604,8 @@
                 },
                 "required": [
                   "file"
-                ]
+                ],
+                "additionalProperties": false
               }
             }
           }
@@ -5324,7 +5358,8 @@
                 },
                 "required": [
                   "file"
-                ]
+                ],
+                "additionalProperties": false
               }
             }
           }

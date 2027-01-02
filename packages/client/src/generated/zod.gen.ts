@@ -39,11 +39,6 @@ export const zCategoryDeleteMutation = z.object({
 
 export const zPositiveMinorUnits = z.int();
 
-export const zPayer = z.object({
-    participantId: z.uuid(),
-    amountMinor: zPositiveMinorUnits
-});
-
 export const zMinorUnits = z.int();
 
 export const zExpenseDeleteMutation = z.object({
@@ -225,6 +220,11 @@ export const zBalances = z.object({
         to: z.uuid(),
         amountMinor: zAggregateMinorUnits
     }))
+});
+
+export const zPayer = z.object({
+    participantId: z.uuid(),
+    amountMinor: zPositiveMinorUnits
 });
 
 export const zShare = z.object({

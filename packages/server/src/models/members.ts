@@ -8,14 +8,14 @@ export const memberParamsSchema = groupParamsSchema.extend({ userId: z.uuid() })
 
 /** Participant that a member of a group links their account to. */
 export const memberParticipantSchema = z
-  .object({
+  .strictObject({
     participantId: clientIdSchema,
   })
   .openapi("MemberParticipant");
 
 /** Member that becomes the owner of a group. */
 export const ownershipTransferSchema = z
-  .object({
+  .strictObject({
     userId: z.uuid(),
   })
   .openapi("OwnershipTransfer");

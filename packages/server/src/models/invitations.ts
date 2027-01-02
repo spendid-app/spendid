@@ -18,7 +18,7 @@ export type InvitationPreview = z.infer<typeof invitationPreviewSchema>;
 
 /** Choice of the account that joins: a participant to claim, the name of one to create, or none of them. */
 export const invitationJoinSchema = z
-  .object({
+  .strictObject({
     participantId: z.uuid().toLowerCase().optional(),
     newParticipantName: participantNameSchema.optional(),
     withoutParticipant: withoutParticipantSchema,

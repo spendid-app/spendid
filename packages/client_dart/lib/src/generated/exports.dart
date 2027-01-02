@@ -103,6 +103,7 @@ export 'synchronization/models/mutation_result_status.dart';
 export 'synchronization/models/participant_delete_mutation_type.dart';
 export 'synchronization/models/participant_upsert_mutation_type.dart';
 export 'synchronization/models/payer.dart';
+export 'synchronization/models/payer_input.dart';
 export 'synchronization/models/positive_minor_units.dart';
 export 'synchronization/models/recent_activity_entry.dart';
 export 'synchronization/models/recent_activity_group.dart';

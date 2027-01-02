@@ -36,7 +36,7 @@ export const categoryListSchema = z.array(categorySchema);
 
 /** Creation or change of a category, sent through the mutations of the group. */
 export const categoryUpsertMutationSchema = z
-  .object({
+  .strictObject({
     type: z.literal("category.upsert"),
     mutationId: mutationIdSchema,
     /** Category to create or change, with the identifier the client generated. */
@@ -57,7 +57,7 @@ export type CategoryUpsert = Pick<CategoryUpsertMutation, "entityId" | "name" | 
 
 /** Deletion of a category, which leaves its expenses without a category, sent through the mutations of the group. */
 export const categoryDeleteMutationSchema = z
-  .object({
+  .strictObject({
     type: z.literal("category.delete"),
     mutationId: mutationIdSchema,
     entityId: clientIdSchema,

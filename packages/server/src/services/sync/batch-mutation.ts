@@ -22,7 +22,8 @@ const REQUEST_DIGEST_ALGORITHM = "sha256";
 /**
  * Levels of arrays and objects that a mutation may nest, its envelope included.
  *
- * Far above those of a real one (4, down to a share of an expense), so that a later client may nest its fields deeper.
+ * Far above those of a real one (4, down to a share of an expense): it bounds the work that an untrusted mutation asks
+ * for before its schema is checked.
  */
 export const MAX_MUTATION_DEPTH = 32;
 
