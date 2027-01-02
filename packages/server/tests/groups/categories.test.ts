@@ -46,17 +46,6 @@ const LATER = FIXTURE_NOW + 60_000;
  */
 const CATEGORIES_BEYOND_ONE_INSERT = 42_000;
 
-/** Summary of the log row of an expense whose category a deletion reset: the expense written by `insertExpenseRow`. */
-function resetSummary(payerId: string): string {
-  return JSON.stringify({
-    type: "expense",
-    title: "Dinner",
-    amountMinor: "3000",
-    payerIds: [payerId],
-    fields: ["categoryId"],
-  });
-}
-
 const nextId = fixedIdSequence();
 
 describe("category mutation inputs", () => {
@@ -285,58 +274,29 @@ describe.each(DATABASE_KINDS)("category mutations on %s", (kind) => {
   });
 
   describe("category.delete", () => {
-    test("leaves its expenses without a category on both databases, with one log row per live expense", async () => {
+    test("leaves its expenses without a category, at the same revision, and writes its own log row alone", async () => {
       const groupId = await newGroup();
       const categoryId = await category(groupId, "Restaurant");
       const keptCategoryId = await category(groupId, "Travel", 1);
       const payerId = nextId();
-      const [firstId, secondId, deletedId, otherId] = [nextId(), nextId(), nextId(), nextId()];
+      const [liveId, deletedId, otherId] = [nextId(), nextId(), nextId()];
 
       await insertParticipantRow(database.db, groupId, { id: payerId, name: "Alice" });
-
-      await Promise.all(
-        [secondId, firstId].map((id) => insertExpenseRow(database.db, groupId, { id, payerId, categoryId })),
-      );
+      await insertExpenseRow(database.db, groupId, { id: liveId, payerId, categoryId });
       await insertExpenseRow(database.db, groupId, { id: deletedId, payerId, categoryId, deletedAt: FIXTURE_NOW });
       await insertExpenseRow(database.db, groupId, { id: otherId, payerId, categoryId: keptCategoryId });
 
-      expect(await remove(groupId, categoryId)).toEqual({ seq: 3 });
+      expect(await remove(groupId, categoryId)).toEqual({ seq: 1 });
       expect(await stored(groupId, categoryId)).toBeUndefined();
 
-      expect(await Promise.all([firstId, secondId].map((id) => expenseState(groupId, id)))).toEqual([
-        { category_id: null, rev: 2, updated_at: LATER },
-        { category_id: null, rev: 2, updated_at: LATER },
+      expect(await Promise.all([liveId, deletedId].map((id) => expenseState(groupId, id)))).toEqual([
+        { category_id: null, rev: 1, updated_at: FIXTURE_NOW },
+        { category_id: null, rev: 1, updated_at: FIXTURE_NOW },
       ]);
 
-      expect(await expenseState(groupId, deletedId)).toEqual({ category_id: null, rev: 1, updated_at: FIXTURE_NOW });
       expect((await expenseState(groupId, otherId)).category_id).toBe(keptCategoryId);
-      expect(
-        (await readLog(database.db, groupId)).map((row) => ({
-          seq: row.seq,
-          entity: row.entity,
-          entity_id: row.entity_id,
-          op: row.op,
-          summary: row.summary,
-          created_at: row.created_at,
-        })),
-      ).toEqual([
-        {
-          seq: 1,
-          entity: "expense",
-          entity_id: firstId,
-          op: "upsert",
-          summary: resetSummary(payerId),
-          created_at: LATER,
-        },
-        {
-          seq: 2,
-          entity: "expense",
-          entity_id: secondId,
-          op: "upsert",
-          summary: resetSummary(payerId),
-          created_at: LATER,
-        },
-        { seq: 3, entity: "category", entity_id: categoryId, op: "delete", summary: "{}", created_at: LATER },
+      expect(await readLog(database.db, groupId)).toMatchObject([
+        { seq: 1, entity: "category", entity_id: categoryId, op: "delete", summary: "{}", created_at: LATER },
       ]);
     });
 

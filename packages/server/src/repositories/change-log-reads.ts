@@ -114,6 +114,30 @@ export async function findEntryId(executor: Executor, groupId: string, seq: numb
 }
 
 /**
+ * Tells whether the log of a group says that an entity was deleted, through the index of the entities of the log.
+ *
+ * It tells an entity that the group had from one it never had, for the kinds that leave no tombstone.
+ */
+export async function isDeletionLogged(
+  executor: Executor,
+  groupId: string,
+  entity: ChangeEntity,
+  entityId: string,
+): Promise<boolean> {
+  const row = await executor
+    .selectFrom("change_log")
+    .select("seq")
+    .where("group_id", "=", groupId)
+    .where("entity", "=", entity)
+    .where("entity_id", "=", entityId)
+    .where("op", "=", "delete")
+    .limit(1)
+    .executeTakeFirst();
+
+  return row !== undefined;
+}
+
+/**
  * Reads rows of a group log after a number.
  *
  * @param range - Number after which the rows start, and how many to read at most.

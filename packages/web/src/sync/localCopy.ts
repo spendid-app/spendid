@@ -49,6 +49,16 @@ async function removeExpense(database: LocalDatabase, groupId: string, expenseId
     .delete();
 }
 
+/** Removes a category, which its expenses lose: its deletion logs no row of theirs, and leaves their revision alone. */
+async function removeCategory(database: LocalDatabase, groupId: string, categoryId: string): Promise<void> {
+  await database.categories.delete([groupId, categoryId]);
+  await database.expenses
+    .where("groupId")
+    .equals(groupId)
+    .filter((row) => row.entity.categoryId === categoryId)
+    .modify({ "entity.categoryId": null });
+}
+
 async function updateGroup(database: LocalDatabase, groupId: string, data: unknown): Promise<void> {
   const group = schemas.zGroup.parse(data);
   const local = await database.groups.get(groupId);
@@ -63,10 +73,12 @@ interface EntityState {
   readonly entity: Change["entity"];
   readonly entityId: string;
   readonly data: unknown;
+  /** What the log entry did, `undefined` for a state that no entry carries. */
+  readonly op?: Change["op"];
 }
 
 async function applyState(database: LocalDatabase, groupId: string, state: EntityState): Promise<void> {
-  const { entityId, data } = state;
+  const { entityId, data, op } = state;
 
   switch (state.entity) {
     case "group": {
@@ -81,8 +93,13 @@ async function applyState(database: LocalDatabase, groupId: string, state: Entit
     }
 
     case "category": {
+      // The entry of a deletion carries the category when it was created again since, under the same identifier.
+      if (op === "delete" || data === null) {
+        await removeCategory(database, groupId, entityId);
+      }
+
       return data === null
-        ? database.categories.delete([groupId, entityId])
+        ? undefined
         : upsertRow(database.categories, { groupId, id: entityId, entity: schemas.zCategory.parse(data) });
     }
 
@@ -128,10 +145,10 @@ async function advanceTo(database: LocalDatabase, local: LocalGroup, last: Chang
  * Applies the pages of a catch-up to the local copy of a group, in one transaction.
  *
  * Each state is written unless the copy holds the same revision or a newer one; `null` removes the entity, and the
- * photos of a removed expense go with it. The copy then records `nextSeq` and `nextEntryId` of the last page, together.
- * Nothing is written when the copy was cleared while the pages were read. Nor are they applied when the copy is already
- * past them: without the Web Locks API, another tab may have caught up further meanwhile, and older pages would bring
- * back what later ones deleted.
+ * photos of a removed expense go with it, and the expenses of a deleted category lose it. The copy then records
+ * `nextSeq` and `nextEntryId` of the last page, together. Nothing is written when the copy was cleared while the pages
+ * were read. Nor are they applied when the copy is already past them: without the Web Locks API, another tab may have
+ * caught up further meanwhile, and older pages would bring back what later ones deleted.
  *
  * @param database - The local database.
  * @param groupId - The group, whose copy was loaded when the pages were asked for.

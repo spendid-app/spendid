@@ -11,6 +11,8 @@ export type ScenarioExpense = {
   readonly payers: readonly ParticipantAmount[];
   /** Inputs of the split, the field of the method only; the server computes the shares. */
   readonly shares: readonly SplitInput[];
+  /** Category of the expense, none when undefined. */
+  readonly categoryId?: string;
 };
 
 /** Creation or change of a participant, before the client adds its base revision. */
@@ -19,6 +21,19 @@ export type ScenarioParticipantUpsert = {
   readonly entityId: string;
   readonly name: string;
   readonly archived?: boolean;
+};
+
+/** Creation or change of a category, before the client adds its base revision. */
+export type ScenarioCategoryUpsert = {
+  readonly type: "category.upsert";
+  readonly entityId: string;
+  readonly name: string;
+};
+
+/** Deletion of a category, before the client adds its base revision. */
+export type ScenarioCategoryDelete = {
+  readonly type: "category.delete";
+  readonly entityId: string;
 };
 
 /** Creation or change of an expense, before the client adds its base revision and log number. */
@@ -35,7 +50,12 @@ export type ScenarioExpenseDelete = {
 };
 
 /** A change the user of a client makes, as the scenario gives it. */
-export type ScenarioMutation = ScenarioParticipantUpsert | ScenarioExpenseUpsert | ScenarioExpenseDelete;
+export type ScenarioMutation =
+  | ScenarioParticipantUpsert
+  | ScenarioCategoryUpsert
+  | ScenarioCategoryDelete
+  | ScenarioExpenseUpsert
+  | ScenarioExpenseDelete;
 
 /** What the network does to a batch: lose the request, or lose the response once the server applied the batch. */
 type NetworkFailure = "request-lost" | "response-lost";
@@ -128,11 +148,12 @@ export type ExpectedParticipant = {
   readonly linked: boolean;
 };
 
-/** A live expense at the end: its revision, its title and the shares sorted by participant identifier. */
+/** A live expense at the end: its revision, its title, its category and the shares sorted by participant identifier. */
 export type ExpectedExpense = {
   readonly id: string;
   readonly rev: number;
   readonly title: string;
+  readonly categoryId: string | null;
   readonly shares: readonly ParticipantAmount[];
 };
 

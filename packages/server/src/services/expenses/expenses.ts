@@ -12,6 +12,7 @@ import type {
 import type { AppliedDelete, AppliedUpsert } from "../../models/mutations";
 import { readCategory } from "../../repositories/category-reads";
 import { appendLogEntry } from "../../repositories/change-log";
+import { isDeletionLogged } from "../../repositories/change-log-reads";
 import { countLiveExpenses, readExpense } from "../../repositories/expense-reads";
 import type { StoredExpense } from "../../repositories/expense-reads";
 import {
@@ -125,16 +126,33 @@ async function assertRoomForExpense(trx: Transaction<Database>, groupId: string,
   }
 }
 
-async function assertReferences(
+/**
+ * Reads the category that an expense keeps: none for one that the group deleted.
+ *
+ * The client may not have known of the deletion when its user wrote the expense.
+ */
+async function keptCategoryId(
+  trx: Transaction<Database>,
+  groupId: string,
+  categoryId: string | null,
+): Promise<string | null> {
+  if (categoryId === null || (await readCategory(trx, groupId, categoryId)) !== undefined) {
+    return categoryId;
+  }
+
+  if (await isDeletionLogged(trx, groupId, "category", categoryId)) {
+    return null;
+  }
+
+  throw new MutationRejection("invalid_reference", `The category ${categoryId} was never in the group.`);
+}
+
+async function assertParticipants(
   trx: Transaction<Database>,
   groupId: string,
   expense: ExpenseInput,
   current: StoredExpense | undefined,
 ): Promise<void> {
-  if (expense.categoryId !== null && (await readCategory(trx, groupId, expense.categoryId)) === undefined) {
-    throw new MutationRejection("invalid_reference", `The category ${expense.categoryId} is not in the group.`);
-  }
-
   await assertParticipantReferences(
     trx,
     groupId,
@@ -188,17 +206,17 @@ async function changeExpense(
  * Applies an `expense.upsert`: creates or edits an expense or a reimbursement, computes its shares, writes its log row.
  *
  * The rules of the server come first, each with its own code: the currency of the expense, the limit of expenses on a
- * creation, then the references to its category and its participants. The shares are then computed with `core` from
- * the inputs of the split, on every write, so a share sent by a client never counts; a rule of `core` that the inputs
- * break rejects the mutation with `invalid_mutation` and the code of that rule. Last, the stored payers and shares
- * are checked against the amount. Any member edits any expense.
+ * creation, then the references to its category and its participants; a category that the group deleted counts as none.
+ * The shares are then computed with `core` from the inputs of the split, on every write, so a share sent by a client
+ * never counts; a rule of `core` that the inputs break rejects the mutation with `invalid_mutation` and the code of that
+ * rule. Last, the stored payers and shares are checked against the amount. Any member edits any expense.
  *
  * @param upsert - Validated expense, with the inputs of its split.
  * @param context - Account behind the mutation, and time of the change.
  * @returns The new revision and the number of the log row.
  * @throws {MutationRejection} `currency_mismatch` when the expense is not in the currency of the group,
  *   `limit_reached` when a creation exceeds the live expenses of the group, `invalid_reference` for a category the
- *   group lacks or a participant the expense may not reference, `invalid_mutation` for a rule of `core`.
+ *   group never had or a participant the expense may not reference, `invalid_mutation` for a rule of `core`.
  * @throws {Error} The expense is deleted: the batch answers the edit of a deleted expense with a conflict first.
  */
 export async function applyExpenseUpsert(
@@ -220,9 +238,14 @@ export async function applyExpenseUpsert(
     await assertRoomForExpense(trx, groupId, limits);
   }
 
-  await assertReferences(trx, groupId, upsert.expense, current);
+  const categoryId = await keptCategoryId(trx, groupId, upsert.expense.categoryId);
 
-  const next: ExpenseVersion = { ...fieldsOf(upsert.expense), ...computeExpenseParts(upsert.expense, currency) };
+  await assertParticipants(trx, groupId, upsert.expense, current);
+
+  const next: ExpenseVersion = {
+    ...fieldsOf({ ...upsert.expense, categoryId }),
+    ...computeExpenseParts(upsert.expense, currency),
+  };
 
   if (current === undefined) {
     return await createExpense(trx, groupId, upsert.entityId, next, context);

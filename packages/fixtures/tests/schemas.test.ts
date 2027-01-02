@@ -366,6 +366,10 @@ const MALFORMED_SCENARIOS: readonly MalformedScenario[] = [
     build: (valid) => withFirstExpense(valid, (expense) => ({ ...expense, amount: 9000 })),
   },
   {
+    title: "an expense whose category is null instead of left out",
+    build: (valid) => withFirstExpense(valid, (expense) => ({ ...expense, categoryId: null })),
+  },
+  {
     title: "a share input of another split method",
     build: (valid) =>
       withFirstExpense(valid, (expense) => ({

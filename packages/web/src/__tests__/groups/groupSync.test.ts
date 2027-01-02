@@ -27,6 +27,7 @@ import {
   synchronizeCopy,
   synchronizerOfOtherTab,
 } from "../support/localDatabase";
+import { RESTAURANT } from "../support/expenses";
 import { useBrowserLocks } from "../support/locks";
 import {
   ANN,
@@ -371,6 +372,64 @@ describe("loading a group", () => {
     await synchronize(database);
 
     expect(await viewOf(database)).toMatchObject({ expenses: [], media: [] });
+  });
+
+  test("shows an expense without a category once its category is deleted, even under a change not sent yet", async () => {
+    const database = emptyLocalDatabase();
+    const expense: Expense = { ...THEIRS, type: "expense", categoryId: RESTAURANT.id };
+    const other: Expense = { ...expense, id: EXPENSE_ID };
+    server.use(
+      http.get(`${GROUP_URL}/snapshot`, () =>
+        HttpResponse.json(
+          snapshotPage(GROUP, 3, { participants: [ANN, BEN], categories: [RESTAURANT], expenses: [expense, other] }),
+        ),
+      ),
+      http.get(`${GROUP_URL}/changes`, () =>
+        HttpResponse.json(
+          changesPage(4, [{ ...participantRemoval(4, ANN), entity: "category", entityId: RESTAURANT.id }]),
+        ),
+      ),
+    );
+    await synchronize(database);
+    await writeChange(database, GROUP.id, {
+      type: "expense.upsert",
+      entityId: other.id,
+      expense: { ...TAXI, categoryId: RESTAURANT.id },
+    });
+
+    const view = await viewOf(database);
+
+    expect(view?.categories).toEqual([]);
+    expect(view?.expenses.map(({ categoryId }) => categoryId)).toEqual([null, null]);
+  });
+
+  test.each([
+    ["in the same catch-up", true],
+    ["in a later catch-up", false],
+  ])("keeps an expense out of a category deleted then created again %s", async (_when, together) => {
+    const database = emptyLocalDatabase();
+    const expense: Expense = { ...THEIRS, type: "expense", categoryId: RESTAURANT.id };
+    const recreated = { ...RESTAURANT, name: "Food" };
+    const entry = { ...participantRemoval(4, ANN), entity: "category", entityId: RESTAURANT.id } as const;
+    const creation: Change = { ...entry, seq: 5, entryId: entryIdOf(5), op: "upsert", rev: 1, data: recreated };
+    /* An entry carries the state of its entity when the page is read: here, the category created again. */
+    const catchUps = together
+      ? [changesPage(3), changesPage(5, [{ ...entry, rev: 1, data: recreated }, creation])]
+      : [changesPage(3), changesPage(4, [entry]), changesPage(5, [creation])];
+    server.use(
+      http.get(`${GROUP_URL}/snapshot`, () =>
+        HttpResponse.json(
+          snapshotPage(GROUP, 3, { participants: [ANN, BEN], categories: [RESTAURANT], expenses: [expense] }),
+        ),
+      ),
+    );
+
+    for (const page of catchUps) {
+      server.use(http.get(`${GROUP_URL}/changes`, () => HttpResponse.json(page)));
+      await synchronize(database);
+    }
+
+    expect(await viewOf(database)).toMatchObject({ categories: [recreated], expenses: [{ categoryId: null }] });
   });
 
   test("keeps a state newer than the one a change carries", async () => {

@@ -1,6 +1,6 @@
 import { MAX_MUTATIONS_PER_BATCH } from "@spendid/shared";
 
-import { isCreationRequest } from "./sync-rules";
+import { isCreationRequest, isDeletion } from "./sync-rules";
 import type { SentMutation } from "./sync-rules";
 import type { ServerResult } from "./sync-server";
 import type { ConflictChoice, ScenarioMutation } from "./sync-scenario";
@@ -34,7 +34,7 @@ function foldedMutation(earlier: SentMutation, later: SentMutation): SentMutatio
     ...(baseSeq === undefined ? {} : { baseSeq }),
   };
 
-  if (later.type === "expense.delete") {
+  if (isDeletion(later)) {
     return { type: later.type, entityId: later.entityId, ...sent };
   }
 
@@ -49,7 +49,9 @@ type Knowledge = {
 };
 
 function entityKey(mutation: ScenarioMutation): string {
-  return `${mutation.type === "participant.upsert" ? "participant" : "expense"}:${mutation.entityId}`;
+  const [kind] = mutation.type.split(".");
+
+  return `${kind}:${mutation.entityId}`;
 }
 
 /**
@@ -114,8 +116,8 @@ export class ClientModel {
     const earlier = this.#outbox.findLast((entry) => entityKey(entry.mutation) === key);
     const baseRev = earlier === undefined ? this.#knowledge?.revisions.get(key) : (earlier.ackedRev ?? undefined);
 
-    if (mutation.type === "expense.delete" && earlier === undefined && baseRev === undefined) {
-      throw new Error(`The client ${this.name} deletes the expense ${mutation.entityId}, which it does not hold.`);
+    if (isDeletion(mutation) && earlier === undefined && baseRev === undefined) {
+      throw new Error(`The client ${this.name} deletes the entity ${key}, which it does not hold.`);
     }
 
     if (earlier?.state === "conflict") {

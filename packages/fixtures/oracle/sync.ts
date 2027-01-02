@@ -223,6 +223,7 @@ function expectedEnd(play: Play, recording: Recording): SyncExpectation {
     id,
     rev: row.rev,
     title: row.expense.title,
+    categoryId: row.expense.categoryId ?? null,
     shares: sharesOf(row, currency),
     type: row.expense.type,
     total: row.expense.amount,
@@ -244,7 +245,7 @@ function expectedEnd(play: Play, recording: Recording): SyncExpectation {
     batches: recording.batches,
     pulls: recording.pulls,
     participants: expectedParticipants(play),
-    expenses: expenses.map(({ id, rev, title, shares }) => ({ id, rev, title, shares })),
+    expenses: expenses.map(({ id, rev, title, categoryId, shares }) => ({ id, rev, title, categoryId, shares })),
     balances: settlement.balances,
     transfers: settlement.transfers,
   };

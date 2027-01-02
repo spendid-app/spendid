@@ -448,6 +448,7 @@
         "id": "0193a8c2-0000-7000-8000-0000000000e1",
         "rev": 3,
         "title": "Rent of May",
+        "categoryId": null,
         "shares": [
           {
             "participantId": "0193a8c2-0000-7000-8000-0000000000a1",
@@ -467,6 +468,7 @@
         "id": "0193a8c2-0000-7000-8000-0000000000e2",
         "rev": 1,
         "title": "Electricity",
+        "categoryId": null,
         "shares": [
           {
             "participantId": "0193a8c2-0000-7000-8000-0000000000a1",
@@ -486,6 +488,7 @@
         "id": "0193a8c2-0000-7000-8000-0000000000e3",
         "rev": 1,
         "title": "Internet",
+        "categoryId": null,
         "shares": [
           {
             "participantId": "0193a8c2-0000-7000-8000-0000000000a1",

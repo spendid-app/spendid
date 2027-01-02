@@ -20,6 +20,8 @@ const BEN = "0193a8c2-0000-7000-8000-0000000000a2";
 const CARL = "0193a8c2-0000-7000-8000-0000000000a3";
 const DINNER = "0193a8c2-0000-7000-8000-0000000000e1";
 const REPAYMENT = "0193a8c2-0000-7000-8000-0000000000e2";
+const MEALS = "0193a8c2-0000-7000-8000-0000000000c1";
+const OUTINGS = "0193a8c2-0000-7000-8000-0000000000c2";
 
 const OWNER = "Owner";
 const MEMBER = "Member";
@@ -88,6 +90,10 @@ function expenseUpsert(n: number, expense: ScenarioExpense, baseRev?: number): S
 
 function expenseDelete(n: number, baseRev: number): SentMutation {
   return { type: "expense.delete", mutationId: mutationId(n), entityId: DINNER, baseRev };
+}
+
+function categoryUpsert(n: number, entityId: string, name: string): SentMutation {
+  return { type: "category.upsert", mutationId: mutationId(n), entityId, name };
 }
 
 function annUpsert(name: string): ScenarioParticipantUpsert {
@@ -215,6 +221,28 @@ describe("server model", () => {
     ]);
 
     expect(statusesOf(results)).toEqual(["applied", "rejected:invalid_reference"]);
+  });
+
+  test("keeps the revision of an expense whose category is deleted, and reads that category as none afterwards", () => {
+    const server = serverWithDinner();
+
+    server.applyBatch(OWNER, [
+      categoryUpsert(4, MEALS, "Meals"),
+      expenseUpsert(5, { ...dinner(), categoryId: MEALS }, 1),
+      { type: "category.delete", mutationId: mutationId(6), entityId: MEALS, baseRev: 1 },
+    ]);
+
+    const deleted = server.expenses.get(DINNER);
+
+    expect([deleted?.rev, deleted?.expense.categoryId, server.position]).toEqual([2, undefined, 6]);
+
+    const results = server.applyBatch(OWNER, [
+      expenseUpsert(7, { ...dinner("7000"), categoryId: MEALS }, 2),
+      expenseUpsert(8, { ...dinner("8000"), categoryId: OUTINGS }, 3),
+    ]);
+
+    expect(statusesOf(results)).toEqual(["applied", "rejected:invalid_reference"]);
+    expect(server.expenses.get(DINNER)?.expense).toEqual(dinner("7000"));
   });
 
   test("rejects an expense whose payers do not sum to its amount", () => {
@@ -458,6 +486,7 @@ describe("sync oracle", () => {
         id: DINNER,
         rev: 3,
         title: "Dinner",
+        categoryId: null,
         shares: [
           { participantId: ANN, amount: "4000" },
           { participantId: BEN, amount: "4000" },

@@ -582,6 +582,7 @@
         "id": "0193a8c2-0000-7000-8000-0000000000e1",
         "rev": 3,
         "title": "Hotel, two nights",
+        "categoryId": null,
         "shares": [
           {
             "participantId": "0193a8c2-0000-7000-8000-0000000000a1",

@@ -73,7 +73,8 @@ function revOf(data: object): number | null {
  * page by page and catches up from the `seq` of its first page, and applies each state as an upsert on `rev`: a state
  * whose revision is not newer than the local one is ignored, `null` removes the entity. The photos of an expense
  * go with it, as its payers and shares do: deleting an expense writes no log row for them. A participant is linked
- * when one of the memberships names it: joining and leaving log no participant row, so the stored value goes stale.
+ * when one of the memberships names it: joining and leaving log no participant row, so the stored value goes stale. The
+ * expenses of a category lose it with the log row of its deletion, which writes none for them.
  */
 export class SimulatedClient {
   readonly #app: OpenAPIHono;
@@ -252,9 +253,12 @@ export class SimulatedClient {
 
   #applyChanges(changes: readonly Change[]): void {
     for (const change of changes) {
-      if (change.data === null) {
+      // The row of a deletion carries the category when it was created again since, under the same identifier.
+      if (change.data === null || (change.entity === "category" && change.op === "delete")) {
         this.#remove(change.entity, change.entityId);
-      } else {
+      }
+
+      if (change.data !== null) {
         this.#upsert(change.entity, change.entityId, change.data);
       }
     }
@@ -265,6 +269,18 @@ export class SimulatedClient {
 
     if (entity === "expense") {
       this.#removePhotosOf(entityId);
+    }
+
+    if (entity === "category") {
+      this.#clearCategory(entityId);
+    }
+  }
+
+  #clearCategory(categoryId: string): void {
+    for (const [key, { rev, data }] of this.#entities) {
+      if (key.startsWith("expense:") && "categoryId" in data && data.categoryId === categoryId) {
+        this.#entities.set(key, { rev, data: { ...data, categoryId: null } });
+      }
     }
   }
 

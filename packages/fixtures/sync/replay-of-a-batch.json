@@ -459,6 +459,7 @@
         "id": "0193a8c2-0000-7000-8000-0000000000e1",
         "rev": 2,
         "title": "Dinner and drinks",
+        "categoryId": null,
         "shares": [
           {
             "participantId": "0193a8c2-0000-7000-8000-0000000000a1",
@@ -474,6 +475,7 @@
         "id": "0193a8c2-0000-7000-8000-0000000000e3",
         "rev": 1,
         "title": "Ben pays Ann back",
+        "categoryId": null,
         "shares": [
           {
             "participantId": "0193a8c2-0000-7000-8000-0000000000a1",
