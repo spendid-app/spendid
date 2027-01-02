@@ -282,6 +282,23 @@ async function pull(context: RunningSync): Promise<boolean> {
 }
 
 /**
+ * Sends the outbox, then brings the local copy up to date, even when the server failed a whole batch.
+ *
+ * @returns Whether a reset replaced the copy.
+ * @throws {ApiError} The failure of that batch, once the copy is up to date, or that of the catch-up.
+ */
+async function sendThenPull(context: RunningSync): Promise<boolean> {
+  const sendingFailure = await trySendingOutbox(context);
+  const reset = await pull(context);
+
+  if (sendingFailure !== undefined) {
+    throw sendingFailure;
+  }
+
+  return reset;
+}
+
+/**
  * Waits as the server asks, without the lock of the session: nobody waits to sign in for a synchronization that waits.
  *
  * The session may end or change meanwhile, which clears the copy: what is left to send was given up with it.
@@ -326,17 +343,10 @@ async function synchronizeLocked(context: RunningSync): Promise<SyncOutcome> {
         outbox.returnAcknowledged();
       }),
     );
-    const sendingFailure = await trySendingOutbox(context);
-    const reset = await pull(context);
 
-    if (sendingFailure !== undefined) {
-      throw sendingFailure;
-    }
-
-    if (reset) {
+    if (await sendThenPull(context)) {
       // The reset made the acknowledged mutations pending again: they are sent now, then read back.
-      await sendOutbox(context);
-      await pull(context);
+      await sendThenPull(context);
     }
 
     return "current";

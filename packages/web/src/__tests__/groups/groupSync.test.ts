@@ -909,6 +909,38 @@ describe("after a restore of the server", () => {
     expect(await database.outbox.count()).toBe(0);
   });
 
+  test("still catches up when the server fails the batch sent again after a reset", async () => {
+    const database = await loadedDatabase();
+    const mutationId = await createChloe(database);
+    let batches = 0;
+    server.use(
+      http.post(`${GROUP_URL}/mutations`, () => {
+        batches += 1;
+
+        return batches === 1
+          ? HttpResponse.json({ results: [applied(mutationId, 1, 4)] })
+          : errorResponse(500, "internal_error");
+      }),
+      http.get(`${GROUP_URL}/snapshot`, () => HttpResponse.json(snapshotPage(GROUP, 6, { participants: [ANN, BEN] }))),
+      http.get(`${GROUP_URL}/changes`, ({ request }) => {
+        if (changesQueryOf(request).since === 3) {
+          return HttpResponse.json(changesPage(0, [], { resetRequired: true }));
+        }
+
+        return HttpResponse.json(
+          batches < 2 ? changesPage(6) : changesPage(7, [participantChange(7, { ...BEN, name: "Benjamin", rev: 2 })]),
+        );
+      }),
+    );
+
+    await expect(synchronize(database)).rejects.toMatchObject({
+      failure: { kind: "rejected", code: "internal_error" },
+    });
+    expect(batches).toBe(2);
+    expect(await database.outbox.toArray()).toMatchObject([{ mutationId, state: "pending" }]);
+    expect(await participantNames(database)).toEqual(["Ann", "Benjamin", "Chloe"]);
+  });
+
   test("does not count an acknowledged mutation as never sent when the group is gone", async () => {
     const database = await loadedDatabase();
     await createChloe(database);
