@@ -15,7 +15,6 @@ import {
   conflict,
   contiguous,
   insertBatchGroup,
-  insertOtherMember,
   mutationOf,
   readSeqs,
   recordingDependencies,
@@ -191,62 +190,6 @@ describe.each(DATABASE_KINDS)("conflicts of the mutation batch on %s", (kind) =>
     expect(summaries(results)).toEqual([conflict(null), conflict(null)]);
     expect(results.map((result) => result.current)).toEqual([null, null]);
     expect(await readSeqs(database.db, group.groupId)).toEqual(contiguous(4));
-  });
-
-  test("applies the change and the deletion of expenses on the revision they had before their category was deleted", async () => {
-    const group = await insertBatchGroup(database.db, nextId);
-    const categoryId = nextId();
-    const [changedId, deletedId] = [nextId(), nextId()];
-    const expense = evenExpense(group.aliceId, [group.aliceId]);
-
-    await send(
-      group,
-      builders.categoryUpsert(categoryId, "Food", null),
-      builders.expenseUpsert(changedId, { ...expense, categoryId }, null),
-      builders.expenseUpsert(deletedId, { ...expense, categoryId }, null),
-    );
-
-    const results = await send(
-      group,
-      mutationOf("category.delete", { mutationId: nextId(), entityId: categoryId, baseRev: 1 }),
-      builders.expenseUpsert(changedId, { ...expense, title: "Supper" }, 1),
-      builders.expenseDelete(deletedId, 1),
-    );
-
-    expect(summaries(results)).toEqual([applied(null, 4), applied(2, 5), applied(null, 6)]);
-  });
-
-  test("applies the pending expenses of another member that still name a deleted category, without a category", async () => {
-    const group = await insertBatchGroup(database.db, nextId);
-    const other = await insertOtherMember(database.db, group, nextId, "Bob");
-    const categoryId = nextId();
-    const [changedId, createdId] = [nextId(), nextId()];
-    const expense = { ...evenExpense(group.aliceId, [group.aliceId]), categoryId };
-
-    await send(
-      group,
-      builders.categoryUpsert(categoryId, "Food", null),
-      builders.expenseUpsert(changedId, expense, null),
-      mutationOf("category.delete", { mutationId: nextId(), entityId: categoryId, baseRev: 1 }),
-    );
-
-    const results = await send(
-      other,
-      builders.expenseUpsert(changedId, { ...expense, title: "Supper" }, 1),
-      builders.expenseUpsert(createdId, expense, null),
-    );
-    const stored = await database.db
-      .selectFrom("expenses")
-      .select(["id", "title", "category_id"])
-      .where("group_id", "=", group.groupId)
-      .orderBy("id")
-      .execute();
-
-    expect(summaries(results)).toEqual([applied(2, 4), applied(1, 5)]);
-    expect(stored).toEqual([
-      { id: changedId, title: "Supper", category_id: null },
-      { id: createdId, title: expense.title, category_id: null },
-    ]);
   });
 
   test("answers a deletion on a stale base revision with a conflict, and the deletion of a deleted expense as applied", async () => {

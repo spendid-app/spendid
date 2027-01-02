@@ -199,7 +199,7 @@
     },
   });
 
-  /* A category deleted while the user types would make the server refuse the expense. */
+  /* A category deleted while the user types is no longer a choice, and the server would save the expense without it. */
   watch(
     () => view.categories,
     (categories) => {

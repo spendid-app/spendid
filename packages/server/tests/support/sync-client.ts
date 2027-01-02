@@ -47,31 +47,14 @@ function withoutChangeSeq(data: object): object {
   return Object.fromEntries(Object.entries(data).filter(([name]) => name !== "changeSeq"));
 }
 
-/** What the other entities of the local copy say of the participants and the expenses. */
-type DerivedState = {
-  /** Participants that a membership names. */
-  readonly linkedIds: ReadonlySet<unknown>;
-  /** Tells whether the copy holds a category. */
-  readonly hasCategory: (categoryId: string) => boolean;
-};
-
 /** What a client shows of a stored entity: what the other entities say of it replaces what they leave stale. */
-function asShown(key: string, data: object, derived: DerivedState): object {
+function asShown(key: string, data: object, linkedIds: ReadonlySet<unknown>): object {
   if (key.startsWith("group:")) {
     return withoutChangeSeq(data);
   }
 
   if (key.startsWith("participant:") && "id" in data) {
-    return { ...data, linked: derived.linkedIds.has(data.id) };
-  }
-
-  if (key.startsWith("expense:") && "categoryId" in data) {
-    const { categoryId } = data;
-
-    return {
-      ...data,
-      categoryId: typeof categoryId === "string" && derived.hasCategory(categoryId) ? categoryId : null,
-    };
+    return { ...data, linked: linkedIds.has(data.id) };
   }
 
   return data;
@@ -90,8 +73,8 @@ function revOf(data: object): number | null {
  * page by page and catches up from the `seq` of its first page, and applies each state as an upsert on `rev`: a state
  * whose revision is not newer than the local one is ignored, `null` removes the entity. The photos of an expense
  * go with it, as its payers and shares do: deleting an expense writes no log row for them. A participant is linked
- * when one of the memberships names it: joining and leaving log no participant row, so the stored value goes stale. An
- * expense has no category when the copy does not hold the one it names: deleting a category logs no expense row.
+ * when one of the memberships names it: joining and leaving log no participant row, so the stored value goes stale. The
+ * expenses of a category lose it with the log row of its deletion, which writes none for them.
  */
 export class SimulatedClient {
   readonly #app: OpenAPIHono;
@@ -185,18 +168,15 @@ export class SimulatedClient {
    * Reads the local copy, in an order that does not depend on the order of the writes.
    *
    * @returns The entities by kind and identifier, the group without the number of its last log entry, each participant
-   *   linked as the memberships say, each expense in a category the copy holds or in none.
+   *   linked as the memberships say.
    */
   state(): Record<string, object> {
-    const derived: DerivedState = {
-      linkedIds: this.#linkedParticipantIds(),
-      hasCategory: (categoryId) => this.#entities.has(entityKey("category", categoryId)),
-    };
+    const linkedIds = this.#linkedParticipantIds();
 
     return Object.fromEntries(
       Array.from(this.#entities, ([key, entity]): [string, object] => [
         key,
-        asShown(key, entity.data, derived),
+        asShown(key, entity.data, linkedIds),
       ]).toSorted(([first], [second]) => (first < second ? -1 : 1)),
     );
   }
@@ -273,9 +253,12 @@ export class SimulatedClient {
 
   #applyChanges(changes: readonly Change[]): void {
     for (const change of changes) {
-      if (change.data === null) {
+      // The row of a deletion carries the category when it was created again since, under the same identifier.
+      if (change.data === null || (change.entity === "category" && change.op === "delete")) {
         this.#remove(change.entity, change.entityId);
-      } else {
+      }
+
+      if (change.data !== null) {
         this.#upsert(change.entity, change.entityId, change.data);
       }
     }
@@ -286,6 +269,18 @@ export class SimulatedClient {
 
     if (entity === "expense") {
       this.#removePhotosOf(entityId);
+    }
+
+    if (entity === "category") {
+      this.#clearCategory(entityId);
+    }
+  }
+
+  #clearCategory(categoryId: string): void {
+    for (const [key, { rev, data }] of this.#entities) {
+      if (key.startsWith("expense:") && "categoryId" in data && data.categoryId === categoryId) {
+        this.#entities.set(key, { rev, data: { ...data, categoryId: null } });
+      }
     }
   }
 

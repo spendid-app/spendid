@@ -156,7 +156,7 @@ function replay(state: Replayed, entry: OutboxEntry): void {
   }
 }
 
-/** The expense as its group shows it: deleting a category logs no row of its expenses, which still name it. */
+/** The expense without a category when the outbox still names one that was deleted, or deletes the one it is in. */
 function withHeldCategory(expense: Expense, categories: ReadonlyMap<string, Category>): Expense {
   return expense.categoryId === null || categories.has(expense.categoryId) ? expense : { ...expense, categoryId: null };
 }
