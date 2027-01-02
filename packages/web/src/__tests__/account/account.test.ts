@@ -4,6 +4,7 @@ import { flushPromises, type DOMWrapper } from "@vue/test-utils";
 import { http, HttpResponse, type HttpHandler, type JsonBodyType } from "msw";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { AUTH_BASE_PATH } from "../../config/api";
+import { COPY_VERSION } from "../../config/sync";
 import { SHORTCUTS } from "../../config/shortcuts";
 import enUS from "../../locales/en-US.json";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../../router/names";
@@ -810,7 +811,7 @@ describe("deletion of the account", () => {
   test("leads to the sign-in page, which says how to cancel it, and forgets the local copy", async () => {
     const requests = serveDeletion();
     const database = emptyLocalDatabase();
-    await database.groups.put({ id: ITALY.id, group: ITALY, lastSeq: 0, lastEntryId: null });
+    await database.groups.put({ id: ITALY.id, group: ITALY, lastSeq: 0, lastEntryId: null, copyVersion: COPY_VERSION });
     const { wrapper, router } = await openAccount(PROFILE, WIDTHS.large, database);
 
     await press("delete-account");
@@ -829,7 +830,7 @@ describe("deletion of the account", () => {
   test("forgets the local copy even when the sign-in page cannot be loaded, without a failure of the deletion", async () => {
     const requests = serveDeletion();
     const database = emptyLocalDatabase();
-    await database.groups.put({ id: ITALY.id, group: ITALY, lastSeq: 0, lastEntryId: null });
+    await database.groups.put({ id: ITALY.id, group: ITALY, lastSeq: 0, lastEntryId: null, copyVersion: COPY_VERSION });
     const { router } = await openAccount(PROFILE, WIDTHS.large, database);
     losePage(server, router, ROUTE_NAMES.signIn);
 

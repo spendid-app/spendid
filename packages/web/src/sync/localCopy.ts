@@ -9,6 +9,7 @@ import {
   type SnapshotPage,
 } from "@spendid/client";
 import type { Table } from "dexie";
+import { COPY_VERSION } from "../config/sync";
 import type { GroupRow, LocalDatabase, LocalGroup } from "./database";
 import type { MutationTarget } from "./mutations";
 import { changeOutbox, readOutbox } from "./outboxTable";
@@ -274,7 +275,13 @@ export async function replaceWithSnapshot(
       outbox.returnAcknowledged();
     });
     await deleteEntities(database, group.id);
-    await database.groups.put({ id: group.id, group, lastSeq: first.seq, lastEntryId: first.entryId });
+    await database.groups.put({
+      id: group.id,
+      group,
+      lastSeq: first.seq,
+      lastEntryId: first.entryId,
+      copyVersion: COPY_VERSION,
+    });
     await Promise.all(pages.map((page) => putSnapshotPage(database, group.id, page)));
     await applyChangePages(database, group.id, changes, target.generation);
 

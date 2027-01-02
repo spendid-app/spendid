@@ -11,7 +11,7 @@ import { delay, http, HttpResponse, type JsonBodyType } from "msw";
 import { describe, expect, test, vi } from "vitest";
 import { ApiError } from "../../api/errors";
 import { REQUEST_TIMEOUT_MS } from "../../config/api";
-import { GROUP_LOCK_PREFIX } from "../../config/sync";
+import { COPY_VERSION, GROUP_LOCK_PREFIX } from "../../config/sync";
 import type { LocalDatabase } from "../../sync/database";
 import { applyChangePages, replaceWithSnapshot } from "../../sync/localCopy";
 import type { LocalChange } from "../../sync/mutations";
@@ -473,6 +473,35 @@ describe("loading a group", () => {
 
     expect(await participantNames(database)).toEqual(["Ben"]);
     expect(await database.groups.get(GROUP.id)).toMatchObject({ lastSeq: 7, lastEntryId: entryIdOf(7) });
+  });
+
+  test("loads a copy of another version again, then sends its pending change once", async () => {
+    const database = await loadedDatabase();
+    // An older client was given the expense split by amounts, under the revision that the server still has.
+    await database.expenses.put({ groupId: GROUP.id, id: THEIRS.id, entity: { ...THEIRS, splitMethod: "amounts" } });
+    await database.groups.update(GROUP.id, { copyVersion: COPY_VERSION - 1 });
+    const mutationId = await writeChange(database, GROUP.id, rename(BEN, "Benjamin"));
+    const batches = serveMutations((batch) => batch.map((mutation) => applied(mutation.mutationId, 2, 4)));
+    server.use(
+      http.get(`${GROUP_URL}/snapshot`, () =>
+        HttpResponse.json(snapshotPage(GROUP, 3, { participants: [ANN, BEN], expenses: [THEIRS] })),
+      ),
+      http.get(`${GROUP_URL}/changes`, () =>
+        HttpResponse.json(
+          batches.length === 0
+            ? changesPage(3)
+            : changesPage(4, [participantChange(4, { ...BEN, name: "Benjamin", rev: 2 })]),
+        ),
+      ),
+    );
+
+    await synchronize(database);
+
+    expect((await viewOf(database))?.expenses).toMatchObject([{ id: THEIRS.id, splitMethod: THEIRS.splitMethod }]);
+    expect(batches.map((batch) => batch.map((mutation) => mutation.mutationId))).toEqual([[mutationId]]);
+    expect(await participantNames(database)).toEqual(["Ann", "Benjamin"]);
+    expect(await database.outbox.count()).toBe(0);
+    expect(await database.groups.get(GROUP.id)).toMatchObject({ lastSeq: 4, copyVersion: COPY_VERSION });
   });
 });
 

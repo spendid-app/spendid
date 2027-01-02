@@ -1,5 +1,6 @@
 import { http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
+import { COPY_VERSION } from "../../config/sync";
 import type { LocalDatabase } from "../../sync/database";
 import { writeChange } from "../../sync/write";
 import { API_URL, useMockedApi } from "../support/api";
@@ -21,6 +22,7 @@ async function twoGroups(): Promise<LocalDatabase> {
     group: { ...ITALY, userId: TRIP.userId },
     lastSeq: 0,
     lastEntryId: null,
+    copyVersion: COPY_VERSION,
   });
 
   return database;

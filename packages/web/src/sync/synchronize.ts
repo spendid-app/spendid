@@ -3,6 +3,7 @@ import { delay } from "es-toolkit";
 import { AccountChangedError } from "../api/accountChange";
 import type { ApiError } from "../api/errors";
 import { withPausableSessionLock, type SessionPause } from "../api/sessionLock";
+import { COPY_VERSION } from "../config/sync";
 import type { LocalDatabase } from "./database";
 import { applyChangePages, applyConflictVersion, purgeGroup, replaceWithSnapshot } from "./localCopy";
 import { nameInCopy, nameInMutation, nameInVersion } from "./entityNames";
@@ -253,6 +254,19 @@ async function loadSnapshot(context: RunningSync, reload: boolean): Promise<bool
 }
 
 /**
+ * Loads the copy of the group again when another version of the client wrote it: the catch-up skips what it lacks.
+ *
+ * It runs before the outbox is sent: no mutation is acknowledged yet, so the reload makes none leave twice.
+ */
+async function reloadOutdatedCopy(context: RunningSync): Promise<void> {
+  const local = await context.database.groups.get(context.groupId);
+
+  if (local !== undefined && local.copyVersion !== COPY_VERSION) {
+    await loadSnapshot(context, true);
+  }
+}
+
+/**
  * Brings the local copy up to date: the snapshot the first time, then the changes after the last entry it applied.
  *
  * The server may answer `resetRequired` (the log was restored from a backup, or the copy is too old): the snapshot is
@@ -343,6 +357,8 @@ async function synchronizeLocked(context: RunningSync): Promise<SyncOutcome> {
         outbox.returnAcknowledged();
       }),
     );
+
+    await reloadOutdatedCopy(context);
 
     if (await sendThenPull(context)) {
       // The reset made the acknowledged mutations pending again: they are sent now, then read back.

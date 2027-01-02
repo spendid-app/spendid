@@ -3,6 +3,17 @@ import { REQUEST_TIMEOUT_MS } from "./api";
 /** Name of the IndexedDB database that holds the local copy of the groups and their outboxes. */
 export const LOCAL_DATABASE_NAME = "spendid";
 
+/**
+ * Version of what the local copy of a group holds, stored with each copy.
+ *
+ * A copy written under another version is loaded again from the snapshot, and its outbox is kept. Raise it by one in any
+ * change after which this client keeps more, or something else, of what the server sends: a new field, entity kind,
+ * split method or enum value, or another way to store one. The older copy lacks it, or holds it rewritten for an older
+ * client, under a revision that the catch-up takes for current. A change of the tables or of their indexes is a version
+ * of the Dexie schema instead (`LocalDatabase`).
+ */
+export const COPY_VERSION = 1;
+
 /** Prefix of the browser lock that lets one tab at a time synchronize a group. */
 export const GROUP_LOCK_PREFIX = "spendid-sync:";
 
