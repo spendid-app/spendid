@@ -27,6 +27,7 @@ import {
   synchronizeCopy,
   synchronizerOfOtherTab,
 } from "../support/localDatabase";
+import { RESTAURANT } from "../support/expenses";
 import { useBrowserLocks } from "../support/locks";
 import {
   ANN,
@@ -371,6 +372,35 @@ describe("loading a group", () => {
     await synchronize(database);
 
     expect(await viewOf(database)).toMatchObject({ expenses: [], media: [] });
+  });
+
+  test("shows an expense without a category once its category is deleted, even under a change not sent yet", async () => {
+    const database = emptyLocalDatabase();
+    const expense: Expense = { ...THEIRS, type: "expense", categoryId: RESTAURANT.id };
+    const other: Expense = { ...expense, id: EXPENSE_ID };
+    server.use(
+      http.get(`${GROUP_URL}/snapshot`, () =>
+        HttpResponse.json(
+          snapshotPage(GROUP, 3, { participants: [ANN, BEN], categories: [RESTAURANT], expenses: [expense, other] }),
+        ),
+      ),
+      http.get(`${GROUP_URL}/changes`, () =>
+        HttpResponse.json(
+          changesPage(4, [{ ...participantRemoval(4, ANN), entity: "category", entityId: RESTAURANT.id }]),
+        ),
+      ),
+    );
+    await synchronize(database);
+    await writeChange(database, GROUP.id, {
+      type: "expense.upsert",
+      entityId: other.id,
+      expense: { ...TAXI, categoryId: RESTAURANT.id },
+    });
+
+    const view = await viewOf(database);
+
+    expect(view?.categories).toEqual([]);
+    expect(view?.expenses.map(({ categoryId }) => categoryId)).toEqual([null, null]);
   });
 
   test("keeps a state newer than the one a change carries", async () => {

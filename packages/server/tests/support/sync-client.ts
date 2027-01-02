@@ -47,14 +47,31 @@ function withoutChangeSeq(data: object): object {
   return Object.fromEntries(Object.entries(data).filter(([name]) => name !== "changeSeq"));
 }
 
+/** What the other entities of the local copy say of the participants and the expenses. */
+type DerivedState = {
+  /** Participants that a membership names. */
+  readonly linkedIds: ReadonlySet<unknown>;
+  /** Tells whether the copy holds a category. */
+  readonly hasCategory: (categoryId: string) => boolean;
+};
+
 /** What a client shows of a stored entity: what the other entities say of it replaces what they leave stale. */
-function asShown(key: string, data: object, linkedIds: ReadonlySet<unknown>): object {
+function asShown(key: string, data: object, derived: DerivedState): object {
   if (key.startsWith("group:")) {
     return withoutChangeSeq(data);
   }
 
   if (key.startsWith("participant:") && "id" in data) {
-    return { ...data, linked: linkedIds.has(data.id) };
+    return { ...data, linked: derived.linkedIds.has(data.id) };
+  }
+
+  if (key.startsWith("expense:") && "categoryId" in data) {
+    const { categoryId } = data;
+
+    return {
+      ...data,
+      categoryId: typeof categoryId === "string" && derived.hasCategory(categoryId) ? categoryId : null,
+    };
   }
 
   return data;
@@ -73,7 +90,8 @@ function revOf(data: object): number | null {
  * page by page and catches up from the `seq` of its first page, and applies each state as an upsert on `rev`: a state
  * whose revision is not newer than the local one is ignored, `null` removes the entity. The photos of an expense
  * go with it, as its payers and shares do: deleting an expense writes no log row for them. A participant is linked
- * when one of the memberships names it: joining and leaving log no participant row, so the stored value goes stale.
+ * when one of the memberships names it: joining and leaving log no participant row, so the stored value goes stale. An
+ * expense has no category when the copy does not hold the one it names: deleting a category logs no expense row.
  */
 export class SimulatedClient {
   readonly #app: OpenAPIHono;
@@ -167,15 +185,18 @@ export class SimulatedClient {
    * Reads the local copy, in an order that does not depend on the order of the writes.
    *
    * @returns The entities by kind and identifier, the group without the number of its last log entry, each participant
-   *   linked as the memberships say.
+   *   linked as the memberships say, each expense in a category the copy holds or in none.
    */
   state(): Record<string, object> {
-    const linkedIds = this.#linkedParticipantIds();
+    const derived: DerivedState = {
+      linkedIds: this.#linkedParticipantIds(),
+      hasCategory: (categoryId) => this.#entities.has(entityKey("category", categoryId)),
+    };
 
     return Object.fromEntries(
       Array.from(this.#entities, ([key, entity]): [string, object] => [
         key,
-        asShown(key, entity.data, linkedIds),
+        asShown(key, entity.data, derived),
       ]).toSorted(([first], [second]) => (first < second ? -1 : 1)),
     );
   }

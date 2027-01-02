@@ -2,6 +2,8 @@ import { settlementOracle } from "./settlement";
 import { splitOracle } from "./split";
 import type {
   ResultStatus,
+  ScenarioCategoryDelete,
+  ScenarioCategoryUpsert,
   ScenarioExpense,
   ScenarioExpenseDelete,
   ScenarioExpenseUpsert,
@@ -39,6 +41,12 @@ export type ParticipantRow = {
   readonly linkedAccount: string | null;
 };
 
+/** A category of the group. */
+type CategoryRow = {
+  readonly name: string;
+  readonly rev: number;
+};
+
 /** An expense of the group, live or deleted. */
 export type ExpenseRow = {
   readonly expense: ScenarioExpense;
@@ -53,6 +61,9 @@ export type ExpenseRow = {
 /** The entities of a group. */
 export type GroupEntities = {
   readonly participants: Map<string, ParticipantRow>;
+  readonly categories: Map<string, CategoryRow>;
+  /** Categories the group had and deleted, which the log remembers. */
+  readonly deletedCategories: Set<string>;
   readonly expenses: Map<string, ExpenseRow>;
 };
 
@@ -106,9 +117,16 @@ function isNameTaken(scope: BatchScope, name: string, participantId: string): bo
   );
 }
 
+/** Tells whether a change deletes its entity. */
+export function isDeletion<Change extends ScenarioMutation>(
+  change: Change,
+): change is Extract<Change, { readonly type: "category.delete" | "expense.delete" }> {
+  return change.type === "category.delete" || change.type === "expense.delete";
+}
+
 /** Tells whether a mutation asks to create its entity: an upsert sent without a base revision. */
 export function isCreationRequest(mutation: SentMutation): boolean {
-  return mutation.type !== "expense.delete" && mutation.baseRev === undefined;
+  return !isDeletion(mutation) && mutation.baseRev === undefined;
 }
 
 function upsertParticipant(scope: BatchScope, mutation: ScenarioParticipantUpsert & SentFields): Outcome {
@@ -142,6 +160,67 @@ function upsertParticipant(scope: BatchScope, mutation: ScenarioParticipantUpser
   });
 
   return applied(rev, scope.appendLogRow());
+}
+
+function isCategoryNameTaken(scope: BatchScope, name: string, categoryId: string): boolean {
+  return [...scope.entities.categories].some(
+    ([id, category]) => id !== categoryId && nameKey(category.name) === nameKey(name),
+  );
+}
+
+function upsertCategory(scope: BatchScope, mutation: ScenarioCategoryUpsert & SentFields): Outcome {
+  const current = scope.entities.categories.get(mutation.entityId);
+
+  if (current === undefined) {
+    if (scope.refusedCreations.has(mutation.entityId)) {
+      return rejected("invalid_reference");
+    }
+
+    if (mutation.baseRev !== undefined) {
+      return conflict(null);
+    }
+  } else if (mutation.baseRev !== current.rev) {
+    return conflict(current.rev);
+  }
+
+  if (isCategoryNameTaken(scope, mutation.name, mutation.entityId)) {
+    return rejected("name_taken");
+  }
+
+  const rev = (current?.rev ?? 0) + 1;
+
+  scope.entities.categories.set(mutation.entityId, { name: mutation.name, rev });
+
+  return applied(rev, scope.appendLogRow());
+}
+
+function withoutCategory({ categoryId: _categoryId, ...expense }: ScenarioExpense): ScenarioExpense {
+  return expense;
+}
+
+/** Deletes a category: its expenses stay without one, at the same revision, and only the category writes a row. */
+function deleteCategory(scope: BatchScope, mutation: ScenarioCategoryDelete & SentFields): Outcome {
+  const { categories, deletedCategories, expenses } = scope.entities;
+  const current = categories.get(mutation.entityId);
+
+  if (current === undefined) {
+    return scope.refusedCreations.has(mutation.entityId) ? rejected("invalid_reference") : applied(null, null);
+  }
+
+  if (mutation.baseRev !== current.rev) {
+    return conflict(current.rev);
+  }
+
+  categories.delete(mutation.entityId);
+  deletedCategories.add(mutation.entityId);
+
+  for (const [id, row] of expenses) {
+    if (row.expense.categoryId === mutation.entityId) {
+      expenses.set(id, { ...row, expense: withoutCategory(row.expense) });
+    }
+  }
+
+  return applied(null, scope.appendLogRow());
 }
 
 /** Payer and payee of a reimbursement, `undefined` for an expense or a malformed reimbursement. */
@@ -202,6 +281,21 @@ function mayReferenceParticipants(
   });
 }
 
+/**
+ * Reads the expense the server keeps: a category that the group deleted counts as none.
+ *
+ * @returns The expense, `undefined` when it names a category that the group never had.
+ */
+function withKnownCategory(scope: BatchScope, expense: ScenarioExpense): ScenarioExpense | undefined {
+  const { categories, deletedCategories } = scope.entities;
+
+  if (expense.categoryId === undefined || categories.has(expense.categoryId)) {
+    return expense;
+  }
+
+  return deletedCategories.has(expense.categoryId) ? withoutCategory(expense) : undefined;
+}
+
 /** Tells whether the split and the payers of an expense follow the rules of the split and balance oracles. */
 function isValidExpense(expense: ScenarioExpense, currency: string): boolean {
   const split = splitOracle({
@@ -260,11 +354,13 @@ function upsertExpense(scope: BatchScope, mutation: ScenarioExpenseUpsert & Sent
     return refusal;
   }
 
-  if (!mayReferenceParticipants(scope, mutation.expense, current)) {
+  const expense = withKnownCategory(scope, mutation.expense);
+
+  if (expense === undefined || !mayReferenceParticipants(scope, expense, current)) {
     return rejected("invalid_reference");
   }
 
-  if (!isValidExpense(mutation.expense, scope.currency)) {
+  if (!isValidExpense(expense, scope.currency)) {
     return rejected("invalid_mutation");
   }
 
@@ -272,7 +368,7 @@ function upsertExpense(scope: BatchScope, mutation: ScenarioExpenseUpsert & Sent
   const position = scope.appendLogRow();
 
   scope.entities.expenses.set(mutation.entityId, {
-    expense: mutation.expense,
+    expense,
     rev,
     deleted: false,
     creator: current?.creator ?? scope.account,
@@ -308,9 +404,10 @@ function deleteExpense(scope: BatchScope, mutation: ScenarioExpenseDelete & Sent
  * The base revision comes first: an upsert without one on an existing entity, or with one on a missing entity, and an
  * edit of a deleted expense are conflicts; the creation of a reimbursement conflicts with a newer one of the same pair
  * that another account created. Then the references (an existing participant, active unless the previous version of
- * the expense holds it), the split and the payers, and the names, unique among the active participants whatever
- * their case. A deletion of a missing or deleted entity is applied without effect. A change of an entity whose
- * creation the batch refused is rejected with `invalid_reference`.
+ * the expense holds it, and a category of the group, one it deleted counting as none), the split and the payers, and the
+ * names, unique among the active participants and among the categories whatever their case. A deletion of a missing or
+ * deleted entity is applied without effect. A change of an entity whose creation the batch refused is rejected with
+ * `invalid_reference`. Only a mutation of an entity raises its revision.
  *
  * @returns The outcome; an applied mutation that changed an entity wrote one log row.
  */
@@ -318,6 +415,14 @@ export function evaluateMutation(scope: BatchScope, mutation: SentMutation): Out
   switch (mutation.type) {
     case "participant.upsert": {
       return upsertParticipant(scope, mutation);
+    }
+
+    case "category.upsert": {
+      return upsertCategory(scope, mutation);
+    }
+
+    case "category.delete": {
+      return deleteCategory(scope, mutation);
     }
 
     case "expense.upsert": {

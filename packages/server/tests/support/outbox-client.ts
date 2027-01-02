@@ -36,10 +36,17 @@ export type ClientSettings = {
   readonly pageSize?: number | undefined;
 };
 
-/** Kind of the entity a mutation of a scenario changes. */
-function entityOf(mutation: ScenarioMutation): ChangeEntity {
-  return mutation.type === "participant.upsert" ? "participant" : "expense";
-}
+/** Icon of every category of a scenario, which never names one. */
+const CATEGORY_ICON = "🏷️";
+
+/** Kind of the entity that each mutation of a scenario changes. */
+const ENTITY_OF_TYPE: Readonly<Record<ScenarioMutation["type"], ChangeEntity>> = {
+  "participant.upsert": "participant",
+  "category.upsert": "category",
+  "category.delete": "category",
+  "expense.upsert": "expense",
+  "expense.delete": "expense",
+};
 
 /** Reads an amount of a scenario, a decimal string of minor units, as the API takes it. */
 function minorUnits(amount: string): number {
@@ -62,7 +69,7 @@ function expenseInputOf(expense: ScenarioExpense, currency: string): ExpenseInpu
     amountMinor: minorUnits(expense.amount),
     currencyCode: currency,
     splitMethod: expense.splitMethod,
-    categoryId: null,
+    categoryId: expense.categoryId ?? null,
     payers: expense.payers.map(({ participantId, amount }) => ({ participantId, amountMinor: minorUnits(amount) })),
     shares: expense.shares.map(({ participantId, weight, basisPoints, amount }) => ({
       participantId,
@@ -130,7 +137,7 @@ export class OutboxClient {
    *   not hold and the outbox has no mutation of.
    */
   write(mutationId: string, mutation: ScenarioMutation): void {
-    const entity = entityOf(mutation);
+    const entity = ENTITY_OF_TYPE[mutation.type];
     const key = `${entity}:${mutation.entityId}`;
     const queued = this.#outbox.holds(key);
     const baseRev = queued
@@ -141,6 +148,14 @@ export class OutboxClient {
     switch (mutation.type) {
       case "participant.upsert": {
         this.#outbox.enqueue(mutationOf("participant.upsert", { ...mutation, mutationId, ...base }), key);
+        break;
+      }
+
+      case "category.upsert": {
+        this.#outbox.enqueue(
+          mutationOf("category.upsert", { ...mutation, icon: CATEGORY_ICON, mutationId, ...base }),
+          key,
+        );
         break;
       }
 
@@ -160,12 +175,13 @@ export class OutboxClient {
         break;
       }
 
+      case "category.delete":
       case "expense.delete": {
         if (!queued && baseRev === undefined) {
-          throw new Error(`The client ${this.name} deletes the expense ${mutation.entityId}, which it does not hold.`);
+          throw new Error(`The client ${this.name} deletes the entity ${key}, which it does not hold.`);
         }
 
-        this.#outbox.enqueue({ type: "expense.delete", mutationId, entityId: mutation.entityId, ...base }, key);
+        this.#outbox.enqueue({ type: mutation.type, mutationId, entityId: mutation.entityId, ...base }, key);
         break;
       }
 

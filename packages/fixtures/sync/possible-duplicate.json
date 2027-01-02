@@ -558,6 +558,7 @@
         "id": "0193a8c2-0000-7000-8000-0000000000e1",
         "rev": 1,
         "title": "Concert tickets",
+        "categoryId": null,
         "shares": [
           {
             "participantId": "0193a8c2-0000-7000-8000-0000000000a1",
@@ -573,6 +574,7 @@
         "id": "0193a8c2-0000-7000-8000-0000000000e2",
         "rev": 1,
         "title": "Ben pays Ann back",
+        "categoryId": null,
         "shares": [
           {
             "participantId": "0193a8c2-0000-7000-8000-0000000000a1",
@@ -584,6 +586,7 @@
         "id": "0193a8c2-0000-7000-8000-0000000000e4",
         "rev": 1,
         "title": "First half",
+        "categoryId": null,
         "shares": [
           {
             "participantId": "0193a8c2-0000-7000-8000-0000000000a1",
@@ -595,6 +598,7 @@
         "id": "0193a8c2-0000-7000-8000-0000000000e5",
         "rev": 1,
         "title": "Second half",
+        "categoryId": null,
         "shares": [
           {
             "participantId": "0193a8c2-0000-7000-8000-0000000000a1",
@@ -606,6 +610,7 @@
         "id": "0193a8c2-0000-7000-8000-0000000000e6",
         "rev": 1,
         "title": "Ben pays Ann back",
+        "categoryId": null,
         "shares": [
           {
             "participantId": "0193a8c2-0000-7000-8000-0000000000a1",
@@ -617,6 +622,7 @@
         "id": "0193a8c2-0000-7000-8000-0000000000e8",
         "rev": 1,
         "title": "Ben pays Ann back",
+        "categoryId": null,
         "shares": [
           {
             "participantId": "0193a8c2-0000-7000-8000-0000000000a1",

@@ -28,7 +28,7 @@ type GroupState = {
 
 function emptyState(owner: string): GroupState {
   return {
-    entities: { participants: new Map(), expenses: new Map() },
+    entities: { participants: new Map(), categories: new Map(), deletedCategories: new Set(), expenses: new Map() },
     stored: new Map(),
     log: [],
     members: new Set([owner]),
@@ -106,11 +106,15 @@ export class ServerModel {
   /** Revision of each entity a client reads from the server, by `<kind>:<identifier>`. */
   knownRevisions(): Map<string, number> {
     const participants = [...this.participants].map(([id, row]): [string, number] => [`participant:${id}`, row.rev]);
+    const categories = [...this.#state.entities.categories].map(([id, row]): [string, number] => [
+      `category:${id}`,
+      row.rev,
+    ]);
     const expenses = [...this.expenses]
       .filter(([, row]) => !row.deleted)
       .map(([id, row]): [string, number] => [`expense:${id}`, row.rev]);
 
-    return new Map([...participants, ...expenses]);
+    return new Map([...participants, ...categories, ...expenses]);
   }
 
   /**

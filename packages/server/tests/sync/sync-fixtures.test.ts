@@ -29,6 +29,7 @@ const REQUIRED_SCENARIOS = [
   "conflicting-edits",
   "cursor-below-min-valid-seq",
   "cut-in-the-middle-of-a-batch",
+  "deleted-category",
   "multi-client-session",
   "queued-changes",
   "replay-of-a-batch",
@@ -156,10 +157,11 @@ describe.each(DATABASE_KINDS)("synchronization fixtures on %s", (kind) => {
           .map(({ id, name, archived, linked }) => ({ id, name, archived, linked })),
       ).toEqual([...expected.participants]);
       expect(
-        expenses.map(({ id, rev, title, shares }) => ({
+        expenses.map(({ id, rev, title, categoryId, shares }) => ({
           id,
           rev,
           title,
+          categoryId,
           shares: shares.map(({ participantId, shareMinor }) => ({ participantId, amount: String(shareMinor) })),
         })),
       ).toEqual(expected.expenses.map((expense) => ({ ...expense, shares: [...expense.shares] })));

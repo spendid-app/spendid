@@ -105,17 +105,6 @@ function replayCategory(state: Replayed, mutation: Extract<QueuedMutation, { typ
   });
 }
 
-function deleteCategory(state: Replayed, categoryId: string): void {
-  state.categories.delete(categoryId);
-
-  // Deleting a category leaves its expenses without one.
-  for (const expense of state.expenses.values()) {
-    if (expense.categoryId === categoryId) {
-      state.expenses.set(expense.id, { ...expense, categoryId: null });
-    }
-  }
-}
-
 function deleteExpense(state: Replayed, expenseId: string): void {
   state.expenses.delete(expenseId);
   state.media = state.media.filter((photo) => photo.expenseId !== expenseId);
@@ -146,7 +135,7 @@ function replay(state: Replayed, entry: OutboxEntry): void {
     }
 
     case "category.delete": {
-      deleteCategory(state, mutation.entityId);
+      state.categories.delete(mutation.entityId);
       break;
     }
 
@@ -167,6 +156,11 @@ function replay(state: Replayed, entry: OutboxEntry): void {
   }
 }
 
+/** The expense as its group shows it: deleting a category logs no row of its expenses, which still name it. */
+function withHeldCategory(expense: Expense, categories: ReadonlyMap<string, Category>): Expense {
+  return expense.categoryId === null || categories.has(expense.categoryId) ? expense : { ...expense, categoryId: null };
+}
+
 function newestFirst(first: Expense, second: Expense): number {
   if (first.date !== second.date) {
     return first.date < second.date ? 1 : -1;
@@ -180,7 +174,8 @@ function newestFirst(first: Expense, second: Expense): number {
  *
  * Every mutation of the outbox that the server did not refuse is replayed, in order, on what the server last sent: an
  * acknowledged one too, until the log of the copy reaches it. A participant is linked when a membership names it,
- * and the role and the participant of the account, if any, are those of its membership.
+ * the role and the participant of the account, if any, are those of its membership, and an expense whose category the
+ * group no longer has is without one.
  *
  * @param database - The local database.
  * @param groupId - The group.
@@ -226,7 +221,9 @@ export async function readGroupView(database: LocalDatabase, groupId: string): P
       ),
       categories: [...state.categories.values()].toSorted((first, second) => first.position - second.position),
       memberships: memberships.map(({ entity }) => entity),
-      expenses: [...state.expenses.values()].toSorted(newestFirst),
+      expenses: [...state.expenses.values()]
+        .map((expense) => withHeldCategory(expense, state.categories))
+        .toSorted(newestFirst),
       media: state.media,
     };
   });

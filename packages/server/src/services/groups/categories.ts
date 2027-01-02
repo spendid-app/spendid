@@ -14,11 +14,9 @@ import {
 import type { StoredCategory } from "../../repositories/category-reads";
 import { deleteCategory, insertCategories, updateCategory } from "../../repositories/category-writes";
 import type { CategoryChange } from "../../repositories/category-writes";
-import { resetExpenseCategory } from "../../repositories/expense-categories";
-import { readExpenses } from "../../repositories/expense-reads";
+import { clearExpenseCategory } from "../../repositories/expense-categories";
 import { MutationRejection } from "../../utils/errors";
-import { expenseLogEntry } from "../expenses/expense-log";
-import { appendLogEntries, changedKeys, logEntry } from "./log-entries";
+import { changedKeys, logEntry } from "./log-entries";
 import type { LogContext } from "./log-entries";
 
 type ChangedField = keyof CategoryChange;
@@ -107,11 +105,10 @@ export async function applyCategoryUpsert(
 }
 
 /**
- * Applies a `category.delete`: leaves its expenses without a category, deletes it for good, and writes the log rows.
+ * Applies a `category.delete`: leaves its expenses without a category, deletes it for good, and writes its log row.
  *
- * Each live expense of the category gets a new revision and its own log row, which names its title, its amount and the
- * changed field `categoryId`, written before the row of the category; deleted expenses only lose the reference.
- * Deleting a category that is already gone does nothing.
+ * The expenses keep their revision and get no log row: each client shows them without a category once it no longer
+ * holds theirs. Deleting a category that is already gone does nothing.
  *
  * @param context - Account behind the mutation, and time of the change.
  * @returns The number of the log row of the category, `null` when it was already gone.
@@ -126,21 +123,8 @@ export async function applyCategoryDelete(
     return { seq: null };
   }
 
-  const resetIds = await resetExpenseCategory(trx, groupId, categoryId, context.now);
-  const resetExpenses = await readExpenses(trx, groupId, resetIds);
-
+  await clearExpenseCategory(trx, groupId, categoryId);
   await deleteCategory(trx, groupId, categoryId);
-  await appendLogEntries(
-    trx,
-    groupId,
-    resetIds.flatMap((expenseId) => {
-      const expense = resetExpenses.get(expenseId);
-
-      return expense === undefined
-        ? []
-        : [expenseLogEntry({ ...expense, id: expenseId }, "upsert", context, { fields: ["categoryId"] })];
-    }),
-  );
 
   const { seq } = await appendLogEntry(trx, groupId, logEntry("category", categoryId, "delete", context));
 

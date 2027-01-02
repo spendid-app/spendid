@@ -316,6 +316,7 @@
         "id": "0193a8c2-0000-7000-8000-0000000000e1",
         "rev": 2,
         "title": "Groceries",
+        "categoryId": null,
         "shares": [
           {
             "participantId": "0193a8c2-0000-7000-8000-0000000000a1",
@@ -331,6 +332,7 @@
         "id": "0193a8c2-0000-7000-8000-0000000000e2",
         "rev": 1,
         "title": "Bakery",
+        "categoryId": null,
         "shares": [
           {
             "participantId": "0193a8c2-0000-7000-8000-0000000000a1",
@@ -346,6 +348,7 @@
         "id": "0193a8c2-0000-7000-8000-0000000000e3",
         "rev": 1,
         "title": "Pharmacy",
+        "categoryId": null,
         "shares": [
           {
             "participantId": "0193a8c2-0000-7000-8000-0000000000a1",

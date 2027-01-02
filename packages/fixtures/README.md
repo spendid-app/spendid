@@ -185,22 +185,25 @@ Synchronization scenarios (`docs/dev/plan/synchronization.md`): several simulate
     ],
     "pulls": [{ "client": "owner-phone", "resetRequired": false }],
     "participants": [{ "id": "…", "name": "Ann", "archived": false, "linked": false }], // those the scenario creates
-    "expenses": [{ "id": "…", "rev": 2, "title": "…", "shares": [{ "participantId": "…", "amount": "3500" }] }], // live ones
+    "expenses": [
+      // live ones; categoryId: null without a category
+      { "id": "…", "rev": 2, "title": "…", "categoryId": "…", "shares": [{ "participantId": "…", "amount": "3500" }] },
+    ],
     "balances": [{ "participantId": "…", "amount": "500" }],
     "transfers": [{ "from": "…", "to": "…", "amount": "500" }],
   },
 }
 ```
 
-A mutation is `participant.upsert` (`entityId`, `name`, optional `archived`), `expense.upsert` (`entityId`, `expense`: `type`, `title`, `date`, `amount`, `splitMethod`, `payers` and the split inputs in `shares`, as in `split.json`) or `expense.delete` (`entityId`). A client plays the protocol as the web and mobile clients do:
+A mutation is `participant.upsert` (`entityId`, `name`, optional `archived`), `category.upsert` (`entityId`, `name`), `category.delete` (`entityId`), `expense.upsert` (`entityId`, `expense`: `type`, `title`, `date`, `amount`, `splitMethod`, `payers`, the split inputs in `shares`, as in `split.json`, and an optional `categoryId`) or `expense.delete` (`entityId`). A client plays the protocol as the web and mobile clients do:
 
 - `write` puts the mutation at the end of the outbox, pending, with the revision of the entity the client holds as `baseRev` (none for an entity it does not hold), and the last log number it applied as `baseSeq` for the creation of a reimbursement. A deletion needs an entity the client holds or has a mutation of. The outbox never predicts a `baseRev`: a mutation queued behind another one of its entity gets the revision returned for that one, is folded into it when it is in conflict (fields combined, the later one wins, a delete replaces the change; a `possible_duplicate` creation that a delete replaces leaves the outbox), is rejected with it when it is a refused creation, and takes its `baseRev` when it is a rejected change.
 - `push` sends one batch of the pending mutations, 50 at most in creation order, which become inflight, and ends it before the second mutation of an entity. `request-lost`: the server sees nothing; `response-lost`: the server applies the batch and the client never reads the results; either way they are pending again. Otherwise an applied mutation is acknowledged until a pull reaches its log row, a conflict waits for `resolve`, and a rejected one leaves the outbox.
-- `pull` loads the snapshot the first time, then catches up with the changes after its last entry (`since` and `sinceEntryId`), and loads the snapshot again when the server answers `resetRequired`. `cutAfterPages` cuts the catch-up after that many pages, before the last one, and the client keeps nothing of it. A client derives `Participant.linked` from its memberships and drops the photos of an expense it removes.
+- `pull` loads the snapshot the first time, then catches up with the changes after its last entry (`since` and `sinceEntryId`), and loads the snapshot again when the server answers `resetRequired`. `cutAfterPages` cuts the catch-up after that many pages, before the last one, and the client keeps nothing of it. A client derives `Participant.linked` from its memberships, shows an expense without a category when it does not hold the one the expense names, and drops the photos of an expense it removes.
 - `sync` pushes until nothing is pending, then pulls. `resolve` with `keep-mine` sends the mutation again on the revision of the conflict, or on the log number of the conflict for a possible duplicate, never on the last one the client applied; `take-server` drops it.
 - `join` makes an account a member that claims a participant; `upload-photo` stores a receipt photo of a live expense, outside the outbox; `backup` and `restore` save and bring back every row of the group; `raise-min-valid-seq` sets `min_valid_seq` to the last log number.
 
-The participant of the account that creates the group has an identifier the server chooses, so no expense of a scenario uses it, and its name, the name of the account, is taken. A scenario ends when every outbox holds only acknowledged mutations, and every client has pulled after the last write it must see.
+The participant of the account that creates the group has an identifier the server chooses, so no expense of a scenario uses it, and its name, the name of the account, is taken. The group also starts with the default categories of the server, which the oracle does not know: a scenario names its own categories otherwise. A scenario ends when every outbox holds only acknowledged mutations, and every client has pulled after the last write it must see.
 
 `expected` holds every batch the server received with its results (without their log numbers), every pull with whether the server required a reset, then what the server holds at the end: the participants the scenario created, sorted by identifier, the live expenses, sorted by identifier, with the shares of the split oracle, then the balances and transfers of the settlement oracle. The oracle computes them with a model of the server and of each client: positions count the log rows written after the creation of the group, one per change, join and photo; each row gets a token of its own, which a restore takes away with the row, as the server gives each one a random `entryId`; a client must reset when its position is below `min_valid_seq` or the log no longer holds its last row.
 
