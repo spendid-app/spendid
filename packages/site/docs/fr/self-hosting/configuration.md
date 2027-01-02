@@ -73,7 +73,7 @@ Les routes qui coûtent davantage au serveur sont limitées de la même façon, 
 | Lectures de la liste des groupes                                                                | 60 par minute     | 240 par minute     |
 | Lectures des soldes d’un groupe                                                                 | 10 par minute     | 40 par minute      |
 
-Ces limites sont bien au-dessus d’un usage normal : un groupe qui a atteint toutes les limites par défaut, avec toutes ses photos, se charge en 123 pages. Une application qui en atteint une pendant sa synchronisation attend le temps que donne `retry-after`, puis reprend où elle en était. Un groupe de plus de 300 pages de 500 lignes, possible seulement sur une instance qui augmente `LIMIT_EXPENSES` ou `LIMIT_PHOTOS_PER_EXPENSE`, fait donc attendre son premier chargement, jusqu’à une minute toutes les 300 pages. Sur une instance derrière un reverse proxy sans `TRUST_PROXY`, tous les utilisateurs partagent les limites d’une seule adresse IP.
+Ces limites sont bien au-dessus d’un usage normal. Un groupe qui a atteint toutes les limites par défaut se charge, sans ses photos, en 110 pages de 100 lignes environ, donc sans attente. Une application qui en atteint une pendant sa synchronisation attend le temps que donne `retry-after`, puis reprend où elle en était. Le même groupe avec toutes ses photos prend 612 pages : son premier chargement attend deux fois au plus, jusqu’à une minute chaque fois. Sur une instance derrière un reverse proxy sans `TRUST_PROXY`, tous les utilisateurs partagent les limites d’une seule adresse IP.
 
 ## Base de données
 

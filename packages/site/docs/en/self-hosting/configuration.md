@@ -73,7 +73,7 @@ Routes that cost the server more are limited the same way, per account and per I
 | Reads of the list of groups                                                              | 60 per minute     | 240 per minute     |
 | Reads of the balances of a group                                                         | 10 per minute     | 40 per minute      |
 
-These limits are far above normal use: a group that reached every default limit, with all its photos, loads in 123 pages. An app that reaches one while it synchronizes waits for the time that `retry-after` gives, then goes on from where it was. A group beyond 300 pages of 500 rows, possible only on an instance that raises `LIMIT_EXPENSES` or `LIMIT_PHOTOS_PER_EXPENSE`, therefore makes its first load wait, up to a minute after every 300 pages. On an instance behind a reverse proxy without `TRUST_PROXY`, every user shares the limits of a single IP address.
+These limits are far above normal use. A group that reached every default limit loads in about 110 pages of 100 rows without its photos, hence without waiting. An app that reaches one while it synchronizes waits for the time that `retry-after` gives, then goes on from where it was. The same group with all its photos takes 612 pages: its first load waits twice at most, up to a minute each time. On an instance behind a reverse proxy without `TRUST_PROXY`, every user shares the limits of a single IP address.
 
 ## Database
 

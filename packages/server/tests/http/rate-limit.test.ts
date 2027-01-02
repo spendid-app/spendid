@@ -46,7 +46,12 @@ const PASSWORD_CHANGE_IP_LIMIT = { max: 3, windowMs: WINDOW_MS };
 /** Batches of an outbox that holds 5000 changes, more than anyone makes without a network. */
 const LONG_OUTBOX_BATCHES = 5000 / MAX_MUTATIONS_PER_BATCH;
 
-/** Pages of the snapshot of a group that reached every default limit, as many members as participants included. */
+/**
+ * Pages of the largest size that hold the snapshot of a group that reached every default limit.
+ *
+ * It has as many members as participants. A client that asks for smaller pages sends more requests, and may wait for
+ * the next window.
+ */
 const FULL_GROUP_PAGES = Math.ceil(
   (2 * DEFAULT_SERVER_LIMITS.participantsPerGroup +
     MAX_CATEGORIES_PER_GROUP +
@@ -195,7 +200,7 @@ describe("the default limits of the signed-in accounts", () => {
   });
 
   test(
-    "let an account send a long outbox, then load a full group, within the same minute",
+    "let an account send a long outbox, then load a full group in pages of the largest size, within the same minute",
     async () => {
       const app = createAccountsApp(database, {
         now: manualClock().now,
@@ -215,7 +220,7 @@ describe("the default limits of the signed-in accounts", () => {
         await postMutations(app, account, group.id, [newExpense()]);
       }
 
-      // Pages of one row: as many requests as the full pages of a full group.
+      // Pages of one row: as many requests as a full group takes in pages of the largest size.
       const pages = await readSnapshotPages(app, account, group.id, 1);
 
       await readChangesPage(app, account, group.id, { since: 0 });
