@@ -56,7 +56,7 @@ export const participantListSchema = z.array(participantSchema);
 
 /** Creation or change of a participant, sent through the mutations of the group. */
 export const participantUpsertMutationSchema = z
-  .object({
+  .strictObject({
     type: z.literal("participant.upsert"),
     mutationId: mutationIdSchema,
     /** Participant to create or change, with the identifier the client generated. */
@@ -76,7 +76,7 @@ export type ParticipantUpsert = Pick<ParticipantUpsertMutation, "entityId" | "na
 
 /** Deletion of a participant that no expense and no member uses, sent through the mutations of the group. */
 export const participantDeleteMutationSchema = z
-  .object({
+  .strictObject({
     type: z.literal("participant.delete"),
     mutationId: mutationIdSchema,
     entityId: clientIdSchema,

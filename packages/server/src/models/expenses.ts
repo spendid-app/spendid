@@ -38,8 +38,13 @@ const MAX_EXPENSE_PARTS = SERVER_LIMIT_MAXIMUMS.participantsPerGroup;
 
 const expenseTitleSchema = trimmedTextSchema("title", EXPENSE_TITLE_LENGTH);
 
-/** Participant who paid part of an expense, and how much. */
-const payerSchema = z.object({ participantId: clientIdSchema, amountMinor: positiveMinorUnitsSchema }).openapi("Payer");
+/** Participant who paid part of an expense, and how much, as a client enters it. */
+const payerInputSchema = z
+  .strictObject({ participantId: clientIdSchema, amountMinor: positiveMinorUnitsSchema })
+  .openapi("PayerInput");
+
+/** Participant who paid part of an expense, and how much, as the clients read it. */
+const payerSchema = z.object({ participantId: z.uuid(), amountMinor: positiveMinorUnitsSchema }).openapi("Payer");
 
 /**
  * Input of one participant of a split, as the client enters it; the server computes the share.
@@ -58,7 +63,7 @@ const shareInputSchema = z
 
 /** Expense or reimbursement as a client enters it: the inputs of its split, never the shares. */
 const expenseInputSchema = z
-  .object({
+  .strictObject({
     type: z.enum(EXPENSE_TYPES),
     title: expenseTitleSchema,
     description: descriptionSchema.nullable().default(null),
@@ -70,7 +75,7 @@ const expenseInputSchema = z
     splitMethod: z.enum(SPLIT_METHODS),
     categoryId: clientIdSchema.nullable().default(null),
     payers: z
-      .array(payerSchema)
+      .array(payerInputSchema)
       .min(1, "An expense needs at least one payer.")
       .max(MAX_EXPENSE_PARTS, `An expense has at most ${MAX_EXPENSE_PARTS} payers.`),
     shares: z
@@ -84,7 +89,7 @@ export type ExpenseInput = z.infer<typeof expenseInputSchema>;
 
 /** Creation or change of an expense, sent through the mutations of the group. */
 export const expenseUpsertMutationSchema = z
-  .object({
+  .strictObject({
     type: z.literal("expense.upsert"),
     mutationId: mutationIdSchema,
     /** Expense to create or change, with the identifier the client generated. */
@@ -202,7 +207,7 @@ export type Expense = z.infer<typeof expenseSchema>;
 
 /** Logical deletion of an expense, sent through the mutations of the group. */
 export const expenseDeleteMutationSchema = z
-  .object({
+  .strictObject({
     type: z.literal("expense.delete"),
     mutationId: mutationIdSchema,
     entityId: clientIdSchema,

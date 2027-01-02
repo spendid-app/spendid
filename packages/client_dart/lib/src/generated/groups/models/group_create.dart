@@ -13,10 +13,12 @@ class GroupCreate {
     required this.participants,
     this.participantId,
     this.withoutParticipant,
-    this.additionalProperties = const {},
   });
 
   factory GroupCreate.fromJson(Map<String, Object?> json) {
+    if (json.keys.any((key) => !_knownKeys.contains(key))) {
+      throw ArgumentError('Unexpected JSON property.');
+    }
     if (!json.containsKey("currencyCode")) {
       throw ArgumentError("Missing required property: currencyCode");
     }
@@ -31,10 +33,6 @@ class GroupCreate {
           .toList(),
       participantId: json.containsKey("participantId") ? json["participantId"] as String : null,
       withoutParticipant: json.containsKey("withoutParticipant") ? json["withoutParticipant"] as bool : null,
-      additionalProperties: {
-        for (final entry in json.entries)
-          if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-      },
     );
   }
 
@@ -65,11 +63,7 @@ class GroupCreate {
     "withoutParticipant",
   };
 
-  final Map<String, Object?> additionalProperties;
-
   Map<String, Object?> toJson() => {
-    for (final entry in additionalProperties.entries)
-      if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "id": this.id,
     "title": this.title,
     "description": this.description,

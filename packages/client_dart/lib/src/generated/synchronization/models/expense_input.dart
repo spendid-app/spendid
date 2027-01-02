@@ -3,7 +3,7 @@
 import '../../groups/models/currency_code.dart';
 import 'expense_input_split_method.dart';
 import 'expense_input_type.dart';
-import 'payer.dart';
+import 'payer_input.dart';
 import 'positive_minor_units.dart';
 import 'share_input.dart';
 
@@ -19,10 +19,12 @@ class ExpenseInput {
     this.categoryId = null,
     required this.payers,
     required this.shares,
-    this.additionalProperties = const {},
   });
 
   factory ExpenseInput.fromJson(Map<String, Object?> json) {
+    if (json.keys.any((key) => !_knownKeys.contains(key))) {
+      throw ArgumentError('Unexpected JSON property.');
+    }
     if (!json.containsKey("amountMinor")) {
       throw ArgumentError("Missing required property: amountMinor");
     }
@@ -38,14 +40,12 @@ class ExpenseInput {
       currencyCode: CurrencyCode.fromJson(json["currencyCode"]),
       splitMethod: ExpenseInputSplitMethod.fromJson(json["splitMethod"]),
       categoryId: json.containsKey("categoryId") ? json["categoryId"] as String? : null,
-      payers: (json["payers"] as List<Object?>).map((item) => Payer.fromJson(item as Map<String, Object?>)).toList(),
+      payers: (json["payers"] as List<Object?>)
+          .map((item) => PayerInput.fromJson(item as Map<String, Object?>))
+          .toList(),
       shares: (json["shares"] as List<Object?>)
           .map((item) => ShareInput.fromJson(item as Map<String, Object?>))
           .toList(),
-      additionalProperties: {
-        for (final entry in json.entries)
-          if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-      },
     );
   }
 
@@ -65,7 +65,7 @@ class ExpenseInput {
 
   final String? categoryId;
 
-  final List<Payer> payers;
+  final List<PayerInput> payers;
 
   final List<ShareInput> shares;
 
@@ -82,11 +82,7 @@ class ExpenseInput {
     "shares",
   };
 
-  final Map<String, Object?> additionalProperties;
-
   Map<String, Object?> toJson() => {
-    for (final entry in additionalProperties.entries)
-      if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "type": this.type.toJson(),
     "title": this.title,
     "description": this.description,

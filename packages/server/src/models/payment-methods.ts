@@ -66,7 +66,7 @@ export const participantPaymentMethodsParamsSchema = groupParamsSchema.extend({ 
  * The value is as typed: the vault normalizes it and checks it against the rule of its kind when it seals it.
  */
 export const paymentMethodInputSchema = z
-  .object({ kind: kindSchema, label: labelInputSchema, value: valueInputSchema })
+  .strictObject({ kind: kindSchema, label: labelInputSchema, value: valueInputSchema })
   .openapi("PaymentMethodInput");
 
 export type PaymentMethodInput = z.infer<typeof paymentMethodInputSchema>;
@@ -78,7 +78,7 @@ export type PaymentMethodInput = z.infer<typeof paymentMethodInputSchema>;
  * addition.
  */
 export const paymentMethodUpdateSchema = z
-  .object({ kind: kindSchema.optional(), label: labelInputSchema.optional(), value: valueInputSchema.optional() })
+  .strictObject({ kind: kindSchema.optional(), label: labelInputSchema.optional(), value: valueInputSchema.optional() })
   .superRefine(checkUpdate)
   .openapi("PaymentMethodUpdate");
 

@@ -30,14 +30,14 @@ export const groupParamsSchema = z.object({ groupId: z.uuid() });
 
 /** Participant of a group to create, with the identifier the client generated. */
 const groupCreateParticipantSchema = z
-  .object({ id: clientIdSchema, name: participantNameSchema })
+  .strictObject({ id: clientIdSchema, name: participantNameSchema })
   .openapi("GroupCreateParticipant");
 
 export type GroupCreateParticipant = z.infer<typeof groupCreateParticipantSchema>;
 
 /** Group to create with its participants, under the identifiers the client generated. */
 export const groupCreateSchema = z
-  .object({
+  .strictObject({
     id: clientIdSchema,
     title: groupTitleSchema,
     description: descriptionSchema.nullable().default(null),
@@ -144,7 +144,7 @@ export type GroupPage = z.infer<typeof groupPageSchema>;
 
 /** Change of the settings of a group, sent through the mutations of the group. */
 export const groupUpdateMutationSchema = z
-  .object({
+  .strictObject({
     type: z.literal("group.update"),
     mutationId: mutationIdSchema,
     /** `rev` of the group that the client edited. */

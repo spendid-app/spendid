@@ -3,22 +3,18 @@
 import 'payment_method_input_kind.dart';
 
 class PaymentMethodInput {
-  const PaymentMethodInput({
-    required this.kind,
-    required this.label,
-    required this.value,
-    this.additionalProperties = const {},
-  });
+  const PaymentMethodInput({required this.kind, required this.label, required this.value});
 
-  factory PaymentMethodInput.fromJson(Map<String, Object?> json) => PaymentMethodInput(
-    kind: PaymentMethodInputKind.fromJson(json["kind"]),
-    label: json["label"] as String,
-    value: json["value"] as String,
-    additionalProperties: {
-      for (final entry in json.entries)
-        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    },
-  );
+  factory PaymentMethodInput.fromJson(Map<String, Object?> json) {
+    if (json.keys.any((key) => !_knownKeys.contains(key))) {
+      throw ArgumentError('Unexpected JSON property.');
+    }
+    return PaymentMethodInput(
+      kind: PaymentMethodInputKind.fromJson(json["kind"]),
+      label: json["label"] as String,
+      value: json["value"] as String,
+    );
+  }
 
   final PaymentMethodInputKind kind;
 
@@ -28,13 +24,5 @@ class PaymentMethodInput {
 
   static const _knownKeys = <String>{"kind", "label", "value"};
 
-  final Map<String, Object?> additionalProperties;
-
-  Map<String, Object?> toJson() => {
-    for (final entry in additionalProperties.entries)
-      if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "kind": this.kind.toJson(),
-    "label": this.label,
-    "value": this.value,
-  };
+  Map<String, Object?> toJson() => {"kind": this.kind.toJson(), "label": this.label, "value": this.value};
 }

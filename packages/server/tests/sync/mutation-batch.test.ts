@@ -185,13 +185,17 @@ describe.each(DATABASE_KINDS)("mutation batch on %s", (kind: DatabaseKind) => {
     const dependencies = recordingDependencies(database.db);
     const bob = mutationOf("participant.upsert", { mutationId: nextId(), entityId: nextId(), name: "Bob" });
     const zoe = mutationOf("participant.upsert", { mutationId: nextId(), entityId: nextId(), name: "Zoe" });
+    const deepestZoe = { ...zoe, unknown: nestedArrays(MAX_MUTATION_DEPTH - 1) };
     const results = await sendBatch(dependencies, group, [
       { ...bob, unknown: nestedArrays(MAX_MUTATION_DEPTH) },
-      { ...zoe, unknown: nestedArrays(MAX_MUTATION_DEPTH - 1) },
+      deepestZoe,
     ]);
 
-    expect(summaries(results)).toEqual([rejected("invalid_mutation"), applied(1, 1)]);
-    expect(summaries(await sendBatch(dependencies, group, [bob]))).toEqual([applied(1, 2)]);
+    expect(summaries(results)).toEqual([rejected("invalid_mutation"), rejected("invalid_mutation")]);
+    expect(summaries(await sendBatch(dependencies, group, [bob, deepestZoe]))).toEqual([
+      applied(1, 1),
+      asReplayed(rejected("invalid_mutation")),
+    ]);
   });
 
   test("rejects a mutation alone between two applied ones, which consumes no number and leaves no gap", async () => {
@@ -233,6 +237,39 @@ describe.each(DATABASE_KINDS)("mutation batch on %s", (kind: DatabaseKind) => {
       applied(1, 2),
     ]);
     expect(await readSeqs(database.db, group.groupId)).toEqual([1, 2]);
+  });
+
+  test("rejects alone a mutation with a field it does not know, at any level, instead of losing the field", async () => {
+    const group = await newGroup();
+    const expense = evenExpense(group.aliceId, [group.aliceId]);
+    const results = await sendBatch(recordingDependencies(database.db), group, [
+      mutationOf("participant.upsert", { mutationId: nextId(), entityId: nextId(), name: "Bob" }),
+      { type: "participant.upsert", mutationId: nextId(), entityId: nextId(), name: "Zoe", color: "red" },
+      {
+        type: "expense.upsert",
+        mutationId: nextId(),
+        entityId: nextId(),
+        expense: { ...expense, paymentMethodId: nextId() },
+      },
+      {
+        type: "expense.upsert",
+        mutationId: nextId(),
+        entityId: nextId(),
+        expense: {
+          ...expense,
+          payers: [{ participantId: group.aliceId, amountMinor: expense.amountMinor, note: "Cash" }],
+        },
+      },
+      mutationOf("category.upsert", { mutationId: nextId(), entityId: nextId(), name: "Food", icon: "🍕" }),
+    ]);
+
+    expect(summaries(results)).toEqual([
+      applied(1, 1),
+      rejected("invalid_mutation"),
+      rejected("invalid_mutation"),
+      rejected("invalid_mutation"),
+      applied(1, 2),
+    ]);
   });
 
   test("rejects a mutation that breaks a rule of core with the code of that rule as its detail", async () => {

@@ -89,9 +89,9 @@ export type ExpenseInput = {
 
 export type PositiveMinorUnits = number;
 
-export type Payer = {
+export type PayerInput = {
     participantId: string;
-    amountMinor: PositiveMinorUnits;
+    amountMinor: PositiveMinorUnitsInput;
 };
 
 export type ShareInput = {
@@ -305,6 +305,11 @@ export type Expense = {
     createdBy: string | null;
     createdAt: string;
     updatedAt: string;
+};
+
+export type Payer = {
+    participantId: string;
+    amountMinor: PositiveMinorUnits;
 };
 
 export type Share = {
@@ -576,11 +581,6 @@ export type SessionRevocation = {
 export type CurrencyCodeInput = string;
 
 export type PositiveMinorUnitsInput = number;
-
-export type PayerInput = {
-    participantId: string;
-    amountMinor: PositiveMinorUnitsInput;
-};
 
 export type MinorUnitsInput = number;
 

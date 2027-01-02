@@ -20,7 +20,8 @@ function withRequestReferences(value: unknown, references: RequestReferences): u
  * Gives requests their own copy of every component that a response holds too, in place.
  *
  * The client reads a component openly as soon as a response holds it: the copy, which no response holds, keeps every
- * check. Responses keep the component and its name; the copy is named after it, such as `PayerInput` for `Payer`.
+ * check. Responses keep the component and its name; the copy is named after it, such as `CurrencyCodeInput` for
+ * `CurrencyCode`.
  *
  * @param document - OpenAPI document, modified.
  * @throws {Error} The document has no schemas, or already has one with the name of a copy.

@@ -57,12 +57,14 @@ class GroupUpdateMutation implements Mutation {
     this.description,
     this.icon,
     this.currencyCode,
-    this.additionalProperties = const {},
   });
 
   factory GroupUpdateMutation.fromJson(Map<String, Object?> json) {
     if (!json.containsKey("type") || json["type"] != "group.update") {
       throw ArgumentError("Invalid discriminator: type");
+    }
+    if (json.keys.any((key) => !_knownKeys.contains(key))) {
+      throw ArgumentError('Unexpected JSON property.');
     }
     return GroupUpdateMutation(
       mutationId: json["mutationId"] as String,
@@ -71,10 +73,6 @@ class GroupUpdateMutation implements Mutation {
       description: json.containsKey("description") ? (value: json["description"] as String?) : null,
       icon: json.containsKey("icon") ? (value: json["icon"] as String?) : null,
       currencyCode: json.containsKey("currencyCode") ? CurrencyCode.fromJson(json["currencyCode"]) : null,
-      additionalProperties: {
-        for (final entry in json.entries)
-          if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-      },
     );
   }
 
@@ -92,13 +90,9 @@ class GroupUpdateMutation implements Mutation {
 
   static const _knownKeys = <String>{"type", "mutationId", "baseRev", "title", "description", "icon", "currencyCode"};
 
-  final Map<String, Object?> additionalProperties;
-
   GroupUpdateMutationType get type => GroupUpdateMutationType.groupUpdate;
 
   Map<String, Object?> toJson() => {
-    for (final entry in additionalProperties.entries)
-      if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "type": "group.update",
     "mutationId": this.mutationId,
     "baseRev": this.baseRev,
@@ -116,12 +110,14 @@ class ParticipantUpsertMutation implements Mutation {
     this.baseRev,
     required this.name,
     this.archived,
-    this.additionalProperties = const {},
   });
 
   factory ParticipantUpsertMutation.fromJson(Map<String, Object?> json) {
     if (!json.containsKey("type") || json["type"] != "participant.upsert") {
       throw ArgumentError("Invalid discriminator: type");
+    }
+    if (json.keys.any((key) => !_knownKeys.contains(key))) {
+      throw ArgumentError('Unexpected JSON property.');
     }
     return ParticipantUpsertMutation(
       mutationId: json["mutationId"] as String,
@@ -131,10 +127,6 @@ class ParticipantUpsertMutation implements Mutation {
           : null,
       name: json["name"] as String,
       archived: json.containsKey("archived") ? json["archived"] as bool : null,
-      additionalProperties: {
-        for (final entry in json.entries)
-          if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-      },
     );
   }
 
@@ -150,13 +142,9 @@ class ParticipantUpsertMutation implements Mutation {
 
   static const _knownKeys = <String>{"type", "mutationId", "entityId", "baseRev", "name", "archived"};
 
-  final Map<String, Object?> additionalProperties;
-
   ParticipantUpsertMutationType get type => ParticipantUpsertMutationType.participantUpsert;
 
   Map<String, Object?> toJson() => {
-    for (final entry in additionalProperties.entries)
-      if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "type": "participant.upsert",
     "mutationId": this.mutationId,
     "entityId": this.entityId,
@@ -167,25 +155,19 @@ class ParticipantUpsertMutation implements Mutation {
 }
 
 class ParticipantDeleteMutation implements Mutation {
-  const ParticipantDeleteMutation({
-    required this.mutationId,
-    required this.entityId,
-    required this.baseRev,
-    this.additionalProperties = const {},
-  });
+  const ParticipantDeleteMutation({required this.mutationId, required this.entityId, required this.baseRev});
 
   factory ParticipantDeleteMutation.fromJson(Map<String, Object?> json) {
     if (!json.containsKey("type") || json["type"] != "participant.delete") {
       throw ArgumentError("Invalid discriminator: type");
     }
+    if (json.keys.any((key) => !_knownKeys.contains(key))) {
+      throw ArgumentError('Unexpected JSON property.');
+    }
     return ParticipantDeleteMutation(
       mutationId: json["mutationId"] as String,
       entityId: json["entityId"] as String,
       baseRev: _readJsonInteger(json["baseRev"]),
-      additionalProperties: {
-        for (final entry in json.entries)
-          if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-      },
     );
   }
 
@@ -197,13 +179,9 @@ class ParticipantDeleteMutation implements Mutation {
 
   static const _knownKeys = <String>{"type", "mutationId", "entityId", "baseRev"};
 
-  final Map<String, Object?> additionalProperties;
-
   ParticipantDeleteMutationType get type => ParticipantDeleteMutationType.participantDelete;
 
   Map<String, Object?> toJson() => {
-    for (final entry in additionalProperties.entries)
-      if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "type": "participant.delete",
     "mutationId": this.mutationId,
     "entityId": this.entityId,
@@ -219,12 +197,14 @@ class CategoryUpsertMutation implements Mutation {
     required this.name,
     required this.icon,
     this.position,
-    this.additionalProperties = const {},
   });
 
   factory CategoryUpsertMutation.fromJson(Map<String, Object?> json) {
     if (!json.containsKey("type") || json["type"] != "category.upsert") {
       throw ArgumentError("Invalid discriminator: type");
+    }
+    if (json.keys.any((key) => !_knownKeys.contains(key))) {
+      throw ArgumentError('Unexpected JSON property.');
     }
     return CategoryUpsertMutation(
       mutationId: json["mutationId"] as String,
@@ -235,10 +215,6 @@ class CategoryUpsertMutation implements Mutation {
       name: json["name"] as String,
       icon: json["icon"] as String,
       position: json.containsKey("position") ? _readJsonInteger(json["position"]) : null,
-      additionalProperties: {
-        for (final entry in json.entries)
-          if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-      },
     );
   }
 
@@ -256,13 +232,9 @@ class CategoryUpsertMutation implements Mutation {
 
   static const _knownKeys = <String>{"type", "mutationId", "entityId", "baseRev", "name", "icon", "position"};
 
-  final Map<String, Object?> additionalProperties;
-
   CategoryUpsertMutationType get type => CategoryUpsertMutationType.categoryUpsert;
 
   Map<String, Object?> toJson() => {
-    for (final entry in additionalProperties.entries)
-      if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "type": "category.upsert",
     "mutationId": this.mutationId,
     "entityId": this.entityId,
@@ -274,25 +246,19 @@ class CategoryUpsertMutation implements Mutation {
 }
 
 class CategoryDeleteMutation implements Mutation {
-  const CategoryDeleteMutation({
-    required this.mutationId,
-    required this.entityId,
-    required this.baseRev,
-    this.additionalProperties = const {},
-  });
+  const CategoryDeleteMutation({required this.mutationId, required this.entityId, required this.baseRev});
 
   factory CategoryDeleteMutation.fromJson(Map<String, Object?> json) {
     if (!json.containsKey("type") || json["type"] != "category.delete") {
       throw ArgumentError("Invalid discriminator: type");
     }
+    if (json.keys.any((key) => !_knownKeys.contains(key))) {
+      throw ArgumentError('Unexpected JSON property.');
+    }
     return CategoryDeleteMutation(
       mutationId: json["mutationId"] as String,
       entityId: json["entityId"] as String,
       baseRev: _readJsonInteger(json["baseRev"]),
-      additionalProperties: {
-        for (final entry in json.entries)
-          if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-      },
     );
   }
 
@@ -304,13 +270,9 @@ class CategoryDeleteMutation implements Mutation {
 
   static const _knownKeys = <String>{"type", "mutationId", "entityId", "baseRev"};
 
-  final Map<String, Object?> additionalProperties;
-
   CategoryDeleteMutationType get type => CategoryDeleteMutationType.categoryDelete;
 
   Map<String, Object?> toJson() => {
-    for (final entry in additionalProperties.entries)
-      if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "type": "category.delete",
     "mutationId": this.mutationId,
     "entityId": this.entityId,
@@ -325,12 +287,14 @@ class ExpenseUpsertMutation implements Mutation {
     this.baseRev,
     this.baseSeq,
     required this.expense,
-    this.additionalProperties = const {},
   });
 
   factory ExpenseUpsertMutation.fromJson(Map<String, Object?> json) {
     if (!json.containsKey("type") || json["type"] != "expense.upsert") {
       throw ArgumentError("Invalid discriminator: type");
+    }
+    if (json.keys.any((key) => !_knownKeys.contains(key))) {
+      throw ArgumentError('Unexpected JSON property.');
     }
     return ExpenseUpsertMutation(
       mutationId: json["mutationId"] as String,
@@ -340,10 +304,6 @@ class ExpenseUpsertMutation implements Mutation {
           : null,
       baseSeq: json.containsKey("baseSeq") ? _readJsonInteger(json["baseSeq"]) : null,
       expense: ExpenseInput.fromJson(json["expense"] as Map<String, Object?>),
-      additionalProperties: {
-        for (final entry in json.entries)
-          if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-      },
     );
   }
 
@@ -359,13 +319,9 @@ class ExpenseUpsertMutation implements Mutation {
 
   static const _knownKeys = <String>{"type", "mutationId", "entityId", "baseRev", "baseSeq", "expense"};
 
-  final Map<String, Object?> additionalProperties;
-
   ExpenseUpsertMutationType get type => ExpenseUpsertMutationType.expenseUpsert;
 
   Map<String, Object?> toJson() => {
-    for (final entry in additionalProperties.entries)
-      if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "type": "expense.upsert",
     "mutationId": this.mutationId,
     "entityId": this.entityId,
@@ -376,25 +332,19 @@ class ExpenseUpsertMutation implements Mutation {
 }
 
 class ExpenseDeleteMutation implements Mutation {
-  const ExpenseDeleteMutation({
-    required this.mutationId,
-    required this.entityId,
-    required this.baseRev,
-    this.additionalProperties = const {},
-  });
+  const ExpenseDeleteMutation({required this.mutationId, required this.entityId, required this.baseRev});
 
   factory ExpenseDeleteMutation.fromJson(Map<String, Object?> json) {
     if (!json.containsKey("type") || json["type"] != "expense.delete") {
       throw ArgumentError("Invalid discriminator: type");
     }
+    if (json.keys.any((key) => !_knownKeys.contains(key))) {
+      throw ArgumentError('Unexpected JSON property.');
+    }
     return ExpenseDeleteMutation(
       mutationId: json["mutationId"] as String,
       entityId: json["entityId"] as String,
       baseRev: _readJsonInteger(json["baseRev"]),
-      additionalProperties: {
-        for (final entry in json.entries)
-          if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-      },
     );
   }
 
@@ -406,13 +356,9 @@ class ExpenseDeleteMutation implements Mutation {
 
   static const _knownKeys = <String>{"type", "mutationId", "entityId", "baseRev"};
 
-  final Map<String, Object?> additionalProperties;
-
   ExpenseDeleteMutationType get type => ExpenseDeleteMutationType.expenseDelete;
 
   Map<String, Object?> toJson() => {
-    for (final entry in additionalProperties.entries)
-      if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "type": "expense.delete",
     "mutationId": this.mutationId,
     "entityId": this.entityId,

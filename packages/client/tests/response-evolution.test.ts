@@ -193,11 +193,12 @@ describe("requests of this client", () => {
       entityId: ID,
       baseRev: null,
       expense: {
-        ...laterExpense,
         type: "expense",
         title: "Dinner",
+        date: "2026-05-01",
         amountMinor: 1500,
         currencyCode: "EUR",
+        splitMethod: "itemized",
         payers: [{ participantId: ID, amountMinor: 1500 }],
         shares: [{ participantId: ID }],
       },

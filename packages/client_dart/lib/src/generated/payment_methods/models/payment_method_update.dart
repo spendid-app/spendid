@@ -3,17 +3,18 @@
 import 'payment_method_update_kind.dart';
 
 class PaymentMethodUpdate {
-  const PaymentMethodUpdate({this.kind, this.label, this.value, this.additionalProperties = const {}});
+  const PaymentMethodUpdate({this.kind, this.label, this.value});
 
-  factory PaymentMethodUpdate.fromJson(Map<String, Object?> json) => PaymentMethodUpdate(
-    kind: json.containsKey("kind") ? PaymentMethodUpdateKind.fromJson(json["kind"]) : null,
-    label: json.containsKey("label") ? json["label"] as String : null,
-    value: json.containsKey("value") ? json["value"] as String : null,
-    additionalProperties: {
-      for (final entry in json.entries)
-        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    },
-  );
+  factory PaymentMethodUpdate.fromJson(Map<String, Object?> json) {
+    if (json.keys.any((key) => !_knownKeys.contains(key))) {
+      throw ArgumentError('Unexpected JSON property.');
+    }
+    return PaymentMethodUpdate(
+      kind: json.containsKey("kind") ? PaymentMethodUpdateKind.fromJson(json["kind"]) : null,
+      label: json.containsKey("label") ? json["label"] as String : null,
+      value: json.containsKey("value") ? json["value"] as String : null,
+    );
+  }
 
   final PaymentMethodUpdateKind? kind;
 
@@ -23,11 +24,7 @@ class PaymentMethodUpdate {
 
   static const _knownKeys = <String>{"kind", "label", "value"};
 
-  final Map<String, Object?> additionalProperties;
-
   Map<String, Object?> toJson() => {
-    for (final entry in additionalProperties.entries)
-      if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.kind != null) "kind": this.kind?.toJson(),
     if (this.label != null) "label": this.label,
     if (this.value != null) "value": this.value,

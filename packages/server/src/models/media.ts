@@ -34,7 +34,7 @@ export const attachmentQuerySchema = z.object({
 });
 
 /** Multipart body of an upload: one image file, jpeg, png or webp, recognized by its content. */
-export const imageUploadSchema = z.object({
+export const imageUploadSchema = z.strictObject({
   file: z.file().openapi({ type: "string", format: "binary" }),
 });
 
