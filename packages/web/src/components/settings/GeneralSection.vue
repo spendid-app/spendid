@@ -7,10 +7,11 @@
   import UTextarea from "@nuxt/ui/components/Textarea.vue";
   import type { Group } from "@spendid/client";
   import { DESCRIPTION_LENGTH, GROUP_TITLE_LENGTH } from "@spendid/shared";
-  import { computed, reactive, watch } from "vue";
+  import { computed, watch } from "vue";
   import { useI18n } from "vue-i18n";
   import { useCurrencyOptions } from "../../composables/groups/currencyOptions";
   import { useSettingsWrites } from "../../composables/groups/settingsWrites";
+  import { useFollowedState } from "../../composables/shell/followedState";
   import { appIcons } from "../../config/icons";
   import type { LocalGroupView } from "../../sync/projection";
   import EmojiPicker from "../emoji/EmojiPicker.vue";
@@ -29,7 +30,7 @@
 
   const FIELDS = ["title", "icon", "description", "currencyCode"] as const;
 
-  const state = reactive<GroupSettingsForm>(formOf(view.group));
+  const state = useFollowedState(() => formOf(view.group));
   const schema = computed(() => groupSettingsSchema(t, view.group.currencyCode));
   /** Saving empties this: the fields then hold what the group shows. */
   const changed = computed(() => {
@@ -40,17 +41,6 @@
   /** The copy holds no deleted expense, which locks the currency too: the server then refuses the change. */
   const currencyLocked = computed(() => view.expenses.length > 0);
 
-  /* A change of another member shows in the fields that the user did not touch. */
-  watch(
-    () => formOf(view.group),
-    (next, previous) => {
-      for (const field of FIELDS) {
-        if (state[field] === previous[field]) {
-          state[field] = next[field];
-        }
-      }
-    },
-  );
   watch(currencyLocked, (locked) => {
     if (locked) {
       state.currencyCode = view.group.currencyCode;

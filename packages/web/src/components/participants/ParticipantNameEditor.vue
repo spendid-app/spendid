@@ -4,9 +4,10 @@
   import UFormField from "@nuxt/ui/components/FormField.vue";
   import UInput from "@nuxt/ui/components/Input.vue";
   import type { Participant } from "@spendid/client";
-  import { computed, reactive } from "vue";
+  import { computed } from "vue";
   import { useI18n } from "vue-i18n";
   import { useFirstField } from "../../composables/shell/firstField";
+  import { useFollowedState } from "../../composables/shell/followedState";
   import { appIcons } from "../../config/icons";
   import TooltipButton from "../TooltipButton.vue";
   import { isNameTaken } from "../../domain/participants/participants";
@@ -32,7 +33,7 @@
   const { t } = useI18n();
   const firstField = useFirstField({ onTouch: true });
 
-  const state = reactive<ParticipantNameForm>({ name: participant.name });
+  const state = useFollowedState<ParticipantNameForm>(() => ({ name: participant.name }));
   const schema = computed(() => participantNameSchema(t, (name) => isNameTaken(participants, name, participant.id)));
 
   function onSubmit(event: FormSubmitEvent<ParticipantNameValues>): void {
