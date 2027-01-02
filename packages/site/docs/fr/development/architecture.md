@@ -90,7 +90,8 @@ Un groupe est synchronisé à son ouverture, quand la fenêtre reprend le focus 
    `conflict` quand un autre membre a modifié la même chose, ou `rejected` quand elle enfreint une règle. Une
    modification envoyée deux fois n’est appliquée qu’une fois.
 2. La copie rattrape ensuite son retard : un instantané complet du groupe quand le navigateur n’en a aucun, puis les
-   entrées du journal après le dernier numéro qu’elle détient.
+   entrées du journal après le dernier numéro qu’elle détient. Elle le fait même quand le serveur échoue sur un lot
+   entier, dont les modifications restent dans la file d’envoi.
 
 Une modification refusée ou en conflit est signalée, et la version du serveur s’affiche. Les modifications en attente
 dans tous les groupes partent aussi à l’ouverture de l’application, au retour du réseau et quand la fenêtre s’affiche de

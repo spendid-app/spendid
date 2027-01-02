@@ -511,13 +511,17 @@ describe("sending the outbox", () => {
     expect(await database.outbox.toArray()).toMatchObject([{ mutationId, state: "acked", attempts: 2 }]);
   });
 
-  test("keeps every mutation when the server fails the whole batch", async () => {
+  test("keeps every mutation and still catches up when the server fails the whole batch", async () => {
     const database = await loadedDatabase();
     const mutationId = await writeChange(database, GROUP.id, rename(ANN, "Anna"));
+    serveGroup([], changesPage(4, [participantChange(4, { ...BEN, name: "Benjamin", rev: 2 })]));
     server.use(http.post(`${GROUP_URL}/mutations`, () => errorResponse(500, "internal_error")));
 
-    await expect(synchronize(database)).rejects.toBeInstanceOf(ApiError);
+    await expect(synchronize(database)).rejects.toMatchObject({
+      failure: { kind: "rejected", code: "internal_error" },
+    });
     expect(await database.outbox.toArray()).toMatchObject([{ mutationId, state: "pending" }]);
+    expect(await participantNames(database)).toEqual(["Anna", "Benjamin"]);
   });
 
   test("sends again a mutation left inflight by an interrupted synchronization", async () => {

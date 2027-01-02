@@ -85,7 +85,7 @@ A group is synchronized when it opens, when the window gets the focus back and a
 1. The changes that wait in the outbox are sent in batches. The server answers each one: `applied`, `conflict` when
    another member changed the same thing, or `rejected` when it breaks a rule. A change sent twice is applied once.
 2. The copy then catches up: a full snapshot of the group when the browser has none, then the entries of the log after
-   the last number it holds.
+   the last number it holds. It does so even when the server fails a whole batch, whose changes stay in the outbox.
 
 A change that is refused or that conflicts is reported, and the version of the server is shown. The changes that wait in
 any group are also sent when the application opens, when the network comes back and when the window shows again.

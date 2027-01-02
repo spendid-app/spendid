@@ -1,6 +1,7 @@
 import { schemas } from "@spendid/client";
 import { delay } from "es-toolkit";
 import { AccountChangedError } from "../api/accountChange";
+import type { ApiError } from "../api/errors";
 import { withPausableSessionLock, type SessionPause } from "../api/sessionLock";
 import type { LocalDatabase } from "./database";
 import { applyChangePages, applyConflictVersion, purgeGroup, replaceWithSnapshot } from "./localCopy";
@@ -11,6 +12,7 @@ import type { NoticeReporter, RefusalNotice, SyncNotice } from "./notices";
 import type { RefusedMutation } from "./outbox";
 import { changeOutbox } from "./outboxTable";
 import {
+  isBatchFailure,
   isGroupGone,
   readChangesFrom,
   readSnapshotPages,
@@ -211,6 +213,26 @@ async function sendOutbox(context: RunningSync): Promise<void> {
 }
 
 /**
+ * Sends the outbox, and returns why the server refused a whole batch when the group may still be read.
+ *
+ * The mutations of that batch are pending again, and those after it have not left. Any other failure, which a catch-up
+ * would meet too, is thrown.
+ */
+async function trySendingOutbox(context: RunningSync): Promise<ApiError | undefined> {
+  try {
+    await sendOutbox(context);
+
+    return undefined;
+  } catch (error) {
+    if (!isBatchFailure(error)) {
+      throw error;
+    }
+
+    return error;
+  }
+}
+
+/**
  * Loads the snapshot of the group and the catch-up that follows it, then replaces the local copy with them.
  *
  * @param reload - Whether the group has a copy to replace.
@@ -304,9 +326,14 @@ async function synchronizeLocked(context: RunningSync): Promise<SyncOutcome> {
         outbox.returnAcknowledged();
       }),
     );
-    await sendOutbox(context);
+    const sendingFailure = await trySendingOutbox(context);
+    const reset = await pull(context);
 
-    if (await pull(context)) {
+    if (sendingFailure !== undefined) {
+      throw sendingFailure;
+    }
+
+    if (reset) {
       // The reset made the acknowledged mutations pending again: they are sent now, then read back.
       await sendOutbox(context);
       await pull(context);
@@ -343,7 +370,8 @@ async function synchronizeLocked(context: RunningSync): Promise<SyncOutcome> {
  * @returns Whether the copy is current or the group is gone.
  * @throws {AccountChangedError} The session belongs to another account than the one that asked, or ended while the
  *   synchronization waited; nothing more was sent.
- * @throws {ApiError} Another failure of a request; the outbox keeps every mutation the server did not answer.
+ * @throws {ApiError} Another failure of a request; the outbox keeps every mutation the server did not answer. When the
+ *   server refused a whole batch, the copy caught up first, unless that failed too: its failure is then the one thrown.
  */
 export async function synchronizeGroup(context: SyncContext): Promise<SyncOutcome> {
   if (!schemas.zReadSnapshotPath.safeParse({ groupId: context.groupId }).success) {
