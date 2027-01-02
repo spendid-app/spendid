@@ -22,6 +22,7 @@ import {
 } from "../support/shell";
 import { applied, changesPage, entryIdOf, rejected } from "../support/sync";
 import { goOffline } from "../support/browser";
+import { synchronizeCopy } from "../support/localDatabase";
 import { losePage } from "../support/lostPages";
 import { confirmDialog, press, screen, selectOf } from "../support/screen";
 import {
@@ -260,6 +261,20 @@ describe("currency of a group", () => {
   });
 });
 
+/** The log entry of the category once another member renames it. */
+const CATEGORY_RENAMED: Change = {
+  seq: 2,
+  entryId: entryIdOf(2),
+  entity: "category",
+  entityId: RESTAURANT.id,
+  op: "upsert",
+  rev: 2,
+  data: { ...RESTAURANT, name: "Groceries", rev: 2 },
+  summary: {},
+  actorUserId: BEN_USER,
+  at: "2026-12-01T10:00:00.000Z",
+};
+
 describe("categories of a group", () => {
   test("adds a category through the outbox, with an icon", async () => {
     const database = await databaseWith();
@@ -305,6 +320,32 @@ describe("categories of a group", () => {
         { type: "category.upsert", entityId: RESTAURANT.id, name: "Meals", icon: RESTAURANT.icon, baseRev: 1 },
       ]);
     });
+  });
+
+  test("keeps the name another member gave a category while its editor was open, when only the icon changes", async () => {
+    const database = await databaseWith();
+    const sent = serveMutations(server);
+    await openSettings(database);
+    await press("open-category-editor");
+
+    server.use(http.get(`${TRIP_URL}/changes`, () => HttpResponse.json(changesPage(2, [CATEGORY_RENAMED]))));
+    await synchronizeCopy(database, TRIP.id);
+    await vi.waitFor(() => {
+      expect(
+        screen()
+          .find(`[aria-label="${TEXTS.renameCategory.replace("{name}", "Groceries")}"]`)
+          .exists(),
+      ).toBe(true);
+    });
+    const form = screen().get('[data-test="edit-category"]');
+    await form.get('[data-test="emoji-picker"]').trigger("click");
+    await press("emoji");
+    await form.trigger("submit");
+
+    await vi.waitFor(() => {
+      expect(sent).toMatchObject([{ type: "category.upsert", entityId: RESTAURANT.id, name: "Groceries", baseRev: 2 }]);
+    });
+    expect(sent).not.toMatchObject([{ icon: RESTAURANT.icon }]);
   });
 
   test("says before deleting a category how many expenses lose it", async () => {
