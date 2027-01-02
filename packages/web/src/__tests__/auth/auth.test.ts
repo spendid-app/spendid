@@ -3,6 +3,7 @@ import { http, HttpResponse, type HttpHandler, type JsonBodyType } from "msw";
 import { describe, expect, test, vi } from "vitest";
 import { KNOWN_ACCOUNT_STORAGE_KEY } from "../../config/account";
 import { AUTH_BASE_PATH } from "../../config/api";
+import { COPY_VERSION } from "../../config/sync";
 import { localeAutonym } from "../../i18n";
 import enUS from "../../locales/en-US.json";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../../router/names";
@@ -786,7 +787,7 @@ describe("sign-out", () => {
       authRoute(AUTH_ROUTES.signOut, () => HttpResponse.json({ success: true })),
     );
     const database = emptyLocalDatabase();
-    await database.groups.put({ id: ITALY.id, group: ITALY, lastSeq: 0, lastEntryId: null });
+    await database.groups.put({ id: ITALY.id, group: ITALY, lastSeq: 0, lastEntryId: null, copyVersion: COPY_VERSION });
     const { wrapper } = await mountShellAt("/", undefined, database);
 
     await pickInMenu(wrapper.get("[data-account-menu]"), enUS.nav.signOut);

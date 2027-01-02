@@ -8,7 +8,7 @@ import { defineComponent } from "vue";
 import { signIn } from "../../api/auth";
 import { useGroupSynchronizer, type GroupSynchronizer } from "../../composables/groups/groupSynchronization";
 import { ACCOUNT_HEADER, AUTH_BASE_PATH, REQUEST_TIMEOUT_MS } from "../../config/api";
-import { GROUP_LOCK_PREFIX, SESSION_LOCK_NAME, SESSION_LOCK_TIMEOUT_MS } from "../../config/sync";
+import { COPY_VERSION, GROUP_LOCK_PREFIX, SESSION_LOCK_NAME, SESSION_LOCK_TIMEOUT_MS } from "../../config/sync";
 import enUS from "../../locales/en-US.json";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../../router/names";
 import { useApiErrorStore } from "../../stores/apiErrors";
@@ -318,7 +318,13 @@ describe("a session that another account opened out of sight of the page", () =>
   test("keeps the groups that the new account already loaded, with their changes", async () => {
     const { database } = await browserOfAna(BEN_USER);
     const groupOfBen: Group = { ...ITALY, userId: BEN_USER };
-    await database.groups.put({ id: groupOfBen.id, group: groupOfBen, lastSeq: 0, lastEntryId: null });
+    await database.groups.put({
+      id: groupOfBen.id,
+      group: groupOfBen,
+      lastSeq: 0,
+      lastEntryId: null,
+      copyVersion: COPY_VERSION,
+    });
     await writeChange(database, groupOfBen.id, { type: "group.update", title: "Title of Ben" });
 
     await mountShellAt("/", undefined, database);
@@ -343,6 +349,7 @@ async function openTabOfBen(session: BrowserSession): Promise<LocalDatabase> {
     group: { ...TRIP, userId: BEN_USER },
     lastSeq: 1,
     lastEntryId: entryIdOf(1),
+    copyVersion: COPY_VERSION,
   });
   await writeChange(database, TRIP.id, { type: "group.update", title: TITLE_OF_BEN });
 

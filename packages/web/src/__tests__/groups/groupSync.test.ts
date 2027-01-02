@@ -11,7 +11,7 @@ import { delay, http, HttpResponse, type JsonBodyType } from "msw";
 import { describe, expect, test, vi } from "vitest";
 import { ApiError } from "../../api/errors";
 import { REQUEST_TIMEOUT_MS } from "../../config/api";
-import { GROUP_LOCK_PREFIX } from "../../config/sync";
+import { COPY_VERSION, GROUP_LOCK_PREFIX } from "../../config/sync";
 import type { LocalDatabase } from "../../sync/database";
 import { applyChangePages, replaceWithSnapshot } from "../../sync/localCopy";
 import type { LocalChange } from "../../sync/mutations";
@@ -473,6 +473,37 @@ describe("loading a group", () => {
 
     expect(await participantNames(database)).toEqual(["Ben"]);
     expect(await database.groups.get(GROUP.id)).toMatchObject({ lastSeq: 7, lastEntryId: entryIdOf(7) });
+  });
+
+  test("loads a copy without a version again, then sends its pending change once", async () => {
+    const database = await loadedDatabase();
+    const described: Expense = { ...THEIRS, description: "In cash" };
+    // The schema of the older client did not know the description and left it out, under the revision of the server.
+    await database.expenses.put({ groupId: GROUP.id, id: THEIRS.id, entity: described });
+    await database.expenses.update([GROUP.id, THEIRS.id], { "entity.description": undefined });
+    await database.groups.put({ id: GROUP.id, group: GROUP, lastSeq: 3, lastEntryId: entryIdOf(3) });
+    const mutationId = await writeChange(database, GROUP.id, rename(BEN, "Benjamin"));
+    const batches = serveMutations((batch) => batch.map((mutation) => applied(mutation.mutationId, 2, 4)));
+    server.use(
+      http.get(`${GROUP_URL}/snapshot`, () =>
+        HttpResponse.json(snapshotPage(GROUP, 3, { participants: [ANN, BEN], expenses: [described] })),
+      ),
+      http.get(`${GROUP_URL}/changes`, () =>
+        HttpResponse.json(
+          batches.length === 0
+            ? changesPage(3)
+            : changesPage(4, [participantChange(4, { ...BEN, name: "Benjamin", rev: 2 })]),
+        ),
+      ),
+    );
+
+    await synchronize(database);
+
+    expect((await viewOf(database))?.expenses).toMatchObject([{ id: THEIRS.id, description: "In cash" }]);
+    expect(batches.map((batch) => batch.map((mutation) => mutation.mutationId))).toEqual([[mutationId]]);
+    expect(await participantNames(database)).toEqual(["Ann", "Benjamin"]);
+    expect(await database.outbox.count()).toBe(0);
+    expect(await database.groups.get(GROUP.id)).toMatchObject({ lastSeq: 4, copyVersion: COPY_VERSION });
   });
 });
 
@@ -991,6 +1022,49 @@ describe("two tabs that synchronize the group at once, without the Web Locks API
 
     expect(written).toBe(false);
     expect(await participantNames(database)).toEqual(["Ann"]);
+  });
+});
+
+/** What the tab of a later version leaves once it loaded the copy again. */
+async function reloadFromNewerTab(): Promise<void> {
+  await databaseOfOtherTab().groups.update(GROUP.id, { copyVersion: COPY_VERSION + 1 });
+}
+
+describe("a tab older than the one that loaded the copy again meanwhile, without the Web Locks API", () => {
+  test("writes nothing of its catch-up in the copy", async () => {
+    const database = await loadedDatabase();
+    server.use(
+      http.get(`${GROUP_URL}/changes`, async () => {
+        await reloadFromNewerTab();
+
+        return HttpResponse.json(changesPage(4, [participantChange(4, { ...BEN, name: "Benjamin", rev: 2 })]));
+      }),
+    );
+
+    await synchronize(database);
+
+    expect(await participantNames(database)).toEqual(["Ann", "Ben"]);
+    expect(await database.groups.get(GROUP.id)).toMatchObject({ lastSeq: 3, copyVersion: COPY_VERSION + 1 });
+  });
+
+  test("writes nothing of a conflict in the copy, and still tells it", async () => {
+    const database = await loadedDatabase();
+    await writeChange(database, GROUP.id, rename(ANN, "Anna"));
+    server.use(
+      http.post(`${GROUP_URL}/mutations`, async ({ request }) => {
+        const batch = await batchOf(request);
+        await reloadFromNewerTab();
+
+        return HttpResponse.json({
+          results: batch.map(({ mutationId }) => conflict(mutationId, { ...ANN, name: "Hannah", rev: 2 })),
+        });
+      }),
+    );
+
+    const { notices } = await synchronize(database);
+
+    expect(await participantNames(database)).toEqual(["Ann", "Ben"]);
+    expect(notices).toMatchObject([{ kind: "conflict", name: "Hannah" }]);
   });
 });
 

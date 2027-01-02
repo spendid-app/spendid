@@ -9,6 +9,7 @@ import {
   type SnapshotPage,
 } from "@spendid/client";
 import type { Table } from "dexie";
+import { COPY_VERSION } from "../config/sync";
 import type { GroupRow, LocalDatabase, LocalGroup } from "./database";
 import type { MutationTarget } from "./mutations";
 import { changeOutbox, readOutbox } from "./outboxTable";
@@ -148,7 +149,8 @@ async function advanceTo(database: LocalDatabase, local: LocalGroup, last: Chang
  * photos of a removed expense go with it, and the expenses of a deleted category lose it. The copy then records
  * `nextSeq` and `nextEntryId` of the last page, together. Nothing is written when the copy was cleared while the pages
  * were read. Nor are they applied when the copy is already past them: without the Web Locks API, another tab may have
- * caught up further meanwhile, and older pages would bring back what later ones deleted.
+ * caught up further meanwhile, and older pages would bring back what later ones deleted. Nor is anything written in a
+ * copy of another version, which the tab of another version loaded meanwhile: it would lack what this client leaves out.
  *
  * @param database - The local database.
  * @param groupId - The group, whose copy was loaded when the pages were asked for.
@@ -170,7 +172,7 @@ export async function applyChangePages(
   await database.transaction("rw", database.tables, async () => {
     const local = await database.groups.get(groupId);
 
-    if (local === undefined || database.generation !== generation) {
+    if (local?.copyVersion !== COPY_VERSION || database.generation !== generation) {
       return;
     }
 
@@ -274,7 +276,13 @@ export async function replaceWithSnapshot(
       outbox.returnAcknowledged();
     });
     await deleteEntities(database, group.id);
-    await database.groups.put({ id: group.id, group, lastSeq: first.seq, lastEntryId: first.entryId });
+    await database.groups.put({
+      id: group.id,
+      group,
+      lastSeq: first.seq,
+      lastEntryId: first.entryId,
+      copyVersion: COPY_VERSION,
+    });
     await Promise.all(pages.map((page) => putSnapshotPage(database, group.id, page)));
     await applyChangePages(database, group.id, changes, target.generation);
 
@@ -320,7 +328,8 @@ export async function purgeGroup(database: LocalDatabase, groupId: string): Prom
 /**
  * Writes the version of an entity that the server sent with a conflict, which replaces the local one.
  *
- * `current` `null` means the entity is deleted: the local copy removes it too.
+ * `current` `null` means the entity is deleted: the local copy removes it too. Nothing is written in a copy of another
+ * version, as in {@link applyChangePages}.
  *
  * @param database - The local database, inside a transaction that writes the entity tables and the groups.
  * @param groupId - The group of the entity.
@@ -333,6 +342,12 @@ export async function applyConflictVersion(
   target: MutationTarget,
   result: MutationResult,
 ): Promise<void> {
+  const local = await database.groups.get(groupId);
+
+  if (local?.copyVersion !== COPY_VERSION) {
+    return;
+  }
+
   // A possible duplicate carries another reimbursement than the one the mutation creates, under its own identifier.
   const entityId = result.current?.id ?? target.entityId;
 
