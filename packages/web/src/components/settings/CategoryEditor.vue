@@ -4,7 +4,7 @@
   import UFormField from "@nuxt/ui/components/FormField.vue";
   import UInput from "@nuxt/ui/components/Input.vue";
   import type { Category } from "@spendid/client";
-  import { computed, reactive, useTemplateRef } from "vue";
+  import { computed, reactive, useTemplateRef, watch } from "vue";
   import { useI18n } from "vue-i18n";
   import { useFirstField } from "../../composables/shell/firstField";
   import { DEFAULT_CATEGORY_ICON } from "../../config/groups";
@@ -24,6 +24,8 @@
   const { category = undefined, categories, nameLabel } = defineProps<CategoryEditorProps>();
   const emit = defineEmits<{ save: [values: CategoryValues] }>();
 
+  const FIELDS = ["name", "icon"] as const;
+
   const { t } = useI18n();
   const firstField = useFirstField({ onTouch: true });
   const form = useTemplateRef("form");
@@ -38,6 +40,15 @@
 
   const state = reactive<CategoryForm>(initialState());
   const schema = computed(() => categorySchema(t, isTaken));
+
+  /* A change of another member shows in the fields that the user did not touch: saving would undo it otherwise. */
+  watch(initialState, (next, previous) => {
+    for (const field of FIELDS) {
+      if (state[field] === previous[field]) {
+        state[field] = next[field];
+      }
+    }
+  });
 
   function submit(event: FormSubmitEvent<CategoryValues>): void {
     emit("save", event.data);
