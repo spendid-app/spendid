@@ -83,8 +83,8 @@ const regenerateInvitationRoute = defineRoute(
     responses: {
       200: {
         description:
-          "The token of the new link; the previous one no longer leads to the group. The group rev goes up and its " +
-          "log gets a group row, so every member reads the new link.",
+          "The token of the new link; the previous one no longer leads to the group. The log of the group gets a " +
+          "group row, so every member reads the new link; the group rev stays the same.",
         content: { "application/json": { schema: invitationTokenSchema } },
       },
     },

@@ -205,7 +205,7 @@ const RENAMED: Change = {
   entityId: TRIP.id,
   op: "upsert",
   rev: 2,
-  data: { ...TRIP, title: "Porto", rev: 2 },
+  data: { ...TRIP, title: "Porto", rev: 2, changeSeq: 2 },
   summary: {},
   actorUserId: ANA_USER,
   at: "2026-12-01T10:00:00.000Z",

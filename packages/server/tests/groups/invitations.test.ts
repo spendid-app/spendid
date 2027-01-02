@@ -33,6 +33,7 @@ import { previewPath } from "../support/invitation-api";
 import { recordingListener } from "../support/log-advances";
 import { captureLogs, stopCapturingLogs } from "../support/logs";
 import { rejectionOf } from "../support/rejection";
+import { SimulatedClient } from "../support/sync-client";
 import { LONG_SETUP_TIMEOUT_MS } from "../support/timeouts";
 import { expectRateLimited } from "../support/rate-limited";
 
@@ -368,7 +369,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
       expect((await joinAs(app, max, newToken, { newParticipantName: "Max" })).id).toBe(group.id);
     });
 
-    test("gives every member the new link, raises the rev and writes a group row naming the field only", async () => {
+    test("gives every member the new link under the same rev, and writes a group row naming the field only", async () => {
       const [group, oldToken] = await ownerGroup(app, database.db, owner, nextId());
       const member = await signUp("Nadia");
 
@@ -383,7 +384,6 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
         ...before,
         invitationToken: newToken,
         changeSeq: before.changeSeq + 1,
-        rev: before.rev + 1,
       });
       expect(log.at(-1)).toMatchObject({
         seq: before.changeSeq + 1,
@@ -394,6 +394,19 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
         summary: JSON.stringify({ fields: ["invitationToken"] }),
       });
       expect(log.some((row) => [oldToken, newToken].some((token) => JSON.stringify(row).includes(token)))).toBe(false);
+    });
+
+    test("brings the new link to the copy of a member that catches up", async () => {
+      const [group] = await ownerGroup(app, database.db, owner, nextId());
+      const client = new SimulatedClient(app, owner, group.id);
+
+      await client.loadSnapshot();
+
+      const newToken = await regenerate(group.id);
+
+      await client.catchUp();
+
+      expect(client.state()[`group:${group.id}`]).toMatchObject({ invitationToken: newToken });
     });
 
     test("refuses an owner demoted after the membership check with 403 forbidden, under the group lock", async () => {

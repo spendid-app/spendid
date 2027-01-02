@@ -15,8 +15,8 @@ const log = createLogger("groups");
 /**
  * Replaces the invitation link of a group within a write of its owner: the previous token no longer leads anywhere.
  *
- * Every member reads the link in the group, so the revision of the group goes up and the log gets a `group` row, whose
- * summary names the field and never holds the token.
+ * Every member reads the link in the group, so the log gets a `group` row, whose summary names the field and never holds
+ * the token. The revision of the group stays: the clients take the link because the `changeSeq` of the group rises.
  *
  * @returns The new token.
  */

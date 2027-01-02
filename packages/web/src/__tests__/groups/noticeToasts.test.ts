@@ -91,7 +91,7 @@ describe("a change refused away from its group", () => {
       http.post(`${TRIP_URL}/mutations`, async ({ request }) =>
         HttpResponse.json({
           results: (await batchOf(request)).map(({ mutationId }) =>
-            conflict(mutationId, { ...TRIP, title: "Theirs", rev: 2 }),
+            conflict(mutationId, { ...TRIP, title: "Theirs", rev: 2, changeSeq: 2 }),
           ),
         }),
       ),

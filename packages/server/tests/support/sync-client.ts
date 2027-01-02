@@ -60,21 +60,27 @@ function asShown(key: string, data: object, linkedIds: ReadonlySet<unknown>): ob
   return data;
 }
 
-function revOf(data: object): number | null {
-  const rev: unknown = Object.entries(data).find(([name]) => name === "rev")?.[1];
+function numberIn(data: object, field: string): number | null {
+  const value: unknown = Object.entries(data).find(([name]) => name === field)?.[1];
 
-  return typeof rev === "number" ? rev : null;
+  return typeof value === "number" ? value : null;
+}
+
+/** Number that tells which of two states of an entity is the newer one, `null` for an entity without one. */
+function versionOf(entity: ChangeEntity, data: object): number | null {
+  return numberIn(data, entity === "group" ? "changeSeq" : "rev");
 }
 
 /**
  * Client of the synchronization protocol, holding a local copy of one group as the web and mobile clients do.
  *
  * It catches up page by page and applies the pages it holds in one go once `hasMore` is false, loads the snapshot
- * page by page and catches up from the `seq` of its first page, and applies each state as an upsert on `rev`: a state
- * whose revision is not newer than the local one is ignored, `null` removes the entity. The photos of an expense
- * go with it, as its payers and shares do: deleting an expense writes no log row for them. A participant is linked
- * when one of the memberships names it: joining and leaving log no participant row, so the stored value goes stale. The
- * expenses of a category lose it with the log row of its deletion, which writes none for them.
+ * page by page and catches up from the `seq` of its first page, and applies each state as an upsert on `rev`, or on
+ * `changeSeq` for the group, whose link changes under the same `rev`: a state that is not newer than the local one is
+ * ignored, `null` removes the entity. The photos of an expense go with it, as its payers and shares do: deleting an
+ * expense writes no log row for them. A participant is linked when one of the memberships names it: joining and leaving
+ * log no participant row, so the stored value goes stale. The expenses of a category lose it with the log row of its
+ * deletion, which writes none for them.
  */
 export class SimulatedClient {
   readonly #app: OpenAPIHono;
@@ -295,12 +301,13 @@ export class SimulatedClient {
   #upsert(entity: ChangeEntity, entityId: string, data: object): void {
     const key = entityKey(entity, entityId);
     const local = this.#entities.get(key);
-    const rev = revOf(data);
+    const localVersion = local === undefined ? null : versionOf(entity, local.data);
+    const version = versionOf(entity, data);
 
-    if (local?.rev !== undefined && local.rev !== null && rev !== null && local.rev >= rev) {
+    if (localVersion !== null && version !== null && localVersion >= version) {
       return;
     }
 
-    this.#entities.set(key, { rev, data });
+    this.#entities.set(key, { rev: numberIn(data, "rev"), data });
   }
 }

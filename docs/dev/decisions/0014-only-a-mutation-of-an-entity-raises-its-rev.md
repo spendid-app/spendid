@@ -43,5 +43,5 @@ mutation creates or changes the expense. A category that the group never had is 
   one created again under the same identifier would bring them back into it, only on the devices that already held them.
 - Reading a deleted category as none relies on the log being kept in full. Purging old log rows would bring
   `invalid_reference` back for the categories deleted in them.
-- Renewing the invitation link still raises the `rev` of the group, against this rule (#632). No other entity holds the
-  link, and a client ignores a group whose `rev` it already holds: #632 must also decide how the clients take a new link.
+- Renewing the invitation link also raised the `rev` of the group, against this rule. No other entity holds the link, so
+  the clients cannot derive it: [ADR 0015](0015-a-copy-of-the-group-follows-its-change-seq.md) says how they take it.

@@ -1,4 +1,3 @@
-import { sql } from "kysely";
 import type { Executor } from "../db/schema";
 
 /** Group to insert, with the token of its first invitation link. */
@@ -124,16 +123,12 @@ export async function readGroupTitle(executor: Executor, groupId: string): Promi
 }
 
 /**
- * Replaces the invitation link of a group, which revokes the previous one, and raises the revision of the group.
+ * Replaces the invitation link of a group, which revokes the previous one.
  *
- * The link is part of the group as its members read it: the new revision makes their copies take the new link.
+ * The revision of the group stays: it is that of its settings, and a change of them made before must still apply.
  */
 export async function replaceJoinToken(executor: Executor, groupId: string, token: string): Promise<void> {
-  await executor
-    .updateTable("groups")
-    .set({ join_token: token, rev: sql<number>`rev + 1` })
-    .where("id", "=", groupId)
-    .execute();
+  await executor.updateTable("groups").set({ join_token: token }).where("id", "=", groupId).execute();
 }
 
 /**
