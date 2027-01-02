@@ -9,9 +9,10 @@
   import UInput from "@nuxt/ui/components/Input.vue";
   import type { User } from "@spendid/client";
   import { AVATAR_MAX_BYTES, BYTES_PER_MIB, DISPLAY_NAME_LENGTH } from "@spendid/shared";
-  import { computed, reactive, shallowRef, useTemplateRef, watch } from "vue";
+  import { computed, shallowRef, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { useProfileWrites, type PhotoRefusal } from "../../composables/account/profileWrites";
+  import { useFollowedState } from "../../composables/shell/followedState";
   import { PROFILE_PHOTO_TYPES } from "../../config/account";
   import { appIcons } from "../../config/icons";
   import { displayNameSchema, type DisplayNameForm, type DisplayNameValues } from "../../domain/auth/schemas";
@@ -31,7 +32,7 @@
   const { t } = useI18n();
   const { saveName, savingName, replacePhoto, removePhoto, savingPhoto } = useProfileWrites();
 
-  const state = reactive<DisplayNameForm>({ name: profile.displayName });
+  const state = useFollowedState<DisplayNameForm>(() => ({ name: profile.displayName }));
   const schema = displayNameSchema(t);
   const form = useTemplateRef("form");
   /** The photo chosen and not saved yet: a file to send, `null` to remove the current one, `undefined` without one. */
@@ -58,16 +59,6 @@
         return undefined;
     }
   });
-
-  /* A name changed on another device shows, unless the user is typing one. */
-  watch(
-    () => profile.displayName,
-    (next, previous) => {
-      if (state.name === previous) {
-        state.name = next;
-      }
-    },
-  );
 
   async function savePhoto(chosen: File | null): Promise<void> {
     const outcome = chosen === null ? await removePhoto() : await replacePhoto(chosen);

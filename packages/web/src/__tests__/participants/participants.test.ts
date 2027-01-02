@@ -36,6 +36,7 @@ import {
   untilToastOf,
 } from "../support/toasts";
 import { comeBackToWindow } from "../support/browser";
+import { synchronizeCopy } from "../support/localDatabase";
 import { confirmDialog, itemLabelled, openMenu, screen } from "../support/screen";
 import { serveMutations, TRIP, TRIP_URL, tripDatabase, type TripContent } from "../support/trip";
 
@@ -112,6 +113,20 @@ const ANA_UNLINKED: Change = {
   data: { userId: ANA_USER, participantId: null, role: "owner" },
   summary: {},
   actorUserId: ANA_USER,
+  at: "2026-12-01T10:00:00.000Z",
+};
+
+/** The log entry of Chloé once another member renames that participant. */
+const CHLOE_RENAMED: Change = {
+  seq: 2,
+  entryId: entryIdOf(2),
+  entity: "participant",
+  entityId: CHLOE.id,
+  op: "upsert",
+  rev: 2,
+  data: { ...CHLOE, name: "Zoé", rev: 2 },
+  summary: {},
+  actorUserId: BEN_USER,
   at: "2026-12-01T10:00:00.000Z",
 };
 
@@ -436,6 +451,26 @@ describe("participants of a group", () => {
     await flushPromises();
 
     expect(await namesIn(database)).toEqual(["Ana", "Ben", "Dan", "Zoé"]);
+  });
+
+  test("keeps the name another member gave a participant while its editor was open, when the user typed none", async () => {
+    const database = await databaseWith();
+    const sent = serveMutations(server);
+    await openParticipants(database);
+    await rowOf("Chloé").get('[data-test="rename"]').trigger("click");
+
+    server.use(http.get(`${TRIP_URL}/changes`, () => HttpResponse.json(changesPage(2, [CHLOE_RENAMED]))));
+    await synchronizeCopy(database, TRIP.id);
+    await vi.waitFor(() => {
+      expect(screen().get('[data-test="participant-name"]').attributes("aria-label")).toBe(
+        enUS.participants.renameNamed.replace("{name}", "Zoé"),
+      );
+    });
+    await screen().get("form#participant-name").trigger("submit");
+
+    await vi.waitFor(() => {
+      expect(sent).toMatchObject([{ type: "participant.upsert", entityId: CHLOE.id, name: "Zoé", baseRev: 2 }]);
+    });
   });
 });
 
