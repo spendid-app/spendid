@@ -10,7 +10,7 @@ const String fixturesPath = '../fixtures';
 const Set<String> packageConfigFiles = {'package.json', 'tsconfig.json'};
 
 /// Why the cases are skipped: the Dart implementations do not exist yet.
-const String skipReason = 'The Dart implementation of the algorithms arrives in phase 3.';
+const String skipReason = 'The Dart implementation of the algorithms arrives with the basic Android app.';
 
 /// Exponents an ISO 4217 currency can have.
 const Set<int> currencyExponents = {0, 2, 3, 4};

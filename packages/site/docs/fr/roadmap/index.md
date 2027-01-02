@@ -36,10 +36,22 @@ La version 0.1.0, avec les premières corrections d’une revue de sécurité.
 
 ## Une sécurité renforcée <Badge text="Ensuite" />
 
-Terminer le travail de la revue de sécurité dans la version 0.1.1.
+Terminer le travail de la revue de sécurité dans la version 0.2.0.
 
 - Les points restants de la revue traités
 - Les parties pas encore relues vérifiées à leur tour
+
+</div>
+
+<div class="roadmap-step later">
+
+## L’essayer en ligne <Badge type="info" text="Plus tard" />
+
+Découvrez spendid avant d’installer quoi que ce soit.
+
+- Une démo ouverte à tous, accessible depuis ce site
+- Rien à installer, aucune inscription
+- Des groupes d’exemple, effacés régulièrement
 
 </div>
 
