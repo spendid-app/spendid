@@ -71,6 +71,22 @@ export function changesPage(
   };
 }
 
+/** A log entry that writes the state of a group. */
+export function groupChange(seq: number, group: Group): Change {
+  return {
+    seq,
+    entryId: entryIdOf(seq),
+    entity: "group",
+    entityId: group.id,
+    op: "upsert",
+    rev: group.rev,
+    data: group,
+    summary: {},
+    actorUserId: null,
+    at: "2026-12-01T10:00:00.000Z",
+  };
+}
+
 /** A log entry that writes the state of a participant. */
 export function participantChange(seq: number, participant: Participant): Change {
   return {

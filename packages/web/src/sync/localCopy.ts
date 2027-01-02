@@ -59,11 +59,16 @@ async function removeCategory(database: LocalDatabase, groupId: string, category
     .modify({ "entity.categoryId": null });
 }
 
+/**
+ * Writes the state of the group unless the local copy holds the same one or a newer one.
+ *
+ * `changeSeq` tells them apart, not the revision: a new invitation link leaves the revision alone.
+ */
 async function updateGroup(database: LocalDatabase, groupId: string, data: unknown): Promise<void> {
   const group = schemas.zGroup.parse(data);
   const local = await database.groups.get(groupId);
 
-  if (local !== undefined && local.group.rev < group.rev) {
+  if (local !== undefined && local.group.changeSeq < group.changeSeq) {
     await database.groups.put({ ...local, group });
   }
 }
@@ -144,7 +149,7 @@ async function advanceTo(database: LocalDatabase, local: LocalGroup, last: Chang
 /**
  * Applies the pages of a catch-up to the local copy of a group, in one transaction.
  *
- * Each state is written unless the copy holds the same revision or a newer one; `null` removes the entity, and the
+ * Each state is written unless the copy holds the same one or a newer one; `null` removes the entity, and the
  * photos of a removed expense go with it, and the expenses of a deleted category lose it. The copy then records
  * `nextSeq` and `nextEntryId` of the last page, together. Nothing is written when the copy was cleared while the pages
  * were read. Nor are they applied when the copy is already past them: without the Web Locks API, another tab may have

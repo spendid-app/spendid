@@ -17,6 +17,8 @@ import { groupPath, groupWithMembers, joinTokenOf, readLog, roles } from "../sup
 import { fixedIdSequence } from "../support/ids";
 import { joinPath } from "../support/invitation-api";
 import { captureLogs, stopCapturingLogs } from "../support/logs";
+import { mutationOf } from "../support/mutation-batches";
+import { postMutations } from "../support/sync-api";
 import { LONG_SETUP_TIMEOUT_MS } from "../support/timeouts";
 
 const NOW = 1_764_000_000_000;
@@ -330,6 +332,19 @@ describe.each(DATABASE_KINDS)("members of a group on %s", (kind) => {
       expect(await errorCode(rejoin)).toBe("not_found");
       expect(invitationToken).not.toBe(formerToken);
       expect(invitationToken).toBe(await joinTokenOf(database.db, group.id));
+    });
+
+    test("leaves the settings of the group as they were: a change made before the removal is still applied", async () => {
+      const { group } = await sharedGroup([bruno, carol]);
+      const { rev } = groupSchema.parse(await (await readGroup(group.id, carol)).json());
+      const edit = mutationOf("group.update", { mutationId: nextId(), baseRev: rev, title: "Lisbon" });
+
+      await remove(group.id, owner, bruno.userId);
+
+      const results = await postMutations(app, carol, group.id, [edit]);
+
+      expect(results).toMatchObject([{ status: "applied", rev: rev + 1 }]);
+      expect(groupSchema.parse(await (await readGroup(group.id, carol)).json()).title).toBe("Lisbon");
     });
 
     test("refuses an account that is not a member with 404 not_found, and the owner itself with 400", async () => {

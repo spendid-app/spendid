@@ -1021,7 +1021,7 @@ export type RegenerateInvitationError = RegenerateInvitationErrors[keyof Regener
 
 export type RegenerateInvitationResponses = {
     /**
-     * The token of the new link; the previous one no longer leads to the group. The group rev goes up and its log gets a group row, so every member reads the new link.
+     * The token of the new link; the previous one no longer leads to the group. The log of the group gets a group row, so every member reads the new link; the group rev stays the same.
      */
     200: InvitationToken;
 };

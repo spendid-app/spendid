@@ -1,4 +1,4 @@
-import type { Change, Expense, ExpenseInput, Mutation, MutationResult, Participant } from "@spendid/client";
+import type { Change, Expense, ExpenseInput, Group, Mutation, MutationResult, Participant } from "@spendid/client";
 import { SplitError } from "@spendid/core";
 import {
   CHANGES_PAGE_SIZE,
@@ -13,8 +13,8 @@ import { ApiError } from "../../api/errors";
 import { REQUEST_TIMEOUT_MS } from "../../config/api";
 import { GROUP_LOCK_PREFIX } from "../../config/sync";
 import type { LocalDatabase } from "../../sync/database";
-import { applyChangePages, replaceWithSnapshot } from "../../sync/localCopy";
-import type { LocalChange } from "../../sync/mutations";
+import { applyChangePages, applyConflictVersion, replaceWithSnapshot } from "../../sync/localCopy";
+import { targetOf, type LocalChange } from "../../sync/mutations";
 import type { SyncNotice } from "../../sync/notices";
 import { Outbox } from "../../sync/outbox";
 import { readGroupView, type LocalGroupView } from "../../sync/projection";
@@ -40,6 +40,7 @@ import {
   conflict,
   entryIdOf,
   GROUP,
+  groupChange,
   participantChange,
   participantOf,
   participantRemoval,
@@ -439,6 +440,15 @@ describe("loading a group", () => {
     await synchronize(database);
 
     expect(await participantNames(database)).toEqual(["Ann", "Ben"]);
+  });
+
+  test("takes a new invitation link, which leaves the revision of the group alone", async () => {
+    const database = await loadedDatabase();
+    serveGroup([], changesPage(4, [groupChange(4, { ...GROUP, invitationToken: "new-token", changeSeq: 4 })]));
+
+    await synchronize(database);
+
+    expect((await viewOf(database))?.group.invitationToken).toBe("new-token");
   });
 
   test("applies every page of a catch-up together, and none when the last one fails", async () => {
@@ -963,6 +973,21 @@ describe("two tabs that synchronize the group at once, without the Web Locks API
 
     expect(await participantNames(database)).toEqual(["Ann"]);
     expect(await database.groups.get(GROUP.id)).toMatchObject({ lastSeq: 5, lastEntryId: entryIdOf(5) });
+  });
+
+  test("keeps the new invitation link when the slower tab writes the group of an older conflict", async () => {
+    const database = await loadedDatabase();
+    const slowerTab = databaseOfOtherTab();
+    const renamed: Group = { ...GROUP, title: "Porto", rev: 2, changeSeq: 4 };
+    const relinked: Group = { ...renamed, invitationToken: "new-token", changeSeq: 5 };
+    const change: LocalChange = { type: "group.update", title: "Faro" };
+
+    await applyChangePages(database, GROUP.id, [changesPage(5, [groupChange(5, relinked)])], database.generation);
+    await slowerTab.transaction("rw", slowerTab.tables, async () => {
+      await applyConflictVersion(slowerTab, GROUP.id, targetOf(change, GROUP.id), conflict("mutation", renamed));
+    });
+
+    expect((await viewOf(database))?.group).toMatchObject({ title: "Porto", invitationToken: "new-token" });
   });
 
   test("drops an acknowledged change that the log already reached when the slower tab is done", async () => {
