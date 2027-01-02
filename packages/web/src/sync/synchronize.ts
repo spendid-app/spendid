@@ -1,6 +1,7 @@
 import { schemas } from "@spendid/client";
 import { delay } from "es-toolkit";
 import { AccountChangedError } from "../api/accountChange";
+import type { ApiError } from "../api/errors";
 import { withPausableSessionLock, type SessionPause } from "../api/sessionLock";
 import type { LocalDatabase } from "./database";
 import { applyChangePages, applyConflictVersion, purgeGroup, replaceWithSnapshot } from "./localCopy";
@@ -11,6 +12,7 @@ import type { NoticeReporter, RefusalNotice, SyncNotice } from "./notices";
 import type { RefusedMutation } from "./outbox";
 import { changeOutbox } from "./outboxTable";
 import {
+  isBatchFailure,
   isGroupGone,
   readChangesFrom,
   readSnapshotPages,
@@ -211,6 +213,26 @@ async function sendOutbox(context: RunningSync): Promise<void> {
 }
 
 /**
+ * Sends the outbox, and returns why the server refused a whole batch when the group may still be read.
+ *
+ * The mutations of that batch are pending again, and those after it have not left. Any other failure, which a catch-up
+ * would meet too, is thrown.
+ */
+async function trySendingOutbox(context: RunningSync): Promise<ApiError | undefined> {
+  try {
+    await sendOutbox(context);
+
+    return undefined;
+  } catch (error) {
+    if (!isBatchFailure(error)) {
+      throw error;
+    }
+
+    return error;
+  }
+}
+
+/**
  * Loads the snapshot of the group and the catch-up that follows it, then replaces the local copy with them.
  *
  * @param reload - Whether the group has a copy to replace.
@@ -260,6 +282,23 @@ async function pull(context: RunningSync): Promise<boolean> {
 }
 
 /**
+ * Sends the outbox, then brings the local copy up to date, even when the server failed a whole batch.
+ *
+ * @returns Whether a reset replaced the copy.
+ * @throws {ApiError} The failure of that batch, once the copy is up to date, or that of the catch-up.
+ */
+async function sendThenPull(context: RunningSync): Promise<boolean> {
+  const sendingFailure = await trySendingOutbox(context);
+  const reset = await pull(context);
+
+  if (sendingFailure !== undefined) {
+    throw sendingFailure;
+  }
+
+  return reset;
+}
+
+/**
  * Waits as the server asks, without the lock of the session: nobody waits to sign in for a synchronization that waits.
  *
  * The session may end or change meanwhile, which clears the copy: what is left to send was given up with it.
@@ -304,12 +343,10 @@ async function synchronizeLocked(context: RunningSync): Promise<SyncOutcome> {
         outbox.returnAcknowledged();
       }),
     );
-    await sendOutbox(context);
 
-    if (await pull(context)) {
+    if (await sendThenPull(context)) {
       // The reset made the acknowledged mutations pending again: they are sent now, then read back.
-      await sendOutbox(context);
-      await pull(context);
+      await sendThenPull(context);
     }
 
     return "current";
@@ -343,7 +380,8 @@ async function synchronizeLocked(context: RunningSync): Promise<SyncOutcome> {
  * @returns Whether the copy is current or the group is gone.
  * @throws {AccountChangedError} The session belongs to another account than the one that asked, or ended while the
  *   synchronization waited; nothing more was sent.
- * @throws {ApiError} Another failure of a request; the outbox keeps every mutation the server did not answer.
+ * @throws {ApiError} Another failure of a request; the outbox keeps every mutation the server did not answer. When the
+ *   server refused a whole batch, the copy caught up first, unless that failed too: its failure is then the one thrown.
  */
 export async function synchronizeGroup(context: SyncContext): Promise<SyncOutcome> {
   if (!schemas.zReadSnapshotPath.safeParse({ groupId: context.groupId }).success) {

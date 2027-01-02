@@ -40,6 +40,19 @@ export function isGroupGone(error: unknown): boolean {
 }
 
 /**
+ * Whether a batch failed as a whole for a reason of its own, which does not keep the group from being read.
+ *
+ * A lost session, a client too old, an unreachable server or a gone group would fail every other request as well.
+ */
+export function isBatchFailure(error: unknown): error is ApiError {
+  if (!(error instanceof ApiError) || isGroupGone(error)) {
+    return false;
+  }
+
+  return error.failure.kind === "rejected" || error.failure.kind === "unexpected";
+}
+
+/**
  * Reads the log of a group after an entry, page by page, until the last page or a page that requires a reset.
  *
  * @param target - The group and the account.

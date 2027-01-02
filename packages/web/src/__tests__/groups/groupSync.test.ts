@@ -511,13 +511,17 @@ describe("sending the outbox", () => {
     expect(await database.outbox.toArray()).toMatchObject([{ mutationId, state: "acked", attempts: 2 }]);
   });
 
-  test("keeps every mutation when the server fails the whole batch", async () => {
+  test("keeps every mutation and still catches up when the server fails the whole batch", async () => {
     const database = await loadedDatabase();
     const mutationId = await writeChange(database, GROUP.id, rename(ANN, "Anna"));
+    serveGroup([], changesPage(4, [participantChange(4, { ...BEN, name: "Benjamin", rev: 2 })]));
     server.use(http.post(`${GROUP_URL}/mutations`, () => errorResponse(500, "internal_error")));
 
-    await expect(synchronize(database)).rejects.toBeInstanceOf(ApiError);
+    await expect(synchronize(database)).rejects.toMatchObject({
+      failure: { kind: "rejected", code: "internal_error" },
+    });
     expect(await database.outbox.toArray()).toMatchObject([{ mutationId, state: "pending" }]);
+    expect(await participantNames(database)).toEqual(["Anna", "Benjamin"]);
   });
 
   test("sends again a mutation left inflight by an interrupted synchronization", async () => {
@@ -903,6 +907,38 @@ describe("after a restore of the server", () => {
     expect(batches.map((batch) => batch.map((mutation) => mutation.mutationId))).toEqual([[mutationId], [mutationId]]);
     expect(await participantNames(database)).toEqual(["Ann", "Ben", "Chloe"]);
     expect(await database.outbox.count()).toBe(0);
+  });
+
+  test("still catches up when the server fails the batch sent again after a reset", async () => {
+    const database = await loadedDatabase();
+    const mutationId = await createChloe(database);
+    let batches = 0;
+    server.use(
+      http.post(`${GROUP_URL}/mutations`, () => {
+        batches += 1;
+
+        return batches === 1
+          ? HttpResponse.json({ results: [applied(mutationId, 1, 4)] })
+          : errorResponse(500, "internal_error");
+      }),
+      http.get(`${GROUP_URL}/snapshot`, () => HttpResponse.json(snapshotPage(GROUP, 6, { participants: [ANN, BEN] }))),
+      http.get(`${GROUP_URL}/changes`, ({ request }) => {
+        if (changesQueryOf(request).since === 3) {
+          return HttpResponse.json(changesPage(0, [], { resetRequired: true }));
+        }
+
+        return HttpResponse.json(
+          batches < 2 ? changesPage(6) : changesPage(7, [participantChange(7, { ...BEN, name: "Benjamin", rev: 2 })]),
+        );
+      }),
+    );
+
+    await expect(synchronize(database)).rejects.toMatchObject({
+      failure: { kind: "rejected", code: "internal_error" },
+    });
+    expect(batches).toBe(2);
+    expect(await database.outbox.toArray()).toMatchObject([{ mutationId, state: "pending" }]);
+    expect(await participantNames(database)).toEqual(["Ann", "Benjamin", "Chloe"]);
   });
 
   test("does not count an acknowledged mutation as never sent when the group is gone", async () => {
