@@ -1,6 +1,6 @@
 import type { Expense, Membership } from "@spendid/client";
 import { flushPromises } from "@vue/test-utils";
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, onTestFinished, test, vi } from "vitest";
 import { createWebHistory } from "vue-router";
 import { SHORTCUTS } from "../../config/shortcuts";
 import enUS from "../../locales/en-US.json";
@@ -345,6 +345,11 @@ describe("editing an expense", () => {
   });
 
   test("refuses a day with a missing part, then takes the one chosen in the calendar", async () => {
+    /* The calendar of a day with a missing part opens on the month of today. */
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 3, 12) });
     const lunch = expenseOf(1, { title: "Lunch", date: "2026-12-03" });
     await openTrip(`${EXPENSES_PATH}/${lunch.id}/edit`, [lunch]);
     const sent = serveMutations(server);
