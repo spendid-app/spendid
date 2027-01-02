@@ -20,7 +20,7 @@ Phases are done in order, each closed by a gate to pass before the next, and eac
 
 - **Each phase delivers** the code, its tests, its documentation page and the update of the Bruno collection. The Foundations phase creates the project's `CLAUDE.md` and the `check` skill; the `new-endpoint`, `tests` and `i18n` skills are the playbooks' task.
 - **The VitePress site** is created in the Foundations phase and fed in each phase; Polish and 1.0 finishes it.
-- **The end of a phase updates the roadmap page of the site**, `packages/site/docs/{en,fr}/roadmap/index.md`, which tells users the same order without dates nor technical terms: the state of each step, and what the available one lists. This file stays the reference.
+- **The roadmap page of the site**, `packages/site/docs/{en,fr}/roadmap/index.md`, shows users how far the features are, without dates, versions or technical terms: the state of each step, and what the available one lists. It does not mirror the phases: work that brings no feature (security, refactoring, quality) has no step there. A phase that delivers a feature updates it. This file stays the reference.
 - **The fixtures** (splits, balances, sync scenarios) are born in Foundations (splitting, balances) and in Server core and synchronization (sync), and then serve Dart in Basic Android app.
 - **Each phase is split into GitHub issues** when entering it, with what the previous phase taught: acceptance criteria, required tests and dependencies on each issue. The closed issues of a phase are the record of what it did.
 

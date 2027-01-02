@@ -18,6 +18,9 @@ hero:
     - theme: alt
       text: Development
       link: /development/
+    - theme: alt
+      text: Roadmap
+      link: /roadmap/
 
 features:
   - icon: lucide:users

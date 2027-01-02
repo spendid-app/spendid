@@ -5,7 +5,7 @@ sidebar: false
 
 # Roadmap
 
-What spendid does today and what comes next, in order. There are no dates: each step starts once the one before it is finished.
+What spendid does today and what comes next. There are no dates.
 
 <div class="roadmap-step available">
 
@@ -21,31 +21,9 @@ Run a group from the first expense to the last reimbursement, in a browser.
 
 </div>
 
-<div class="roadmap-step available">
-
-## A safer first version <Badge text="Available in beta" />
-
-Version 0.1.0, with the first fixes of a security review.
-
-- Fixes for what can go wrong in everyday use
-- Fixes that are quick to make
-
-</div>
-
 <div class="roadmap-step next">
 
-## Stronger security <Badge text="Next" />
-
-Finish the work of the security review in version 0.2.0.
-
-- The remaining points of the review handled
-- The parts not reviewed yet checked too
-
-</div>
-
-<div class="roadmap-step later">
-
-## Try it online <Badge type="info" text="Later" />
+## Try it online <Badge text="Next" />
 
 Discover spendid before installing anything.
 
@@ -105,16 +83,5 @@ The phone app catches up with what the web app gained, and makes more of the pho
 - Notifications
 - Updates in the background
 - Available from F-Droid or IzzyOnDroid
-
-</div>
-
-<div class="roadmap-step later">
-
-## Version 1.0 <Badge type="info" text="Later" />
-
-The end of the beta: a version to rely on every day.
-
-- Tested under load
-- Reviewed for accessibility
 
 </div>

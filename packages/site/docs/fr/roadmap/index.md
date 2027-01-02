@@ -5,7 +5,7 @@ sidebar: false
 
 # Feuille de route
 
-Ce que spendid fait aujourd’hui et ce qui vient ensuite, dans l’ordre. Il n’y a pas de dates : chaque étape commence une fois la précédente terminée.
+Ce que spendid fait aujourd’hui et ce qui vient ensuite. Il n’y a pas de dates.
 
 <div class="roadmap-step available">
 
@@ -21,31 +21,9 @@ Gérez un groupe de la première dépense au dernier remboursement, dans un navi
 
 </div>
 
-<div class="roadmap-step available">
-
-## Une première version plus sûre <Badge text="Disponible en bêta" />
-
-La version 0.1.0, avec les premières corrections d’une revue de sécurité.
-
-- Corrections de ce qui peut mal se passer dans l’usage quotidien
-- Corrections rapides à faire
-
-</div>
-
 <div class="roadmap-step next">
 
-## Une sécurité renforcée <Badge text="Ensuite" />
-
-Terminer le travail de la revue de sécurité dans la version 0.2.0.
-
-- Les points restants de la revue traités
-- Les parties pas encore relues vérifiées à leur tour
-
-</div>
-
-<div class="roadmap-step later">
-
-## L’essayer en ligne <Badge type="info" text="Plus tard" />
+## L’essayer en ligne <Badge text="Ensuite" />
 
 Découvrez spendid avant d’installer quoi que ce soit.
 
@@ -105,16 +83,5 @@ L’application mobile rattrape les nouveautés du web, et tire davantage parti 
 - Notifications
 - Mises à jour en arrière-plan
 - Disponible sur F-Droid ou IzzyOnDroid
-
-</div>
-
-<div class="roadmap-step later">
-
-## Version 1.0 <Badge type="info" text="Plus tard" />
-
-La fin de la bêta : une version sur laquelle compter au quotidien.
-
-- Testée sous forte charge
-- Accessibilité vérifiée
 
 </div>
