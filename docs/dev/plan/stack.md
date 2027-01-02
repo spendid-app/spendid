@@ -1,6 +1,6 @@
 # Technical stack
 
-Exact versions are frozen when the repository is initialized, on the latest stable releases. Choices marked "spike" or "to test" are validated in phase 0.
+Exact versions are frozen when the repository is initialized, on the latest stable releases. Choices marked "spike" or "to test" are validated in the Foundations phase.
 
 Overview (dashed arrows are optional or asynchronous):
 

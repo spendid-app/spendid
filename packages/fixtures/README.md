@@ -1,6 +1,6 @@
 # fixtures
 
-JSON test cases shared by `core` (TypeScript) and `core_dart` (Dart). From phase 3, both implementations run every case and must give the same results; until then `core_dart` only loads and validates every file (`packages/core_dart/test/fixtures_test.dart`) and lists the cases it skips. A new algorithm case is added here first, then both implementations pass it (`docs/dev/plan/tests.md`).
+JSON test cases shared by `core` (TypeScript) and `core_dart` (Dart). From the Basic Android app phase, both implementations run every case and must give the same results; until then `core_dart` only loads and validates every file (`packages/core_dart/test/fixtures_test.dart`) and lists the cases it skips. A new algorithm case is added here first, then both implementations pass it (`docs/dev/plan/tests.md`).
 
 The files are data; the package `@spendid/fixtures` holds their JSON Schemas, the oracle that computes their expected values, and the tests of both. It also exposes the validating readers `splitDocuments()`, `settlementDocuments()` and `syncScenarios()`, with the types of the cases, to the tests of `core` and `server`, which declare them as a development dependency.
 
@@ -149,7 +149,7 @@ The limits of the money algorithms, copied from `@spendid/shared` (`packages/sha
 
 ## `sync/`
 
-Synchronization scenarios (`docs/dev/plan/synchronization.md`): several simulated clients play the protocol against a real server, with network cuts, resends, conflicts, a cursor below `min_valid_seq` and a backup restore. One file per scenario, named after it. The TypeScript player (`packages/server/tests/support/sync-player.ts`) plays each one on PostgreSQL and SQLite; the Dart player comes in phase 3 with `core_dart`, which leaves this folder aside until then.
+Synchronization scenarios (`docs/dev/plan/synchronization.md`): several simulated clients play the protocol against a real server, with network cuts, resends, conflicts, a cursor below `min_valid_seq` and a backup restore. One file per scenario, named after it. The TypeScript player (`packages/server/tests/support/sync-player.ts`) plays each one on PostgreSQL and SQLite; the Dart player comes with `core_dart` in the Basic Android app phase, which leaves this folder aside until then.
 
 ```jsonc
 {

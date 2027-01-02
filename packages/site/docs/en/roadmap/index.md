@@ -36,10 +36,22 @@ Version 0.1.0, with the first fixes of a security review.
 
 ## Stronger security <Badge text="Next" />
 
-Finish the work of the security review in version 0.1.1.
+Finish the work of the security review in version 0.2.0.
 
 - The remaining points of the review handled
 - The parts not reviewed yet checked too
+
+</div>
+
+<div class="roadmap-step later">
+
+## Try it online <Badge type="info" text="Later" />
+
+Discover spendid before installing anything.
+
+- A demo open to everyone, linked from this site
+- Nothing to install, nothing to sign up for
+- Sample groups, erased regularly
 
 </div>
 
