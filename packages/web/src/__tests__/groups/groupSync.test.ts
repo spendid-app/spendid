@@ -1,6 +1,12 @@
 import type { Change, Expense, ExpenseInput, Mutation, MutationResult, Participant } from "@spendid/client";
 import { SplitError } from "@spendid/core";
-import { MAX_MUTATION_BATCH_BYTES, MAX_MUTATIONS_PER_BATCH, PARTICIPANT_NAME_LENGTH } from "@spendid/shared";
+import {
+  CHANGES_PAGE_SIZE,
+  MAX_MUTATION_BATCH_BYTES,
+  MAX_MUTATIONS_PER_BATCH,
+  PARTICIPANT_NAME_LENGTH,
+  SNAPSHOT_PAGE_SIZE,
+} from "@spendid/shared";
 import { delay, http, HttpResponse, type JsonBodyType } from "msw";
 import { describe, expect, test, vi } from "vitest";
 import { ApiError } from "../../api/errors";
@@ -180,9 +186,6 @@ function serveTwoPages(second: () => HttpResponse<JsonBodyType>): void {
 /** Rows that a slow mobile network carries within the time a request is given. */
 const ROWS_CARRIED_IN_TIME = 100;
 
-/** Rows of a page for a request that names no `limit`, as the server serves them. */
-const SERVER_PAGE_ROWS = 500;
-
 /** Participants of a group that a slow network cannot carry in one page. */
 const MANY_PARTICIPANTS = Array.from({ length: 2 * ROWS_CARRIED_IN_TIME + 1 }, (_, index) =>
   participantOf(entryIdOf(index + 1), `Guest ${index + 1}`),
@@ -198,13 +201,18 @@ function rowsBefore(cursor: string | null): number {
   return MANY_PARTICIPANTS.findIndex((_, index) => cursorAfter(index + 1) === cursor) + 1;
 }
 
-/** Answers a page of {@link MANY_PARTICIPANTS} after some of them, or fails when the network is too slow for it. */
+/**
+ * Answers a page of {@link MANY_PARTICIPANTS} after some of them, or fails when the network is too slow for it.
+ *
+ * @param defaultLimit - Rows that the server puts in the page when the request names no `limit`.
+ */
 function slowPage(
   request: Request,
   start: number,
+  defaultLimit: number,
   pageOf: (rows: Participant[], end: number) => JsonBodyType,
 ): HttpResponse<JsonBodyType> {
-  const limit = Number(new URL(request.url).searchParams.get("limit") ?? SERVER_PAGE_ROWS);
+  const limit = Number(new URL(request.url).searchParams.get("limit") ?? defaultLimit);
   const rows = MANY_PARTICIPANTS.slice(start, start + limit);
 
   return rows.length > ROWS_CARRIED_IN_TIME
@@ -218,11 +226,15 @@ describe("a group larger than one page, on a slow network", () => {
     serveGroup();
     server.use(
       http.get(`${GROUP_URL}/snapshot`, ({ request }) =>
-        slowPage(request, rowsBefore(new URL(request.url).searchParams.get("cursor")), (rows, end) =>
-          snapshotPage(GROUP, 3, {
-            participants: rows,
-            nextCursor: end < MANY_PARTICIPANTS.length ? cursorAfter(end) : null,
-          }),
+        slowPage(
+          request,
+          rowsBefore(new URL(request.url).searchParams.get("cursor")),
+          SNAPSHOT_PAGE_SIZE,
+          (rows, end) =>
+            snapshotPage(GROUP, 3, {
+              participants: rows,
+              nextCursor: end < MANY_PARTICIPANTS.length ? cursorAfter(end) : null,
+            }),
         ),
       ),
     );
@@ -239,7 +251,7 @@ describe("a group larger than one page, on a slow network", () => {
       http.get(`${GROUP_URL}/changes`, ({ request }) => {
         const { since } = changesQueryOf(request);
 
-        return slowPage(request, since, (rows, end) =>
+        return slowPage(request, since, CHANGES_PAGE_SIZE, (rows, end) =>
           changesPage(
             end,
             rows.map((participant, index) => participantChange(since + index + 1, participant)),
