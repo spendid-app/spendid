@@ -34,6 +34,7 @@ import {
   entryIdOf,
   GROUP,
   participantChange,
+  participantOf,
   participantRemoval,
   possibleDuplicate,
   rejected,
@@ -175,6 +176,84 @@ function serveTwoPages(second: () => HttpResponse<JsonBodyType>): void {
     ),
   );
 }
+
+/** Rows that a slow mobile network carries within the time a request is given. */
+const ROWS_CARRIED_IN_TIME = 100;
+
+/** Rows of a page for a request that names no `limit`, as the server serves them. */
+const SERVER_PAGE_ROWS = 500;
+
+/** Participants of a group that a slow network cannot carry in one page. */
+const MANY_PARTICIPANTS = Array.from({ length: 2 * ROWS_CARRIED_IN_TIME + 1 }, (_, index) =>
+  participantOf(entryIdOf(index + 1), `Guest ${index + 1}`),
+);
+
+/** Cursor of the page that follows a number of them. */
+function cursorAfter(count: number): string {
+  return `participants:${entryIdOf(count)}`;
+}
+
+/** Number of them before the page that a cursor asks for. */
+function rowsBefore(cursor: string | null): number {
+  return MANY_PARTICIPANTS.findIndex((_, index) => cursorAfter(index + 1) === cursor) + 1;
+}
+
+/** Answers a page of {@link MANY_PARTICIPANTS} after some of them, or fails when the network is too slow for it. */
+function slowPage(
+  request: Request,
+  start: number,
+  pageOf: (rows: Participant[], end: number) => JsonBodyType,
+): HttpResponse<JsonBodyType> {
+  const limit = Number(new URL(request.url).searchParams.get("limit") ?? SERVER_PAGE_ROWS);
+  const rows = MANY_PARTICIPANTS.slice(start, start + limit);
+
+  return rows.length > ROWS_CARRIED_IN_TIME
+    ? HttpResponse.error()
+    : HttpResponse.json(pageOf(rows, start + rows.length));
+}
+
+describe("a group larger than one page, on a slow network", () => {
+  test("is loaded whole from its snapshot", async () => {
+    const database = emptyLocalDatabase();
+    serveGroup();
+    server.use(
+      http.get(`${GROUP_URL}/snapshot`, ({ request }) =>
+        slowPage(request, rowsBefore(new URL(request.url).searchParams.get("cursor")), (rows, end) =>
+          snapshotPage(GROUP, 3, {
+            participants: rows,
+            nextCursor: end < MANY_PARTICIPANTS.length ? cursorAfter(end) : null,
+          }),
+        ),
+      ),
+    );
+
+    await synchronize(database);
+
+    expect(new Set(await participantNames(database))).toEqual(new Set(MANY_PARTICIPANTS.map(({ name }) => name)));
+  });
+
+  test("is caught up whole from its changes", async () => {
+    const database = emptyLocalDatabase();
+    server.use(
+      http.get(`${GROUP_URL}/snapshot`, () => HttpResponse.json(snapshotPage(GROUP, 0))),
+      http.get(`${GROUP_URL}/changes`, ({ request }) => {
+        const { since } = changesQueryOf(request);
+
+        return slowPage(request, since, (rows, end) =>
+          changesPage(
+            end,
+            rows.map((participant, index) => participantChange(since + index + 1, participant)),
+            { hasMore: end < MANY_PARTICIPANTS.length },
+          ),
+        );
+      }),
+    );
+
+    await synchronize(database);
+
+    expect(new Set(await participantNames(database))).toEqual(new Set(MANY_PARTICIPANTS.map(({ name }) => name)));
+  });
+});
 
 describe("loading a group", () => {
   test("reads every page of the snapshot of a large group", async () => {

@@ -10,6 +10,7 @@ import {
 import { accountHeaders } from "../api/account";
 import { ApiError } from "../api/errors";
 import { sendWithinRateLimit, type Wait } from "../api/rateLimit";
+import { SYNC_PAGE_ROWS } from "../config/sync";
 import { toSentMutation, type QueuedMutation } from "./mutations";
 
 /** The group that a request is about, and the account that it is meant for. */
@@ -71,7 +72,11 @@ export async function readChangesFrom(
 
   do {
     const { seq, entryId } = position;
-    const query = { since: seq, ...(seq === 0 || entryId === null ? {} : { sinceEntryId: entryId }) };
+    const query = {
+      since: seq,
+      ...(seq === 0 || entryId === null ? {} : { sinceEntryId: entryId }),
+      limit: SYNC_PAGE_ROWS,
+    };
     const { data: page } = await sendWithinRateLimit(
       async () =>
         await readChanges({
@@ -101,7 +106,7 @@ export async function readSnapshotPages(target: SyncTarget): Promise<SnapshotPag
   let cursor: string | null = null;
 
   do {
-    const query: ReadSnapshotData["query"] = cursor === null ? {} : { cursor };
+    const query: ReadSnapshotData["query"] = { limit: SYNC_PAGE_ROWS, ...(cursor === null ? {} : { cursor }) };
     const { data: page }: { data: SnapshotPage } = await sendWithinRateLimit(
       async () =>
         await readSnapshot({

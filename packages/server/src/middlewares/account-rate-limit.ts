@@ -74,8 +74,8 @@ const DEFAULT_MUTATION_RATE_RULE: AccountRateRule = {
 /**
  * Limits of the reads made page after page, counted together.
  *
- * The snapshot of a group that reached every default limit, photos included, takes 123 pages: an account loads two such
- * groups in a minute.
+ * The snapshot of a group that reached every default limit, photos included, takes 123 pages of the largest size, and 612
+ * of the 100 rows that the web client asks for: it then waits for the next window, twice at most, and goes on.
  */
 const DEFAULT_PAGE_READ_RATE_RULE: AccountRateRule = {
   perAccount: { max: 300, windowMs: MS_PER_MINUTE },

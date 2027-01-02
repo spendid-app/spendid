@@ -18,6 +18,14 @@ export const SESSION_LOCK_NAME = "spendid-session";
 export const SESSION_LOCK_TIMEOUT_MS = REQUEST_TIMEOUT_MS + 5000;
 
 /**
+ * Rows that a page of the snapshot or of the changes of a group holds at most.
+ *
+ * A slow mobile network has to carry a page within {@link REQUEST_TIMEOUT_MS}: one that does not arrive is asked again,
+ * the same. 100 expenses shared between 5 participants weigh about 80 KiB, which takes 34 kbit/s.
+ */
+export const SYNC_PAGE_ROWS = 100;
+
+/**
  * How long a synchronized group stays fresh: not at all.
  *
  * Opening a group and coming back to the window both synchronize it at once.
