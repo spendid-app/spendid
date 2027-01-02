@@ -11,8 +11,8 @@ export interface LocalGroup {
   readonly lastSeq: number;
   /** Identifier of that entry, `null` before the log has one. */
   readonly lastEntryId: string | null;
-  /** `COPY_VERSION` of the client that loaded the copy; a copy older than that constant has none. */
-  readonly copyVersion: number;
+  /** `COPY_VERSION` of the client that loaded the copy, `undefined` for a copy older than that constant. */
+  readonly copyVersion?: number;
 }
 
 /** An entity of a group, as the server last sent it, stored under its group and its identifier. */
